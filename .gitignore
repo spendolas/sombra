@@ -1,0 +1,42 @@
+# Claude Code
+.claude/
+
+# macOS
+.DS_Store
+
+# Dependencies
+node_modules
+
+# Build output
+dist
+dist-ssr
+*.local
+
+# Environment variables
+.env
+.env.local
+
+# Editor
+.vscode/*
+!.vscode/extensions.json
+.idea
+
+# Logs
+*.log
+
+# Personal scene files / local self-validate fixtures (not for the public repo)
+shaders/
+
+# Audit artifacts
+artifacts/visual-audit/
+binding-audit.ndjson
+tokens/figma-components.json
+tokens/.figma-vars-cache.json
+.figma-eval-tmp.*
+reports/self-validate/
+tsconfig.tsbuildinfo
+
+# Generated reports (self-validate, blur-bakeoff)
+reports/
+
+.superpowers/
