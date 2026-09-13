@@ -1,0 +1,2821 @@
+{
+  "version": 3,
+  "lastSync": "2026-08-21T01:17:46.000Z",
+  "figmaFileKey": "gq5i0l617YkXy0GzAZPtqz",
+  "colors": {
+    "VariableID:106:3": {
+      "figmaName": "surface/default",
+      "cssVar": "--surface",
+      "value": "#0f0f1a",
+      "tailwind": {
+        "namespace": "color",
+        "key": "surface"
+      }
+    },
+    "VariableID:106:4": {
+      "figmaName": "surface/alt",
+      "cssVar": "--surface-alt",
+      "value": "#1a1a2e",
+      "tailwind": {
+        "namespace": "color",
+        "key": "surface-alt"
+      }
+    },
+    "VariableID:106:5": {
+      "figmaName": "surface/raised",
+      "cssVar": "--surface-raised",
+      "value": "#252538",
+      "tailwind": {
+        "namespace": "color",
+        "key": "surface-raised"
+      }
+    },
+    "VariableID:106:6": {
+      "figmaName": "surface/elevated",
+      "cssVar": "--surface-elevated",
+      "value": "#2d2d44",
+      "tailwind": {
+        "namespace": "color",
+        "key": "surface-elevated"
+      }
+    },
+    "VariableID:106:7": {
+      "figmaName": "fg/default",
+      "cssVar": "--fg",
+      "value": "#e8e8f0",
+      "tailwind": {
+        "namespace": "color",
+        "key": "fg"
+      }
+    },
+    "VariableID:106:8": {
+      "figmaName": "fg/dim",
+      "cssVar": "--fg-dim",
+      "value": "#b8b8c8",
+      "tailwind": {
+        "namespace": "color",
+        "key": "fg-dim"
+      }
+    },
+    "VariableID:106:9": {
+      "figmaName": "fg/subtle",
+      "cssVar": "--fg-subtle",
+      "value": "#88889a",
+      "tailwind": {
+        "namespace": "color",
+        "key": "fg-subtle"
+      }
+    },
+    "VariableID:106:10": {
+      "figmaName": "fg/muted",
+      "cssVar": "--fg-muted",
+      "value": "#5a5a6e",
+      "tailwind": {
+        "namespace": "color",
+        "key": "fg-muted"
+      }
+    },
+    "VariableID:106:11": {
+      "figmaName": "edge/default",
+      "cssVar": "--edge",
+      "value": "#3a3a52",
+      "tailwind": {
+        "namespace": "color",
+        "key": "edge"
+      }
+    },
+    "VariableID:106:12": {
+      "figmaName": "edge/subtle",
+      "cssVar": "--edge-subtle",
+      "value": "#2a2a3e",
+      "tailwind": {
+        "namespace": "color",
+        "key": "edge-subtle"
+      }
+    },
+    "VariableID:254:632": {
+      "figmaName": "edge/card",
+      "cssVar": "--edge-card",
+      "value": "rgba(255, 255, 255, 0.1)",
+      "tailwind": {
+        "namespace": "color",
+        "key": "edge-card"
+      }
+    },
+    "VariableID:106:13": {
+      "figmaName": "indigo/default",
+      "cssVar": "--indigo",
+      "value": "#6366f1",
+      "tailwind": {
+        "namespace": "color",
+        "key": "indigo"
+      }
+    },
+    "VariableID:106:14": {
+      "figmaName": "indigo/hover",
+      "cssVar": "--indigo-hover",
+      "value": "#818cf8",
+      "tailwind": {
+        "namespace": "color",
+        "key": "indigo-hover"
+      }
+    },
+    "VariableID:106:15": {
+      "figmaName": "indigo/active",
+      "cssVar": "--indigo-active",
+      "value": "#4f46e5",
+      "tailwind": {
+        "namespace": "color",
+        "key": "indigo-active"
+      }
+    },
+    "VariableID:336:8": {
+      "figmaName": "overlay/scrim",
+      "cssVar": "--overlay-scrim",
+      "value": "#000000",
+      "tailwind": {
+        "namespace": "color",
+        "key": "overlay-scrim"
+      }
+    },
+    "VariableID:364:2": {
+      "figmaName": "color/error",
+      "cssVar": "--error",
+      "value": "#ef4444",
+      "tailwind": {
+        "namespace": "color",
+        "key": "error"
+      }
+    },
+    "VariableID:881:311": {
+      "figmaName": "color/warning",
+      "cssVar": "--warning",
+      "value": "#fbbf24",
+      "tailwind": {
+        "namespace": "color",
+        "key": "warning"
+      }
+    },
+    "VariableID:886:377": {
+      "figmaName": "color/success",
+      "cssVar": "--success",
+      "value": "#4ade80",
+      "tailwind": {
+        "namespace": "color",
+        "key": "success"
+      }
+    },
+    "VariableID:576:987": {
+      "figmaName": "interactive/highlight",
+      "cssVar": "--highlight",
+      "value": "rgba(99, 102, 241, 0.15)",
+      "tailwind": {
+        "namespace": "color",
+        "key": "highlight"
+      }
+    },
+    "VariableID:576:988": {
+      "figmaName": "interactive/hover",
+      "cssVar": "--hover",
+      "value": "rgba(255, 255, 255, 0.06)",
+      "tailwind": {
+        "namespace": "color",
+        "key": "hover"
+      }
+    },
+    "VariableID:576:989": {
+      "figmaName": "interactive/active",
+      "cssVar": "--active",
+      "value": "#6366f1",
+      "tailwind": {
+        "namespace": "color",
+        "key": "active"
+      }
+    },
+    "VariableID:106:16": {
+      "figmaName": "white",
+      "cssVar": "--white",
+      "value": "#ffffff",
+      "tailwind": {
+        "namespace": "color",
+        "key": "white"
+      }
+    }
+  },
+  "portColors": {
+    "VariableID:106:18": {
+      "figmaName": "float",
+      "value": "#d4d4d8"
+    },
+    "VariableID:106:19": {
+      "figmaName": "vec2",
+      "value": "#34d399"
+    },
+    "VariableID:106:20": {
+      "figmaName": "vec3",
+      "value": "#60a5fa"
+    },
+    "VariableID:106:21": {
+      "figmaName": "vec4",
+      "value": "#a78bfa"
+    },
+    "VariableID:106:22": {
+      "figmaName": "color",
+      "value": "#fbbf24"
+    },
+    "VariableID:106:23": {
+      "figmaName": "sampler2D",
+      "value": "#f472b6"
+    },
+    "VariableID:106:25": {
+      "figmaName": "default",
+      "value": "#6b7280"
+    }
+  },
+  "spacing": {
+    "VariableID:216:1079": {
+      "figmaName": "spacing/2xs",
+      "cssVar": "--sp-2xs",
+      "value": 2,
+      "unit": "px",
+      "tailwind": {
+        "namespace": "spacing",
+        "key": "2xs"
+      }
+    },
+    "VariableID:106:27": {
+      "figmaName": "xs/4",
+      "cssVar": "--sp-xs",
+      "value": 4,
+      "unit": "px",
+      "tailwind": {
+        "namespace": "spacing",
+        "key": "xs"
+      }
+    },
+    "VariableID:106:28": {
+      "figmaName": "sm/6",
+      "cssVar": "--sp-sm",
+      "value": 6,
+      "unit": "px",
+      "tailwind": {
+        "namespace": "spacing",
+        "key": "sm"
+      }
+    },
+    "VariableID:106:29": {
+      "figmaName": "md/8",
+      "cssVar": "--sp-md",
+      "value": 8,
+      "unit": "px",
+      "tailwind": {
+        "namespace": "spacing",
+        "key": "md"
+      }
+    },
+    "VariableID:106:30": {
+      "figmaName": "lg/12",
+      "cssVar": "--sp-lg",
+      "value": 12,
+      "unit": "px",
+      "tailwind": {
+        "namespace": "spacing",
+        "key": "lg"
+      }
+    },
+    "VariableID:106:31": {
+      "figmaName": "xl/16",
+      "cssVar": "--sp-xl",
+      "value": 16,
+      "unit": "px",
+      "tailwind": {
+        "namespace": "spacing",
+        "key": "xl"
+      }
+    },
+    "VariableID:106:32": {
+      "figmaName": "2xl/24",
+      "cssVar": "--sp-2xl",
+      "value": 24,
+      "unit": "px",
+      "tailwind": {
+        "namespace": "spacing",
+        "key": "2xl"
+      }
+    },
+    "VariableID:317:186": {
+      "figmaName": "handle-offset/10",
+      "cssVar": "--handle-offset",
+      "value": 10,
+      "unit": "px",
+      "tailwind": {
+        "namespace": "spacing",
+        "key": "handle-offset"
+      }
+    }
+  },
+  "radius": {
+    "VariableID:336:7": {
+      "figmaName": "xs/2",
+      "value": 2,
+      "unit": "px",
+      "tailwind": {
+        "namespace": "radius",
+        "key": "xs"
+      }
+    },
+    "VariableID:106:34": {
+      "figmaName": "sm/4",
+      "value": 4,
+      "unit": "px",
+      "tailwind": {
+        "namespace": "radius",
+        "key": "sm"
+      }
+    },
+    "VariableID:106:35": {
+      "figmaName": "md/8",
+      "value": 8,
+      "unit": "px",
+      "tailwind": {
+        "namespace": "radius",
+        "key": "md"
+      }
+    },
+    "VariableID:106:36": {
+      "figmaName": "lg/10",
+      "value": 10,
+      "unit": "px",
+      "tailwind": {
+        "namespace": "radius",
+        "key": "lg"
+      }
+    },
+    "VariableID:106:37": {
+      "figmaName": "full/9999",
+      "value": 9999,
+      "unit": "px",
+      "tailwind": {
+        "namespace": "radius",
+        "key": "full"
+      }
+    }
+  },
+  "sizes": {
+    "VariableID:106:39": {
+      "figmaName": "handle",
+      "cssVar": "--sz-handle",
+      "value": 12,
+      "unit": "px",
+      "tailwind": [
+        {
+          "namespace": "size",
+          "key": "handle"
+        }
+      ]
+    },
+    "VariableID:106:40": {
+      "figmaName": "icon/sm",
+      "cssVar": "--sz-icon-sm",
+      "value": 16,
+      "unit": "px",
+      "tailwind": [
+        {
+          "namespace": "size",
+          "key": "icon-sm"
+        }
+      ]
+    },
+    "VariableID:106:41": {
+      "figmaName": "icon/md",
+      "cssVar": "--sz-icon-md",
+      "value": 20,
+      "unit": "px",
+      "tailwind": [
+        {
+          "namespace": "size",
+          "key": "icon-md"
+        }
+      ]
+    },
+    "VariableID:106:42": {
+      "figmaName": "btn/sm",
+      "cssVar": "--sz-btn-sm",
+      "value": 20,
+      "unit": "px",
+      "tailwind": [
+        {
+          "namespace": "size",
+          "key": "btn-sm"
+        }
+      ]
+    },
+    "VariableID:298:208": {
+      "figmaName": "btn/md",
+      "cssVar": "--sz-btn-md",
+      "value": 24,
+      "unit": "px",
+      "tailwind": [
+        {
+          "namespace": "size",
+          "key": "btn-md"
+        }
+      ]
+    },
+    "VariableID:106:43": {
+      "figmaName": "input/h",
+      "cssVar": "--sz-input-h",
+      "value": 24,
+      "unit": "px",
+      "tailwind": [
+        {
+          "namespace": "size",
+          "key": "input-h"
+        },
+        {
+          "namespace": "spacing",
+          "key": "input-h"
+        }
+      ]
+    },
+    "VariableID:106:44": {
+      "figmaName": "select/h",
+      "cssVar": "--sz-select-h",
+      "value": 28,
+      "unit": "px",
+      "tailwind": [
+        {
+          "namespace": "spacing",
+          "key": "select-h"
+        }
+      ]
+    },
+    "VariableID:106:45": {
+      "figmaName": "slider/track",
+      "cssVar": "--sz-slider-track",
+      "value": 6,
+      "unit": "px",
+      "tailwind": [
+        {
+          "namespace": "spacing",
+          "key": "slider-track"
+        }
+      ]
+    },
+    "VariableID:106:46": {
+      "figmaName": "slider/thumb",
+      "cssVar": "--sz-slider-thumb",
+      "value": 16,
+      "unit": "px",
+      "tailwind": [
+        {
+          "namespace": "size",
+          "key": "slider-thumb"
+        }
+      ]
+    },
+    "VariableID:106:47": {
+      "figmaName": "node/min-w",
+      "cssVar": "--sz-node-min-w",
+      "value": 212,
+      "unit": "px",
+      "tailwind": [
+        {
+          "namespace": "min-width",
+          "key": "node"
+        }
+      ]
+    },
+    "VariableID:216:1080": {
+      "figmaName": "size/input-w",
+      "cssVar": "--sz-input-w",
+      "value": 64,
+      "unit": "px",
+      "tailwind": [
+        {
+          "namespace": "spacing",
+          "key": "input-w"
+        }
+      ]
+    }
+  },
+  "strokes": {
+    "VariableID:868:3057": {
+      "figmaName": "icon",
+      "cssVar": "--stroke-icon",
+      "value": 1.5,
+      "unit": "px",
+      "tailwind": []
+    }
+  },
+  "computed": {},
+  "textStyles": {
+    "S:ae1da69bb6e4f63f683fb1463dfc6bac4c6a9c33,": {
+      "figmaName": "heading/node-title",
+      "utility": "text-node-title",
+      "properties": {
+        "fontSize": "14px",
+        "fontWeight": 600,
+        "lineHeight": 1.5
+      }
+    },
+    "S:c40fb50e44a65585b2fa14095888cde6cf1a5994,": {
+      "figmaName": "heading/section",
+      "utility": "text-section",
+      "properties": {
+        "fontSize": "12px",
+        "fontWeight": 600,
+        "letterSpacing": "0.05em",
+        "textTransform": "uppercase",
+        "lineHeight": 1.5
+      }
+    },
+    "S:0626cc9a604f91df61f45fcd2c78aaa0076713b3,": {
+      "figmaName": "heading/category",
+      "utility": "text-category",
+      "properties": {
+        "fontSize": "10px",
+        "fontWeight": 600,
+        "letterSpacing": "0.05em",
+        "textTransform": "uppercase",
+        "lineHeight": 1.5
+      }
+    },
+    "S:d3ec751216e3caa16d6257f4b9ea912007bb561f,": {
+      "figmaName": "body/default",
+      "utility": "text-body",
+      "properties": {
+        "fontSize": "12px",
+        "fontWeight": 400,
+        "lineHeight": 1.5
+      }
+    },
+    "S:fb93df82ffa6661b87498ddbc01d54b00cbf514e,": {
+      "figmaName": "body/description",
+      "utility": "text-description",
+      "properties": {
+        "fontSize": "12px",
+        "fontWeight": 400,
+        "lineHeight": 1.625
+      }
+    },
+    "S:548a13de59211b1cff9cded59773a198a81ed501,": {
+      "figmaName": "body/handle",
+      "utility": "text-handle",
+      "properties": {
+        "fontSize": "13px",
+        "fontWeight": 400,
+        "lineHeight": 1.5
+      }
+    },
+    "S:ede2674e59e24f8d3286655ebf7669b90cc307c4,": {
+      "figmaName": "label/param",
+      "utility": "text-param",
+      "properties": {
+        "fontSize": "10px",
+        "fontWeight": 400,
+        "lineHeight": 1.5
+      }
+    },
+    "S:9d4a978168442f111b562b37f9bb8e4de8d3c700,": {
+      "figmaName": "label/category-meta",
+      "utility": "text-category-meta",
+      "properties": {
+        "fontSize": "10px",
+        "fontWeight": 400,
+        "letterSpacing": "0.025em",
+        "textTransform": "uppercase",
+        "lineHeight": 1.5
+      }
+    },
+    "S:9d5974b42e594da7c6af1dddcd76fa67ac64e3d7,": {
+      "figmaName": "mono/value",
+      "utility": "text-mono-value",
+      "properties": {
+        "fontSize": "12px",
+        "fontWeight": 400,
+        "lineHeight": 1.5,
+        "fontVariantNumeric": "tabular-nums lining-nums slashed-zero",
+        "fontFeatureSettings": "\"salt\" 1, \"ss01\" 1"
+      }
+    },
+    "S:1181640d2c3fd5f4a7bc505ecd6f710e0ce5b517,": {
+      "figmaName": "mono/id",
+      "utility": "text-mono-id",
+      "properties": {
+        "fontSize": "10px",
+        "fontWeight": 400,
+        "lineHeight": 1.5
+      }
+    },
+    "S:3b18697fb26ac85ea535f18904098a0fcde17d2c,": {
+      "figmaName": "port-row/type",
+      "utility": "text-port-type",
+      "properties": {
+        "fontSize": "11px",
+        "fontWeight": 400,
+        "lineHeight": 1.5
+      }
+    },
+    "S:8c53b28931614cd41e251e35fc3008bb7ad2c143,": {
+      "figmaName": "label/action",
+      "utility": "text-action",
+      "properties": {
+        "fontSize": "12px",
+        "fontWeight": 500,
+        "lineHeight": 1.5
+      }
+    }
+  },
+  "components": {
+    "106:405": {
+      "name": "Node Card",
+      "type": "organism",
+      "dsKey": "nodeCard",
+      "codeFile": "src/components/ShaderNode.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": "106:405",
+          "layout": "vertical",
+          "fill": "surface/elevated",
+          "radius": "md",
+          "position": "relative",
+          "hover": {
+            "ring": "1"
+          },
+          "extra": "[.react-flow\\_\\_node.selected_&]:shadow-[0_0_8px_2px_rgba(99,102,241,0.4)]"
+        },
+        "header": {
+          "figmaNodeId": "111:488",
+          "layout": "horizontal",
+          "fill": "surface/raised",
+          "stroke": {
+            "side": "bottom",
+            "color": "edge/subtle",
+            "weight": 1
+          },
+          "padding": {
+            "x": "lg",
+            "y": "md"
+          },
+          "gap": "md",
+          "align": "center",
+          "height": "[32px]",
+          "extra": "-mb-1",
+          "overflow": "hidden",
+          "radius": {
+            "top": "md"
+          }
+        },
+        "title": {
+          "figmaNodeId": "111:487",
+          "textStyle": "text-node-title",
+          "textColor": "fg",
+          "userSelect": "none",
+          "extra": "flex-1"
+        },
+        "content": {
+          "figmaNodeId": "106:356",
+          "layout": "vertical",
+          "padding": "lg",
+          "gap": {
+            "y": "md"
+          },
+          "auditIgnore": [
+            "width.mode",
+            "width.px"
+          ]
+        },
+        "footer": {
+          "figmaNodeId": "111:491",
+          "layout": "vertical",
+          "stroke": {
+            "side": "top",
+            "color": "edge/default",
+            "weight": 1
+          },
+          "padding": {
+            "x": "lg",
+            "top": "md",
+            "bottom": "lg"
+          },
+          "gap": {
+            "y": "md"
+          },
+          "align": "center",
+          "overflow": "hidden"
+        }
+      }
+    },
+    "106:498": {
+      "name": "Floating Preview",
+      "type": "organism",
+      "dsKey": "floatingPreview",
+      "codeFile": "src/components/FloatingPreview.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": "106:498",
+          "layout": "vertical",
+          "fill": "overlay/scrim",
+          "stroke": {
+            "color": "edge/default",
+            "weight": 1
+          },
+          "radius": "md",
+          "position": "fixed",
+          "z": 40,
+          "overflow": "hidden",
+          "effects": [
+            {
+              "type": "shadow",
+              "class": "shadow-[0_8px_24px_0px_rgba(0,0,0,0.5)]"
+            }
+          ]
+        }
+      }
+    },
+    "106:511": {
+      "name": "Full Window Overlay",
+      "type": "organism",
+      "dsKey": "fullWindowOverlay",
+      "codeFile": "src/components/FullWindowOverlay.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": "106:511",
+          "fill": "overlay/scrim",
+          "position": "fixed",
+          "inset": "0",
+          "z": 50,
+          "layout": "vertical",
+          "overflow": "hidden"
+        }
+      }
+    },
+    "901:2134": {
+      "name": "Action Button",
+      "type": "atom",
+      "dsKey": "actionButton",
+      "codeFile": "src/components/ActionButton.tsx",
+      "parts": {
+        "secondary": {
+          "figmaNodeId": "901:2128",
+          "layout": "horizontal",
+          "align": "center",
+          "justify": "center",
+          "stroke": {
+            "color": "edge/default",
+            "weight": 1
+          },
+          "radius": "sm",
+          "padding": {
+            "x": "lg",
+            "y": "xs"
+          },
+          "textStyle": "text-action",
+          "textColor": "fg-dim",
+          "cursor": "pointer",
+          "transition": "colors",
+          "hover": {
+            "fill": "interactive/hover",
+            "textColor": "fg"
+          }
+        },
+        "primary": {
+          "figmaNodeId": "901:2130",
+          "layout": "horizontal",
+          "align": "center",
+          "justify": "center",
+          "fill": "indigo/default",
+          "radius": "sm",
+          "padding": {
+            "x": "lg",
+            "y": "xs"
+          },
+          "textStyle": "text-action",
+          "textColor": "fg",
+          "cursor": "pointer",
+          "transition": "colors",
+          "hover": {
+            "fill": "indigo/hover"
+          }
+        },
+        "primaryDisabled": {
+          "figmaNodeId": "901:2132",
+          "layout": "horizontal",
+          "align": "center",
+          "justify": "center",
+          "fill": "surface/raised",
+          "radius": "sm",
+          "padding": {
+            "x": "lg",
+            "y": "xs"
+          },
+          "textStyle": "text-action",
+          "textColor": "fg-muted",
+          "cursor": "not-allowed"
+        }
+      }
+    },
+    "901:2118": {
+      "name": "File Drop Dialog",
+      "type": "organism",
+      "dsKey": "fileDropDialog",
+      "codeFile": "src/components/FileDropOverlay.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": "901:2118",
+          "layout": "vertical",
+          "fill": "overlay/scrim",
+          "align": "center",
+          "justify": "center",
+          "position": "fixed",
+          "inset": "0",
+          "z": 50,
+          "overflow": "hidden",
+          "auditIgnore": [
+            "width.mode",
+            "width.px",
+            "height.mode",
+            "height.px"
+          ]
+        },
+        "panel": {
+          "figmaNodeId": "901:2119",
+          "layout": "horizontal",
+          "fill": "surface/raised",
+          "radius": "md",
+          "padding": "lg",
+          "gap": "lg",
+          "overflow": "hidden"
+        },
+        "preview": {
+          "figmaNodeId": "904:306",
+          "layout": "horizontal",
+          "fill": "surface/default",
+          "radius": "sm",
+          "overflow": "hidden"
+        },
+        "content": {
+          "figmaNodeId": "904:308",
+          "layout": "vertical",
+          "justify": "between",
+          "gap": "md"
+        },
+        "textGroup": {
+          "figmaNodeId": "904:309",
+          "layout": "vertical",
+          "gap": "sm"
+        },
+        "title": {
+          "figmaNodeId": "901:2120",
+          "textStyle": "text-node-title",
+          "textColor": "fg"
+        },
+        "detail": {
+          "figmaNodeId": "901:2121",
+          "textStyle": "text-description",
+          "textColor": "fg-dim"
+        },
+        "actions": {
+          "figmaNodeId": "901:2122",
+          "layout": "horizontal",
+          "align": "center",
+          "justify": "end",
+          "gap": "md",
+          "overflow": "hidden"
+        }
+      }
+    },
+    "106:453": {
+      "name": "Node Palette",
+      "type": "organism",
+      "dsKey": "nodePalette",
+      "codeFile": "src/components/NodePalette.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": "106:453",
+          "layout": "vertical",
+          "fill": "surface/alt",
+          "padding": "xl",
+          "gap": "xs",
+          "overflow": "hidden"
+        },
+        "categoryGroup": {
+          "layout": "vertical",
+          "gap": "lg"
+        },
+        "itemList": {
+          "layout": "vertical",
+          "gap": "xs"
+        }
+      }
+    },
+    "106:485": {
+      "name": "Properties Panel",
+      "type": "organism",
+      "dsKey": "propertiesPanel",
+      "codeFile": "src/components/PropertiesPanel.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": "106:485",
+          "layout": "vertical",
+          "fill": "surface/alt",
+          "padding": "xl",
+          "gap": "xl",
+          "overflow": "hidden"
+        },
+        "nodeInfo": {
+          "layout": "vertical",
+          "padding": "lg",
+          "gap": "md",
+          "radius": "md",
+          "fill": "surface/raised",
+          "stroke": {
+            "color": "edge/default",
+            "weight": 1
+          }
+        },
+        "portRow": {
+          "layout": "horizontal",
+          "justify": "between",
+          "padding": {
+            "x": "md",
+            "y": "xs"
+          },
+          "radius": "sm",
+          "fill": "surface/raised"
+        },
+        "paramSection": {
+          "layout": "vertical",
+          "padding": "lg",
+          "gap": "lg",
+          "radius": "md",
+          "fill": "surface/raised",
+          "stroke": {
+            "color": "edge/default",
+            "weight": 1
+          }
+        },
+        "sectionHeader": {
+          "figmaNodeId": null,
+          "textStyle": "text-section",
+          "textColor": "fg-dim"
+        },
+        "emptyText": {
+          "figmaNodeId": null,
+          "textStyle": "text-body",
+          "textColor": "fg-muted"
+        },
+        "errorText": {
+          "figmaNodeId": null,
+          "textStyle": "text-body",
+          "extra": "text-red-400"
+        },
+        "categoryMeta": {
+          "figmaNodeId": null,
+          "textStyle": "text-category-meta",
+          "textColor": "fg-subtle"
+        },
+        "nodeTitle": {
+          "figmaNodeId": null,
+          "textStyle": "text-node-title",
+          "textColor": "fg"
+        },
+        "description": {
+          "figmaNodeId": null,
+          "textStyle": "text-description",
+          "textColor": "fg-dim"
+        },
+        "nodeIdText": {
+          "figmaNodeId": null,
+          "textStyle": "text-mono-id",
+          "textColor": "fg-muted"
+        },
+        "portList": {
+          "figmaNodeId": null,
+          "layout": "vertical",
+          "gap": "xs"
+        },
+        "portLabel": {
+          "figmaNodeId": null,
+          "textColor": "fg-dim"
+        },
+        "portTypeText": {
+          "figmaNodeId": null,
+          "textStyle": "text-mono-value",
+          "textColor": "fg-muted"
+        }
+      }
+    },
+    "111:930": {
+      "name": "Zoom Bar",
+      "type": "molecule",
+      "dsKey": "zoomBar",
+      "codeFile": "src/components/zoom-slider.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": "111:930",
+          "layout": "horizontal",
+          "fill": "surface/alt",
+          "radius": "md",
+          "padding": "xs",
+          "gap": "xs",
+          "align": "center",
+          "textColor": "fg-dim",
+          "overflow": "hidden",
+          "textStyle": "text-mono-value",
+          "auditIgnore": [
+            "overflow"
+          ]
+        }
+      }
+    },
+    "106:352": {
+      "name": "Preview Toolbar",
+      "type": "molecule",
+      "dsKey": "previewToolbar",
+      "codeFile": "src/components/PreviewToolbar.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": "282:627",
+          "layout": "horizontal",
+          "fill": "surface/alt",
+          "radius": "md",
+          "padding": "xs",
+          "gap": "xs",
+          "textStyle": "text-body",
+          "textColor": "fg-dim",
+          "align": "start",
+          "overflow": "hidden",
+          "auditIgnore": [
+            "textColor",
+            "text"
+          ]
+        },
+        "wrapper": {
+          "figmaNodeId": "106:321",
+          "layout": "horizontal",
+          "gap": "md",
+          "align": "start"
+        }
+      }
+    },
+    "106:95": {
+      "name": "Palette Item",
+      "type": "atom",
+      "dsKey": "paletteItem",
+      "codeFile": "src/components/NodePalette.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": "106:95",
+          "padding": {
+            "x": "md",
+            "y": "sm"
+          },
+          "textStyle": "text-body",
+          "textColor": "fg-dim",
+          "cursor": "move",
+          "transition": "colors",
+          "hover": {
+            "fill": "highlight",
+            "textColor": "fg"
+          },
+          "layout": "horizontal",
+          "align": "center",
+          "overflow": "hidden"
+        }
+      }
+    },
+    "106:92": {
+      "name": "Category Header",
+      "type": "atom",
+      "dsKey": "categoryHeader",
+      "codeFile": "src/components/NodePalette.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": "106:92",
+          "padding": {
+            "bottom": "md"
+          },
+          "textStyle": "text-category",
+          "textColor": "fg-subtle",
+          "layout": "horizontal",
+          "align": "center",
+          "overflow": "hidden",
+          "textCase": "upper"
+        }
+      }
+    },
+    "106:108": {
+      "name": "Button",
+      "type": "atom",
+      "dsKey": "button",
+      "codeFile": "src/components/IconButton.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": "106:108",
+          "layout": "vertical",
+          "align": "center",
+          "justify": "center",
+          "radius": "sm",
+          "extra": "size-btn-md"
+        },
+        "solid": {
+          "figmaNodeId": "306:237",
+          "fill": "surface/alt",
+          "textColor": "fg-dim",
+          "cursor": "pointer",
+          "transition": "colors",
+          "hover": {
+            "fill": "surface/raised",
+            "textColor": "fg"
+          },
+          "layout": "vertical",
+          "justify": "center",
+          "align": "center",
+          "radius": "sm",
+          "auditIgnore": [
+            "textColor"
+          ]
+        },
+        "solidDisabled": {
+          "figmaNodeId": "306:240",
+          "fill": "surface/alt",
+          "textColor": "fg-muted",
+          "cursor": "default",
+          "layout": "vertical",
+          "justify": "center",
+          "align": "center",
+          "radius": "sm",
+          "auditIgnore": [
+            "textColor"
+          ]
+        },
+        "solidActive": {
+          "figmaNodeId": "306:243",
+          "fill": "active",
+          "textColor": "fg",
+          "cursor": "default",
+          "layout": "vertical",
+          "justify": "center",
+          "align": "center",
+          "radius": "sm",
+          "auditIgnore": [
+            "textColor"
+          ]
+        },
+        "ghost": {
+          "figmaNodeId": "306:246",
+          "textColor": "fg-dim",
+          "cursor": "pointer",
+          "transition": "colors",
+          "hover": {
+            "fill": "hover",
+            "textColor": "fg"
+          },
+          "layout": "vertical",
+          "justify": "center",
+          "align": "center",
+          "radius": "sm",
+          "auditIgnore": [
+            "textColor"
+          ]
+        },
+        "ghostDisabled": {
+          "figmaNodeId": "306:249",
+          "textColor": "fg-muted",
+          "cursor": "default",
+          "layout": "vertical",
+          "justify": "center",
+          "align": "center",
+          "radius": "sm",
+          "auditIgnore": [
+            "textColor"
+          ]
+        },
+        "ghostActive": {
+          "figmaNodeId": "306:252",
+          "fill": "active",
+          "textColor": "fg",
+          "cursor": "default",
+          "hover": {
+            "fill": "active"
+          },
+          "layout": "vertical",
+          "justify": "center",
+          "align": "center",
+          "radius": "sm",
+          "auditIgnore": [
+            "textColor"
+          ]
+        },
+        "textGhost": {
+          "figmaNodeId": "326:40",
+          "textStyle": "text-mono-value",
+          "textColor": "fg-dim",
+          "cursor": "pointer",
+          "transition": "colors",
+          "extra": "h-btn-md w-auto px-sm",
+          "hover": {
+            "fill": "hover",
+            "textColor": "fg"
+          },
+          "layout": "vertical",
+          "justify": "center",
+          "align": "center",
+          "padding": {
+            "x": "sm"
+          },
+          "radius": "sm"
+        },
+        "textGhostDisabled": {
+          "figmaNodeId": "326:44",
+          "textStyle": "text-mono-value",
+          "textColor": "fg-muted",
+          "cursor": "default",
+          "extra": "h-btn-md w-auto px-sm",
+          "layout": "vertical",
+          "justify": "center",
+          "align": "center",
+          "padding": {
+            "x": "sm"
+          },
+          "radius": "sm"
+        },
+        "textGhostActive": {
+          "figmaNodeId": "326:48",
+          "textStyle": "text-mono-value",
+          "fill": "active",
+          "textColor": "fg",
+          "cursor": "default",
+          "extra": "h-btn-md w-auto px-sm",
+          "hover": {
+            "fill": "active"
+          },
+          "layout": "vertical",
+          "justify": "center",
+          "align": "center",
+          "padding": {
+            "x": "sm"
+          },
+          "radius": "sm"
+        },
+        "solidHover": {
+          "figmaNodeId": "329:2",
+          "fill": "interactive/highlight",
+          "textColor": "fg",
+          "cursor": "pointer",
+          "layout": "vertical",
+          "justify": "center",
+          "align": "center",
+          "radius": "sm",
+          "auditIgnore": [
+            "textColor"
+          ],
+          "fillOpacity": 15
+        },
+        "ghostHover": {
+          "figmaNodeId": "329:5",
+          "fill": "interactive/highlight",
+          "textColor": "fg",
+          "cursor": "pointer",
+          "layout": "vertical",
+          "justify": "center",
+          "align": "center",
+          "radius": "sm",
+          "auditIgnore": [
+            "textColor"
+          ],
+          "fillOpacity": 15
+        },
+        "textGhostHover": {
+          "figmaNodeId": "329:7",
+          "textStyle": "text-mono-value",
+          "fill": "interactive/highlight",
+          "textColor": "fg",
+          "cursor": "pointer",
+          "extra": "h-btn-md w-auto px-sm",
+          "layout": "vertical",
+          "justify": "center",
+          "align": "center",
+          "padding": {
+            "x": "sm"
+          },
+          "radius": "sm",
+          "fillOpacity": 15
+        }
+      }
+    },
+    "106:84": {
+      "name": "Handle",
+      "type": "atom",
+      "dsKey": "handle",
+      "codeFile": "src/components/base-handle.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": "106:84",
+          "radius": "full",
+          "extra": "!h-3 !w-3 border-2 transition",
+          "auditIgnore": [
+            "radius"
+          ]
+        }
+      }
+    },
+    "106:89": {
+      "name": "Separator",
+      "type": "atom",
+      "dsKey": "separator",
+      "codeFile": "src/components/ui/separator.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": "106:89",
+          "fill": "edge/subtle",
+          "extra": "shrink-0 data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-px",
+          "auditIgnore": [
+            "fill"
+          ]
+        }
+      }
+    },
+    "325:22": {
+      "name": "Slider Track",
+      "type": "atom",
+      "dsKey": "sliderTrack",
+      "codeFile": "src/components/ui/slider.tsx",
+      "parts": {
+        "track": {
+          "figmaNodeId": "325:23",
+          "fill": "surface/raised",
+          "radius": "full",
+          "extra": "relative w-full",
+          "height": "slider-track",
+          "auditIgnore": [
+            "width.mode",
+            "width.px"
+          ]
+        },
+        "fill": {
+          "figmaNodeId": "325:24",
+          "fill": "indigo",
+          "radius": "full",
+          "extra": "absolute top-0 bottom-0",
+          "auditIgnore": [
+            "width.mode",
+            "width.px",
+            "height.mode",
+            "height.px"
+          ]
+        }
+      }
+    },
+    "106:269": {
+      "name": "Labeled Handle",
+      "type": "molecule",
+      "dsKey": "labeledHandle",
+      "codeFile": "src/components/labeled-handle.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": "106:269",
+          "position": "relative",
+          "align": "center",
+          "extra": "flex",
+          "layout": "horizontal",
+          "padding": {
+            "right": "lg"
+          },
+          "gap": "sm"
+        },
+        "label": {
+          "figmaNodeId": "106:112",
+          "textStyle": "text-handle",
+          "textColor": "fg",
+          "extra": "px-handle-offset flex-1"
+        }
+      }
+    },
+    "106:282": {
+      "name": "Float Slider",
+      "type": "molecule",
+      "dsKey": "floatSlider",
+      "codeFile": "src/components/ui/sombra-slider.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": "106:282",
+          "layout": "vertical",
+          "gap": "2xs",
+          "userSelect": "none",
+          "extra": "nodrag nowheel nokey",
+          "overflow": "hidden"
+        },
+        "labelRow": {
+          "figmaNodeId": "106:277",
+          "layout": "horizontal",
+          "align": "center",
+          "cursor": "ew-resize",
+          "overflow": "hidden",
+          "gap": "xs"
+        },
+        "label": {
+          "figmaNodeId": "106:278",
+          "textStyle": "text-param",
+          "textColor": "fg-subtle"
+        },
+        "value": {
+          "figmaNodeId": "106:280",
+          "textStyle": "text-mono-value",
+          "textColor": "fg",
+          "cursor": "text",
+          "textAlign": "center"
+        },
+        "input": {
+          "textStyle": "text-mono-value",
+          "textColor": "fg",
+          "extra": "bg-transparent text-right outline-none border-b border-indigo nodrag nowheel"
+        }
+      }
+    },
+    "106:288": {
+      "name": "Enum Select",
+      "type": "molecule",
+      "dsKey": "enumSelect",
+      "codeFile": "src/components/NodeParameters.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": "106:288",
+          "layout": "vertical",
+          "gap": "sm",
+          "overflow": "hidden"
+        },
+        "label": {
+          "figmaNodeId": "106:284",
+          "textStyle": "text-param",
+          "textColor": "fg-subtle"
+        },
+        "trigger": {
+          "figmaNodeId": "354:6",
+          "fill": "surface/raised",
+          "stroke": {
+            "color": "edge/default",
+            "weight": 1
+          },
+          "radius": "sm",
+          "width": "full",
+          "height": "select-h",
+          "textStyle": "text-body",
+          "textColor": "fg",
+          "layout": "horizontal",
+          "justify": "between",
+          "align": "center",
+          "padding": "md",
+          "cursor": "pointer",
+          "transition": "colors",
+          "hover": {
+            "fill": "highlight"
+          }
+        },
+        "content": {
+          "fill": "surface/raised",
+          "stroke": {
+            "color": "edge/default"
+          }
+        },
+        "item": {
+          "textStyle": "text-body",
+          "textColor": "fg",
+          "cursor": "pointer"
+        }
+      }
+    },
+    "106:292": {
+      "name": "Color Input",
+      "type": "molecule",
+      "dsKey": "colorInput",
+      "codeFile": "src/components/NodeParameters.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": "106:292",
+          "layout": "vertical",
+          "gap": "sm",
+          "overflow": "hidden"
+        },
+        "label": {
+          "figmaNodeId": "106:290",
+          "textStyle": "text-param",
+          "textColor": "fg-subtle"
+        }
+      }
+    },
+    "106:311": {
+      "name": "Connectable Param Row",
+      "type": "molecule",
+      "dsKey": "connectableParamRow",
+      "codeFile": "src/components/ShaderNode.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": "106:311",
+          "layout": "horizontal",
+          "align": "center",
+          "position": "relative",
+          "auditIgnore": [
+            "overflow"
+          ]
+        },
+        "innerFrame": {
+          "figmaNodeId": "106:296",
+          "padding": {
+            "left": "handle-offset",
+            "right": "xs"
+          },
+          "extra": "flex-1",
+          "layout": "vertical",
+          "overflow": "hidden",
+          "gap": "xs",
+          "height": "[36px]"
+        }
+      }
+    },
+    "111:949": {
+      "name": "Gradient Editor",
+      "type": "molecule",
+      "dsKey": "gradientEditor",
+      "codeFile": "src/components/ColorRampEditor.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": "111:949",
+          "layout": "vertical",
+          "gap": "md"
+        },
+        "bar": {
+          "figmaNodeId": "111:932",
+          "position": "relative",
+          "height": "input-h",
+          "radius": "md",
+          "stroke": {
+            "color": "edge/default",
+            "weight": 1
+          },
+          "cursor": "crosshair",
+          "fill": "gradient:linear",
+          "auditIgnore": [
+            "width.mode",
+            "width.px"
+          ]
+        },
+        "stopMarkers": {
+          "figmaNodeId": "111:933",
+          "position": "relative",
+          "height": "icon-sm",
+          "auditIgnore": [
+            "width.mode",
+            "width.px"
+          ]
+        },
+        "stopHandle": {
+          "figmaNodeId": "111:934",
+          "position": "absolute",
+          "width": "handle",
+          "height": "handle",
+          "radius": "full",
+          "stroke": {
+            "color": "surface/elevated",
+            "weight": 2
+          },
+          "cursor": "pointer",
+          "transition": "colors",
+          "hover": {
+            "stroke": "active"
+          },
+          "fill": "overlay/scrim"
+        },
+        "stopHandleSelected": {
+          "figmaNodeId": "111:935",
+          "effects": [
+            {
+              "type": "shadow",
+              "class": "shadow-[0_0_4px_1px_rgba(99,102,241,0.8)]"
+            }
+          ],
+          "fill": "fg/default",
+          "stroke": {
+            "color": "surface/elevated",
+            "weight": 2
+          }
+        },
+        "controlsRow": {
+          "figmaNodeId": "111:938",
+          "layout": "horizontal",
+          "gap": "md",
+          "align": "center",
+          "overflow": "hidden",
+          "auditIgnore": [
+            "width.mode",
+            "width.px"
+          ]
+        },
+        "positionText": {
+          "figmaNodeId": "111:940",
+          "textStyle": "text-mono-value",
+          "textColor": "fg",
+          "textAlign": "center"
+        }
+      }
+    },
+    "111:954": {
+      "name": "Random Display",
+      "type": "molecule",
+      "dsKey": "randomDisplay",
+      "codeFile": "src/components/RandomDisplay.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": "111:954",
+          "layout": "horizontal",
+          "padding": {
+            "x": "xs"
+          },
+          "gap": "md",
+          "align": "center",
+          "extra": "nodrag nowheel",
+          "overflow": "hidden",
+          "auditIgnore": [
+            "overflow"
+          ]
+        },
+        "value": {
+          "figmaNodeId": "111:951",
+          "textColor": "fg",
+          "textStyle": "text-mono-value",
+          "extra": "flex-1"
+        }
+      }
+    },
+    "111:963": {
+      "name": "MiniMap",
+      "type": "molecule",
+      "dsKey": "miniMap",
+      "codeFile": null,
+      "parts": {
+        "root": {
+          "figmaNodeId": "111:963",
+          "fill": "surface/alt",
+          "radius": "md",
+          "overflow": "hidden"
+        }
+      }
+    },
+    "268:1427": {
+      "name": "Graph Toolbar",
+      "type": "molecule",
+      "dsKey": "graphToolbar",
+      "codeFile": "src/components/GraphToolbar.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": "268:1427",
+          "layout": "horizontal",
+          "fill": "surface/alt",
+          "radius": "md",
+          "padding": "xs",
+          "gap": "xs",
+          "align": "center",
+          "textColor": "fg-dim",
+          "justify": "center",
+          "auditIgnore": [
+            "textColor"
+          ]
+        }
+      }
+    },
+    "306:213": {
+      "name": "Preview Panel",
+      "type": "organism",
+      "dsKey": "previewPanel",
+      "codeFile": "src/components/PreviewPanel.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": "306:213",
+          "position": "relative",
+          "width": "full",
+          "height": "full",
+          "fill": "overlay/scrim",
+          "layout": "vertical",
+          "overflow": "hidden"
+        }
+      }
+    },
+    "306:236": {
+      "name": "Icon",
+      "type": "atom",
+      "dsKey": "icon",
+      "codeFile": "src/components/icons.ts",
+      "parts": {
+        "root": {
+          "figmaNodeId": "306:236",
+          "layout": "vertical",
+          "justify": "center",
+          "align": "center",
+          "auditIgnore": [
+            "layout",
+            "align",
+            "justify"
+          ]
+        }
+      }
+    },
+    "tgb:1": {
+      "name": "Text Ghost Button",
+      "type": "atom",
+      "dsKey": "textGhostButton",
+      "codeFile": null,
+      "parts": {
+        "root": {
+          "figmaNodeId": null,
+          "radius": "sm",
+          "layout": "vertical",
+          "justify": "center",
+          "align": "center"
+        }
+      }
+    },
+    "354:3": {
+      "name": "Select Frame",
+      "type": "atom",
+      "dsKey": "selectFrame",
+      "codeFile": null,
+      "parts": {
+        "root": {
+          "figmaNodeId": "354:3",
+          "layout": "horizontal",
+          "fill": "surface/raised",
+          "stroke": {
+            "color": "edge/default",
+            "weight": 1
+          },
+          "radius": "sm",
+          "padding": {
+            "x": "md",
+            "y": "md"
+          },
+          "justify": "between",
+          "align": "center"
+        }
+      }
+    },
+    "354:12": {
+      "name": "Color Swatch",
+      "type": "atom",
+      "dsKey": "colorSwatch",
+      "codeFile": "src/components/ColorRampEditor.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": "354:12",
+          "fill": "surface/alt",
+          "stroke": {
+            "color": "edge/default",
+            "weight": 1
+          },
+          "radius": "sm",
+          "width": "6",
+          "height": "6",
+          "cursor": "pointer",
+          "transition": "colors",
+          "hover": {
+            "stroke": "active"
+          }
+        }
+      }
+    },
+    "np:1": {
+      "name": "Node Parameters",
+      "type": "molecule",
+      "dsKey": "nodeParameters",
+      "codeFile": "src/components/NodeParameters.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": null,
+          "layout": "vertical",
+          "gap": "lg"
+        },
+        "connectedRow": {
+          "figmaNodeId": null,
+          "layout": "vertical",
+          "gap": "sm"
+        },
+        "connectedHeader": {
+          "figmaNodeId": null,
+          "layout": "horizontal",
+          "justify": "between",
+          "align": "center"
+        }
+      }
+    },
+    "sn:1": {
+      "name": "Shader Node",
+      "type": "organism",
+      "dsKey": "shaderNode",
+      "codeFile": "src/components/ShaderNode.tsx",
+      "parts": {
+        "errorState": {
+          "figmaNodeId": null,
+          "padding": {
+            "x": "lg",
+            "y": "sm"
+          },
+          "fill": "surface/raised",
+          "stroke": {
+            "color": "edge/default",
+            "weight": 1
+          },
+          "radius": "sm",
+          "extra": "text-error"
+        },
+        "dynamicInputRow": {
+          "figmaNodeId": null,
+          "layout": "horizontal",
+          "align": "center",
+          "justify": "center",
+          "gap": "md",
+          "padding": {
+            "y": "xs"
+          }
+        },
+        "dynamicInputCount": {
+          "figmaNodeId": null,
+          "textStyle": "text-param",
+          "textColor": "fg-muted"
+        },
+        "connectedLabel": {
+          "figmaNodeId": null,
+          "textStyle": "text-param",
+          "textColor": "fg-subtle"
+        },
+        "connectedSource": {
+          "figmaNodeId": null,
+          "textStyle": "text-param",
+          "textColor": "fg-muted"
+        },
+        "warnText": {
+          "figmaNodeId": null,
+          "extra": "text-[10px]",
+          "textColor": "fg-muted"
+        },
+        "paramDivider": {
+          "figmaNodeId": null,
+          "width": "full",
+          "stroke": {
+            "side": "top",
+            "color": "edge/subtle"
+          }
+        }
+      }
+    },
+    "717:15": {
+      "name": "Anchor Grid",
+      "type": "molecule",
+      "dsKey": "anchorGrid",
+      "codeFile": "src/components/NodeParameters.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": "717:15",
+          "layout": "vertical",
+          "gap": "sm"
+        },
+        "label": {
+          "figmaNodeId": "717:16",
+          "textStyle": "text-param",
+          "textColor": "fg-subtle"
+        },
+        "grid": {
+          "figmaNodeId": "717:17",
+          "fill": "surface/raised",
+          "stroke": {
+            "color": "edge/default",
+            "weight": 1
+          },
+          "radius": "sm",
+          "padding": "2xs",
+          "gap": "2xs",
+          "extra": "grid grid-cols-3 w-fit",
+          "auditIgnore": [
+            "layout",
+            "overflow"
+          ]
+        },
+        "cell": {
+          "figmaNodeId": "717:8",
+          "width": "icon-md",
+          "height": "icon-md",
+          "radius": "xs",
+          "cursor": "pointer",
+          "transition": "colors",
+          "hover": {
+            "fill": "interactive/highlight"
+          },
+          "layout": "horizontal",
+          "justify": "center",
+          "align": "center"
+        },
+        "cellActive": {
+          "figmaNodeId": "717:11",
+          "width": "icon-md",
+          "height": "icon-md",
+          "radius": "xs",
+          "cursor": "pointer",
+          "transition": "colors",
+          "fill": "indigo/default",
+          "hover": {
+            "fill": "indigo/hover"
+          },
+          "layout": "horizontal",
+          "justify": "center",
+          "align": "center"
+        },
+        "dot": {
+          "figmaNodeId": "717:10",
+          "fill": "fg/muted",
+          "extra": "size-1.5 rounded-full"
+        },
+        "dotActive": {
+          "figmaNodeId": "717:13",
+          "fill": "fg/default",
+          "extra": "size-1.5 rounded-full"
+        }
+      }
+    },
+    "765:3924": {
+      "name": "Checkbox",
+      "type": "atom",
+      "dsKey": "boolCheckbox",
+      "codeFile": "src/components/NodeParameters.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": null,
+          "layout": "horizontal",
+          "align": "center",
+          "gap": "sm",
+          "cursor": "pointer",
+          "extra": "nodrag nowheel"
+        },
+        "box": {
+          "figmaNodeId": "765:3880",
+          "width": "icon-sm",
+          "height": "icon-sm",
+          "radius": "xs",
+          "stroke": {
+            "color": "edge/default",
+            "weight": 1
+          },
+          "fill": "surface/raised",
+          "overflow": "hidden"
+        },
+        "boxChecked": {
+          "figmaNodeId": "765:3902",
+          "layout": "horizontal",
+          "align": "center",
+          "justify": "center",
+          "width": "icon-sm",
+          "height": "icon-sm",
+          "radius": "xs",
+          "stroke": {
+            "color": "edge/default",
+            "weight": 1
+          },
+          "fill": "indigo/default",
+          "overflow": "hidden"
+        },
+        "indicator": {
+          "figmaNodeId": "764:3878",
+          "textColor": "fg",
+          "textAlign": "center",
+          "textAlignVertical": "center",
+          "extra": "text-[11px] leading-none",
+          "auditIgnore": [
+            "text.fontSize",
+            "text.fontWeight"
+          ]
+        },
+        "label": {
+          "figmaNodeId": null,
+          "textStyle": "text-param",
+          "textColor": "fg-subtle"
+        }
+      }
+    },
+    "619:1950": {
+      "name": "Node Preview",
+      "type": "atom",
+      "dsKey": "nodePreview",
+      "codeFile": "src/components/ShaderNode.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": "619:1950",
+          "extra": "w-full aspect-square nowheel",
+          "auditIgnore": [
+            "fill",
+            "width.mode",
+            "width.px",
+            "height.mode",
+            "height.px"
+          ],
+          "overflow": "hidden"
+        }
+      }
+    },
+    "556:1144": {
+      "name": "Image Viewport Overlay",
+      "type": "molecule",
+      "dsKey": "imageViewportOverlay",
+      "codeFile": "src/components/ImageUploader.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": "556:1144",
+          "extra": "relative rounded-sm",
+          "auditIgnore": [
+            "fill",
+            "width.mode",
+            "width.px",
+            "height.mode",
+            "height.px",
+            "radius"
+          ],
+          "overflow": "hidden"
+        }
+      }
+    },
+    "569:201": {
+      "name": "Cursor Icon",
+      "type": "atom",
+      "dsKey": "cursorIcon",
+      "codeFile": "src/components/ImageUploader.tsx",
+      "parts": {
+        "move": {
+          "figmaNodeId": "569:8",
+          "auditIgnore": [
+            "fill",
+            "layout",
+            "width.mode",
+            "width.px",
+            "height.mode",
+            "height.px",
+            "radius",
+            "padding",
+            "gap",
+            "align",
+            "justify"
+          ]
+        },
+        "scale": {
+          "figmaNodeId": "569:13",
+          "auditIgnore": [
+            "fill",
+            "layout",
+            "width.mode",
+            "width.px",
+            "height.mode",
+            "height.px",
+            "radius",
+            "padding",
+            "gap",
+            "align",
+            "justify"
+          ]
+        },
+        "rotate": {
+          "figmaNodeId": "569:17",
+          "auditIgnore": [
+            "fill",
+            "layout",
+            "width.mode",
+            "width.px",
+            "height.mode",
+            "height.px",
+            "radius",
+            "padding",
+            "gap",
+            "align",
+            "justify"
+          ]
+        }
+      }
+    },
+    "791:3971": {
+      "name": "Gizmo",
+      "type": "molecule",
+      "dsKey": "gizmo",
+      "codeFile": "src/components/PreviewGizmoOverlay.tsx",
+      "parts": {
+        "handle": {
+          "figmaNodeId": "794:3976",
+          "fill": "white",
+          "stroke": {
+            "color": "indigo/default",
+            "weight": 1.5
+          },
+          "radius": "full",
+          "width": "[12px]",
+          "height": "[12px]",
+          "cursor": "grab",
+          "auditIgnore": [
+            "overflow"
+          ]
+        },
+        "center": {
+          "figmaNodeId": "794:3977",
+          "fill": "surface/default",
+          "stroke": {
+            "color": "indigo/default",
+            "weight": 1.5
+          },
+          "radius": "full",
+          "width": "[14px]",
+          "height": "[14px]",
+          "auditIgnore": [
+            "overflow"
+          ]
+        },
+        "connector": {
+          "figmaNodeId": "791:3975",
+          "stroke": {
+            "color": "indigo/default",
+            "weight": 1.5
+          },
+          "auditIgnore": [
+            "width",
+            "height"
+          ]
+        }
+      }
+    },
+    "867:2240": {
+      "name": "Color Picker",
+      "type": "molecule",
+      "dsKey": "colorPicker",
+      "codeFile": "src/components/RgbaColorPicker.tsx",
+      "parts": {
+        "panel": {
+          "layout": "vertical",
+          "gap": "md",
+          "fill": "surface/raised",
+          "radius": "lg",
+          "stroke": {
+            "color": "edge/default",
+            "weight": 1
+          },
+          "padding": "lg",
+          "extra": "w-[232px] shadow-[0_10px_30px_-8px_rgba(0,0,0,.6)]",
+          "figmaNodeId": "867:2067"
+        },
+        "body": {
+          "layout": "vertical",
+          "gap": "md",
+          "figmaNodeId": null
+        },
+        "channels": {
+          "layout": "vertical",
+          "gap": "lg",
+          "extra": "py-0.5",
+          "figmaNodeId": "867:2100"
+        },
+        "svArea": {
+          "position": "relative",
+          "width": "full",
+          "height": "[150px]",
+          "cursor": "crosshair",
+          "extra": "touch-none",
+          "auditIgnore": [
+            "fill"
+          ],
+          "figmaNodeId": "867:2068"
+        },
+        "svFill": {
+          "position": "absolute",
+          "inset": "0",
+          "radius": "sm",
+          "overflow": "hidden",
+          "stroke": {
+            "color": "edge/default",
+            "weight": 1
+          },
+          "auditIgnore": [
+            "fill",
+            "overflow",
+            "height"
+          ],
+          "figmaNodeId": "867:2068"
+        },
+        "handle": {
+          "position": "absolute",
+          "radius": "full",
+          "stroke": {
+            "color": "white",
+            "weight": 3
+          },
+          "pointerEvents": "none",
+          "auditIgnore": [
+            "fill",
+            "width",
+            "height"
+          ],
+          "figmaNodeId": "867:2069"
+        },
+        "slider": {
+          "position": "relative",
+          "width": "full",
+          "height": "[14px]",
+          "radius": "full",
+          "stroke": {
+            "color": "edge/default",
+            "weight": 1
+          },
+          "cursor": "pointer",
+          "userSelect": "none",
+          "extra": "touch-none",
+          "auditIgnore": [
+            "fill"
+          ],
+          "figmaNodeId": "867:2070"
+        },
+        "inputRow": {
+          "layout": "horizontal",
+          "align": "center",
+          "gap": "sm",
+          "figmaNodeId": "867:2074"
+        },
+        "hexInput": {
+          "fill": "surface/elevated",
+          "textColor": "fg",
+          "radius": "md",
+          "stroke": {
+            "color": "edge/default",
+            "weight": 1
+          },
+          "padding": {
+            "x": "md"
+          },
+          "textStyle": "text-mono-value",
+          "textCase": "upper",
+          "extra": "flex-1 min-w-0 h-8 focus:outline-none focus:border-indigo",
+          "auditIgnore": [
+            "text.textTransform",
+            "text.case",
+            "layout",
+            "align",
+            "padding.top",
+            "padding.bottom"
+          ],
+          "figmaNodeId": "867:2075"
+        },
+        "swatch": {
+          "position": "relative",
+          "width": "7",
+          "height": "7",
+          "radius": "sm",
+          "overflow": "hidden",
+          "stroke": {
+            "color": "edge/default",
+            "weight": 1
+          },
+          "cursor": "pointer",
+          "transition": "colors",
+          "hover": {
+            "stroke": "indigo-hover"
+          },
+          "extra": "focus-visible:outline-2 focus-visible:outline-indigo-hover",
+          "auditIgnore": [
+            "fill",
+            "overflow"
+          ],
+          "figmaNodeId": "867:2077"
+        },
+        "footer": {
+          "position": "relative",
+          "layout": "horizontal",
+          "align": "center",
+          "justify": "between",
+          "stroke": {
+            "side": "top",
+            "color": "edge/subtle",
+            "weight": 1
+          },
+          "padding": {
+            "top": "md"
+          },
+          "extra": "mt-0.5",
+          "auditIgnore": [
+            "height"
+          ],
+          "figmaNodeId": "867:2078"
+        },
+        "formTrigger": {
+          "radius": "sm",
+          "textColor": "fg-dim",
+          "cursor": "pointer",
+          "hover": {
+            "fill": "surface/elevated",
+            "textColor": "fg"
+          },
+          "textStyle": "text-handle",
+          "extra": "inline-flex items-center gap-1 px-2 py-1",
+          "auditIgnore": [
+            "layout",
+            "align",
+            "padding",
+            "gap"
+          ],
+          "figmaNodeId": "867:2079"
+        },
+        "menu": {
+          "position": "absolute",
+          "layout": "vertical",
+          "fill": "surface/raised",
+          "radius": "md",
+          "stroke": {
+            "color": "edge/default",
+            "weight": 1
+          },
+          "padding": "xs",
+          "z": 20,
+          "extra": "left-0 right-0 bottom-[calc(100%+8px)] gap-0.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,.7)]",
+          "auditIgnore": [
+            "gap",
+            "width"
+          ],
+          "figmaNodeId": "867:2598"
+        },
+        "menuItem": {
+          "figmaNodeId": null,
+          "layout": "horizontal",
+          "align": "center",
+          "justify": "between",
+          "gap": "md",
+          "radius": "sm",
+          "cursor": "pointer",
+          "extra": "px-2.5 py-2 text-[13px] text-left"
+        },
+        "menuItemActive": {
+          "textColor": "indigo-hover",
+          "extra": "bg-indigo/15",
+          "figmaNodeId": null
+        },
+        "channelRow": {
+          "layout": "vertical",
+          "gap": "sm",
+          "figmaNodeId": "867:2101"
+        },
+        "channelHead": {
+          "layout": "horizontal",
+          "align": "center",
+          "justify": "between",
+          "auditIgnore": [
+            "height"
+          ],
+          "figmaNodeId": "867:2102"
+        },
+        "channelLabel": {
+          "textColor": "fg",
+          "textStyle": "text-handle",
+          "figmaNodeId": "867:2103"
+        },
+        "channelValue": {
+          "radius": "sm",
+          "textColor": "fg",
+          "textStyle": "text-mono-value",
+          "textAlign": "right",
+          "hover": {
+            "fill": "surface/elevated"
+          },
+          "extra": "w-[58px] bg-transparent border border-transparent px-1.5 py-0.5 focus:outline-none focus:border-indigo focus:bg-surface-elevated [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none",
+          "auditIgnore": [
+            "radius"
+          ],
+          "figmaNodeId": "867:2104"
+        },
+        "menuItemIdle": {
+          "figmaNodeId": null,
+          "textColor": "fg-dim",
+          "hover": {
+            "fill": "surface/elevated",
+            "textColor": "fg"
+          }
+        }
+      }
+    },
+    "seg:1": {
+      "name": "Segmented Control",
+      "type": "molecule",
+      "dsKey": "segmented",
+      "codeFile": "src/components/NodeParameters.tsx",
+      "parts": {
+        "root": {
+          "figmaNodeId": null,
+          "layout": "vertical",
+          "gap": "sm",
+          "overflow": "hidden"
+        },
+        "label": {
+          "figmaNodeId": null,
+          "textStyle": "text-param",
+          "textColor": "fg-subtle"
+        },
+        "group": {
+          "figmaNodeId": null,
+          "layout": "horizontal",
+          "gap": "2xs"
+        },
+        "segment": {
+          "figmaNodeId": null,
+          "layout": "horizontal",
+          "align": "center",
+          "justify": "center",
+          "fill": "surface/raised",
+          "radius": "sm",
+          "textStyle": "text-param",
+          "textColor": "fg-dim",
+          "cursor": "pointer",
+          "transition": "colors",
+          "height": "select-h",
+          "hover": {
+            "fill": "highlight"
+          },
+          "extra": "flex-1"
+        },
+        "segmentActive": {
+          "figmaNodeId": null,
+          "layout": "horizontal",
+          "align": "center",
+          "justify": "center",
+          "fill": "indigo/default",
+          "radius": "sm",
+          "textStyle": "text-param",
+          "textColor": "fg",
+          "cursor": "pointer",
+          "transition": "colors",
+          "height": "select-h",
+          "hover": {
+            "fill": "indigo/hover"
+          },
+          "extra": "flex-1"
+        }
+      }
+    },
+    "884:355": {
+      "name": "AMD Warning",
+      "type": "molecule",
+      "dsKey": "amdWarning",
+      "codeFile": "src/components/AmdSeeThroughWarning.tsx",
+      "parts": {
+        "pill": {
+          "layout": "horizontal",
+          "align": "center",
+          "fill": "surface/alt",
+          "fillOpacity": 60,
+          "backdropBlur": 16,
+          "radius": "md",
+          "padding": "md",
+          "figmaNodeId": "884:353",
+          "auditIgnore": [
+            "gap"
+          ]
+        },
+        "tint": {
+          "position": "absolute",
+          "inset": "0",
+          "fill": "color/warning",
+          "fillOpacity": 10,
+          "pointerEvents": "none",
+          "extra": "rounded-[inherit]",
+          "figmaNodeId": null
+        },
+        "icon": {
+          "textColor": "warning",
+          "figmaNodeId": null
+        },
+        "label": {
+          "textStyle": "text-param",
+          "textColor": "warning",
+          "figmaNodeId": "884:346"
+        }
+      }
+    },
+    "954:2141": {
+      "name": "Compile Error Banner",
+      "type": "molecule",
+      "dsKey": "compileErrorBanner",
+      "codeFile": "src/components/CompileErrorBanner.tsx",
+      "parts": {
+        "pill": {
+          "layout": "horizontal",
+          "align": "center",
+          "fill": "surface/alt",
+          "fillOpacity": 60,
+          "backdropBlur": 16,
+          "radius": "md",
+          "padding": "md",
+          "gap": "md",
+          "cursor": "pointer",
+          "figmaNodeId": "954:2126"
+        },
+        "panel": {
+          "layout": "vertical",
+          "fill": "surface/alt",
+          "fillOpacity": 60,
+          "backdropBlur": 16,
+          "radius": "md",
+          "padding": "md",
+          "gap": "sm",
+          "cursor": "pointer",
+          "figmaNodeId": "954:2133"
+        },
+        "tint": {
+          "position": "absolute",
+          "inset": "0",
+          "fill": "color/error",
+          "fillOpacity": 10,
+          "pointerEvents": "none",
+          "extra": "rounded-[inherit]",
+          "figmaNodeId": null
+        },
+        "header": {
+          "layout": "horizontal",
+          "align": "center",
+          "gap": "md",
+          "figmaNodeId": "954:2134"
+        },
+        "icon": {
+          "textColor": "error",
+          "figmaNodeId": null
+        },
+        "title": {
+          "textStyle": "text-section",
+          "textColor": "error",
+          "figmaNodeId": "954:2131",
+          "textCase": "upper"
+        },
+        "count": {
+          "textStyle": "text-param",
+          "textColor": "fg-dim",
+          "figmaNodeId": "954:2132"
+        },
+        "message": {
+          "textStyle": "text-param",
+          "textColor": "fg-dim",
+          "figmaNodeId": "954:2140"
+        }
+      }
+    }
+  },
+  "nodeTemplates": {
+    "_shared": {
+      "fill": "surface/elevated",
+      "stroke": "edge/card",
+      "radius": "md"
+    },
+    "123:1810": {
+      "name": "Resolution",
+      "category": "Input",
+      "nodeFile": "src/nodes/input/resolution.ts"
+    },
+    "123:1807": {
+      "name": "Number",
+      "category": "Input",
+      "nodeFile": "src/nodes/input/number.ts"
+    },
+    "123:1809": {
+      "name": "Time",
+      "category": "Input",
+      "nodeFile": "src/nodes/input/time.ts"
+    },
+    "123:1806": {
+      "name": "Color",
+      "category": "Input",
+      "nodeFile": "src/nodes/input/color-constant.ts"
+    },
+    "123:1808": {
+      "name": "Vec2",
+      "category": "Input",
+      "nodeFile": "src/nodes/input/vec2-constant.ts"
+    },
+    "123:1811": {
+      "name": "Random",
+      "category": "Input",
+      "nodeFile": "src/nodes/input/random.ts"
+    },
+    "123:1805": {
+      "name": "UV Transform",
+      "category": "Input",
+      "nodeFile": "src/nodes/input/uv-coords.ts"
+    },
+    "123:1812": {
+      "name": "Noise",
+      "category": "Noise",
+      "nodeFile": "src/nodes/noise/noise.ts"
+    },
+    "123:1814": {
+      "name": "Warp",
+      "category": "Distort",
+      "nodeFile": "src/nodes/distort/warp.ts"
+    },
+    "123:1813": {
+      "name": "FBM",
+      "category": "Noise",
+      "nodeFile": "src/nodes/noise/fbm.ts"
+    },
+    "123:1820": {
+      "name": "Turbulence",
+      "category": "Distort",
+      "nodeFile": "src/nodes/math/turbulence.ts"
+    },
+    "123:1821": {
+      "name": "Ridged",
+      "category": "Distort",
+      "nodeFile": "src/nodes/math/ridged.ts"
+    },
+    "123:1818": {
+      "name": "Smoothstep",
+      "category": "Distort",
+      "nodeFile": "src/nodes/math/smoothstep.ts"
+    },
+    "123:1815": {
+      "name": "Arithmetic",
+      "category": "Math",
+      "nodeFile": "src/nodes/math/arithmetic.ts"
+    },
+    "123:1817": {
+      "name": "Mix",
+      "category": "Math",
+      "nodeFile": "src/nodes/math/mix.ts"
+    },
+    "123:1819": {
+      "name": "Remap",
+      "category": "Math",
+      "nodeFile": "src/nodes/math/remap.ts"
+    },
+    "123:1816": {
+      "name": "Trig",
+      "category": "Math",
+      "nodeFile": "src/nodes/math/trig.ts"
+    },
+    "123:1822": {
+      "name": "HSV to RGB",
+      "category": "Color",
+      "nodeFile": "src/nodes/color/hsv-to-rgb.ts"
+    },
+    "802:1951": {
+      "name": "Hue Shift",
+      "category": "Color",
+      "nodeFile": "src/nodes/color/hue-shift.ts"
+    },
+    "123:1824": {
+      "name": "Color Ramp",
+      "category": "Color",
+      "nodeFile": "src/nodes/color/color-ramp.ts"
+    },
+    "123:1823": {
+      "name": "Brightness/Contrast",
+      "category": "Color",
+      "nodeFile": "src/nodes/color/brightness-contrast.ts"
+    },
+    "123:1827": {
+      "name": "Pixelate",
+      "category": "Effect",
+      "nodeFile": "src/nodes/distort/pixelate.ts"
+    },
+    "123:1825": {
+      "name": "Dither",
+      "category": "Effect",
+      "nodeFile": "src/nodes/postprocess/pixel-grid.ts"
+    },
+    "123:1828": {
+      "name": "Fragment Output",
+      "category": "Output",
+      "nodeFile": "src/nodes/output/fragment-output.ts"
+    },
+    "441:754": {
+      "name": "Checkerboard",
+      "category": "Pattern",
+      "nodeFile": "src/nodes/pattern/checkerboard.ts"
+    },
+    "441:780": {
+      "name": "Stripes",
+      "category": "Pattern",
+      "nodeFile": "src/nodes/pattern/stripes.ts"
+    },
+    "441:830": {
+      "name": "Dots",
+      "category": "Pattern",
+      "nodeFile": "src/nodes/pattern/dots.ts"
+    },
+    "441:880": {
+      "name": "Gradient",
+      "category": "Pattern",
+      "nodeFile": "src/nodes/pattern/gradient.ts"
+    },
+    "443:903": {
+      "name": "Split Vec3",
+      "category": "Vector",
+      "nodeFile": "src/nodes/vector/split-vec3.ts"
+    },
+    "443:925": {
+      "name": "Combine Vec3",
+      "category": "Vector",
+      "nodeFile": "src/nodes/vector/combine-vec3.ts"
+    },
+    "443:947": {
+      "name": "Split Vec2",
+      "category": "Vector",
+      "nodeFile": "src/nodes/vector/split-vec2.ts"
+    },
+    "443:965": {
+      "name": "Combine Vec2",
+      "category": "Vector",
+      "nodeFile": "src/nodes/vector/combine-vec2.ts"
+    },
+    "443:1025": {
+      "name": "Polar Coordinates",
+      "category": "Distort",
+      "nodeFile": "src/nodes/distort/polar-coords.ts"
+    },
+    "443:1070": {
+      "name": "Tile",
+      "category": "Distort",
+      "nodeFile": "src/nodes/distort/tile.ts"
+    },
+    "445:814": {
+      "name": "Clamp",
+      "category": "Math",
+      "nodeFile": "src/nodes/math/clamp.ts"
+    },
+    "445:854": {
+      "name": "Power",
+      "category": "Math",
+      "nodeFile": "src/nodes/math/power.ts"
+    },
+    "445:882": {
+      "name": "Round",
+      "category": "Math",
+      "nodeFile": "src/nodes/math/round.ts"
+    },
+    "450:876": {
+      "name": "Invert",
+      "category": "Color",
+      "nodeFile": "src/nodes/color/invert.ts"
+    },
+    "450:890": {
+      "name": "Grayscale",
+      "category": "Color",
+      "nodeFile": "src/nodes/color/grayscale.ts"
+    },
+    "450:911": {
+      "name": "Posterize",
+      "category": "Color",
+      "nodeFile": "src/nodes/color/posterize.ts"
+    },
+    "518:93": {
+      "name": "Reeded Glass",
+      "category": "Effect",
+      "nodeFile": "src/nodes/transform/reeded-glass.ts"
+    },
+    "551:977": {
+      "name": "Image",
+      "category": "Input",
+      "nodeFile": "src/nodes/input/image.ts"
+    }
+  },
+  "scenes": {
+    "205:10": {
+      "name": "Docked-V (Stacked, Default)",
+      "size": [
+        1440,
+        971
+      ]
+    },
+    "205:13": {
+      "name": "Docked-H (Side by Side)",
+      "size": [
+        1440,
+        971
+      ]
+    },
+    "205:17": {
+      "name": "Floating",
+      "size": [
+        1440,
+        971
+      ]
+    },
+    "205:20": {
+      "name": "Fullwindow",
+      "size": [
+        1440,
+        971
+      ]
+    },
+    "205:598": {
+      "name": "Selected Node",
+      "size": [
+        1440,
+        971
+      ]
+    }
+  },
+  "lastFigmaVersion": 2333903388860937000
+}
