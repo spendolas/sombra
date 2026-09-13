@@ -1,0 +1,336 @@
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
+@layer third-party;
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css" layer(third-party);
+
+:root {
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+
+  /* Interaction-state vars (hand-written — see .claude/ds-queue.md for Figma migration) */
+  --disabled-opacity: 0.45;
+
+  /* === GENERATED:START root-vars === */
+  /* Sombra color palette */
+  --surface: #0f0f1a;
+  --surface-alt: #1a1a2e;
+  --surface-raised: #252538;
+  --surface-elevated: #2d2d44;
+
+  --fg: #e8e8f0;
+  --fg-dim: #b8b8c8;
+  --fg-subtle: #88889a;
+  --fg-muted: #5a5a6e;
+
+  --edge: #3a3a52;
+  --edge-subtle: #2a2a3e;
+  --edge-card: rgba(255, 255, 255, 0.1);
+
+  --indigo: #6366f1;
+  --indigo-hover: #818cf8;
+  --indigo-active: #4f46e5;
+
+  --overlay-scrim: #000000;
+
+  --error: #ef4444;
+  --warning: #fbbf24;
+  --success: #4ade80;
+
+  --highlight: rgba(99, 102, 241, 0.15);
+  --hover: rgba(255, 255, 255, 0.06);
+  --active: #6366f1;
+
+  --white: #ffffff;
+
+  /* ── Sombra spacing tokens (Figma: Spacing collection) ── */
+  --sp-2xs: 2px;   /* spacing/2xs  VariableID:216:1079 */
+  --sp-xs: 4px;   /* spacing/xs  VariableID:106:27 */
+  --sp-sm: 6px;   /* spacing/sm  VariableID:106:28 */
+  --sp-md: 8px;   /* spacing/md  VariableID:106:29 */
+  --sp-lg: 12px;   /* spacing/lg  VariableID:106:30 */
+  --sp-xl: 16px;   /* spacing/xl  VariableID:106:31 */
+  --sp-2xl: 24px;   /* spacing/2xl  VariableID:106:32 */
+  --handle-offset: 10px;   /* spacing/--handle-offset  VariableID:317:186 */
+
+  /* ── Sombra size tokens (Figma: Sizes collection) ── */
+  --sz-handle:        12px;  /* size/handle       VariableID:106:39 */
+  --sz-icon-sm:       16px;  /* size/icon-sm      VariableID:106:40 */
+  --sz-icon-md:       20px;  /* size/icon-md      VariableID:106:41 */
+  --sz-btn-sm:        20px;  /* size/btn-sm       VariableID:106:42 */
+  --sz-btn-md:        24px;  /* size/btn-md       VariableID:298:208 */
+  --sz-input-h:       24px;  /* size/input-h      VariableID:106:43 */
+  --sz-select-h:      28px;  /* size/select-h     VariableID:106:44 */
+  --sz-slider-track:  6px;  /* size/slider-track VariableID:106:45 */
+  --sz-slider-thumb:  16px;  /* size/slider-thumb VariableID:106:46 */
+  --sz-node-min-w:    212px;  /* size/node-min-w   VariableID:106:47 */
+  --sz-input-w:       64px;  /* size/size-input-w VariableID:216:1080 */
+
+  /* ── Sombra stroke tokens (Figma: Strokes collection) ── */
+  --stroke-icon:      1.5px;  /* stroke/icon         VariableID:868:3057 */
+
+  /* ── Computed ── */
+  /* === GENERATED:END root-vars === */
+}
+
+/* Minimal scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+}
+*::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--edge);
+  border-radius: 2px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--fg-muted);
+}
+
+html, body, #root {
+  margin: 0;
+  height: 100vh;
+  overflow: hidden;
+  background-color: var(--surface);
+  color: var(--fg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* React Flow theming — map RF CSS custom properties to Sombra tokens */
+.react-flow {
+  /* Edges */
+  --xy-edge-stroke: var(--edge);
+  --xy-edge-stroke-width: 2;
+  --xy-edge-stroke-selected: var(--indigo);
+
+  /* Connection line (dragging new edge) */
+  --xy-connectionline-stroke: var(--indigo-hover);
+  --xy-connectionline-stroke-width: 2;
+
+  /* Handles */
+  --xy-handle-background-color: var(--surface-elevated);
+  --xy-handle-border-color: var(--surface-alt);
+
+  /* Node defaults (safety net) */
+  --xy-node-color: var(--fg);
+  --xy-node-border: 1px solid var(--edge-card);
+  --xy-node-background-color: var(--surface-elevated);
+  --xy-node-border-radius: var(--radius-md);
+  --xy-node-boxshadow-hover: none;
+  --xy-node-boxshadow-selected: 0 0 0 2px var(--indigo);
+
+  /* Minimap */
+  --xy-minimap-background-color: var(--surface-alt);
+  --xy-minimap-mask-background-color: var(--surface);
+  --xy-minimap-mask-stroke-color: var(--indigo);
+  --xy-minimap-mask-stroke-width: 1;
+  --xy-minimap-node-background-color: var(--indigo);
+  --xy-minimap-node-stroke-color: transparent;
+
+  /* Background canvas */
+  --xy-background-color: var(--surface);
+
+  /* Selection rectangle */
+  --xy-selection-background-color: rgba(99, 102, 241, 0.08);
+  --xy-selection-border: 1px dotted rgba(99, 102, 241, 0.5);
+
+  /* Attribution (hidden via proOptions, safety net) */
+  --xy-attribution-background-color: transparent;
+}
+
+/* Direct overrides for properties without CSS variable support */
+
+.react-flow__node {
+  font-size: 13px;
+}
+
+.react-flow__handle {
+  border-width: 2px;
+  width: var(--sz-handle);
+  height: var(--sz-handle);
+}
+
+.react-flow__node.selected > div {
+  border-color: var(--indigo);
+  box-shadow: 0 0 0 2px var(--indigo);
+}
+
+.react-flow__panel {
+  margin: var(--sp-xl);
+}
+
+.react-flow .react-flow__edge.updating .react-flow__edge-path {
+  stroke: var(--indigo-hover);
+}
+
+@theme inline {
+  /* === GENERATED:START theme-radius === */
+  --radius-xs: 2px;
+  --radius-sm: 4px;  /* Figma radius/sm (VariableID:106:34) */
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-full: 9999px;
+  /* === GENERATED:END theme-radius === */
+  /* === GENERATED:START theme-sombra === */
+  /* Sombra design tokens */
+  --color-surface: var(--surface);
+  --color-surface-alt: var(--surface-alt);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-fg: var(--fg);
+  --color-fg-dim: var(--fg-dim);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-fg-muted: var(--fg-muted);
+  --color-edge: var(--edge);
+  --color-edge-subtle: var(--edge-subtle);
+  --color-edge-card: var(--edge-card);
+  --color-indigo: var(--indigo);
+  --color-indigo-hover: var(--indigo-hover);
+  --color-indigo-active: var(--indigo-active);
+  --color-overlay-scrim: var(--overlay-scrim);
+  --color-error: var(--error);
+  --color-warning: var(--warning);
+  --color-success: var(--success);
+  --color-highlight: var(--highlight);
+  --color-hover: var(--hover);
+  --color-active: var(--active);
+  --color-white: var(--white);
+
+  /* ── Sombra spacing → Tailwind utilities ── */
+  --spacing-2xs: var(--sp-2xs);
+  --spacing-xs: var(--sp-xs);
+  --spacing-sm: var(--sp-sm);
+  --spacing-md: var(--sp-md);
+  --spacing-lg: var(--sp-lg);
+  --spacing-xl: var(--sp-xl);
+  --spacing-2xl: var(--sp-2xl);
+  --spacing-handle-offset: var(--handle-offset);
+
+  /* Sizes registered as spacing (for h-*, w-* utilities) */
+  --spacing-input-h: var(--sz-input-h);
+  --spacing-select-h: var(--sz-select-h);
+  --spacing-slider-track: var(--sz-slider-track);
+  --spacing-input-w: var(--sz-input-w);
+  --spacing-handle: var(--sz-handle);
+  --spacing-icon-sm: var(--sz-icon-sm);
+  --spacing-icon-md: var(--sz-icon-md);
+  --spacing-btn-sm: var(--sz-btn-sm);
+  --spacing-btn-md: var(--sz-btn-md);
+  --spacing-slider-thumb: var(--sz-slider-thumb);
+
+  /* ── Sombra sizes → Tailwind size-* utilities ── */
+  --size-handle: var(--sz-handle);
+  --size-icon-sm: var(--sz-icon-sm);
+  --size-icon-md: var(--sz-icon-md);
+  --size-btn-sm: var(--sz-btn-sm);
+  --size-btn-md: var(--sz-btn-md);
+  --size-input-h: var(--sz-input-h);
+  --size-slider-thumb: var(--sz-slider-thumb);
+
+  /* ── Min-width → Tailwind min-w-node ── */
+  --min-width-node: var(--sz-node-min-w);
+  /* === GENERATED:END theme-sombra === */
+}
+
+/* === GENERATED:START utilities === */
+/* ── Figma text style → Tailwind @utility ── */
+
+@utility text-node-title {                 /* heading/node-title: 14px, SemiBold */
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+@utility text-section {                    /* heading/section: 12px, SemiBold, 0.05em ls, UPPER */
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1.5;
+}
+@utility text-category {                   /* heading/category: 10px, SemiBold, 0.05em ls, UPPER */
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1.5;
+}
+@utility text-body {                       /* body/default: 12px, Regular */
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+@utility text-description {                /* body/description: 12px, Regular, LH 162.5% */
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.625;
+}
+@utility text-handle {                     /* body/handle: 13px, Regular */
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+@utility text-param {                      /* label/param: 10px, Regular */
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+@utility text-category-meta {              /* label/category-meta: 10px, Regular, 0.025em ls, UPPER */
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  line-height: 1.5;
+}
+@utility text-mono-value {                 /* mono/value: 12px, Regular, numeric */
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums lining-nums slashed-zero;
+  font-feature-settings: "salt" 1, "ss01" 1;
+  line-height: 1.5;
+}
+@utility text-mono-id {                    /* mono/id: 10px, Regular */
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+@utility text-port-type {                  /* port-row/type: 11px, Regular */
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+@utility text-action {                     /* label/action: 12px, Medium */
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+  /* === GENERATED:END utilities === */
+
+@layer base {
+  /* Native <button> uses the default arrow cursor. Give interactive buttons the
+     pointer hand app-wide (hand-rolled buttons that don't use the DS `ds.button`
+     classes were missing it — e.g. the export & embed modals). Utility cursors
+     still win (they live in the utilities layer): `cursor-default` on active DS
+     buttons, `cursor-not-allowed` on disabled ones. Disabled buttons are
+     excluded here so they keep their own cursor. */
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@keyframes cmd-palette-shake {
+  0%, 100% { margin-left: 0; }
+  12%, 52%, 92% { margin-left: -5px; }
+  32%, 72% { margin-left: 5px; }
+}
