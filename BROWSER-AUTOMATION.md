@@ -282,7 +282,7 @@ are documented in [`docs/file-drop-formats.md`](docs/file-drop-formats.md).
 
 ---
 
-## Node Types (46 total)
+## Node Types (47 total)
 
 ### Input
 
@@ -294,8 +294,9 @@ are documented in [`docs/file-drop-formats.md`](docs/file-drop-formats.md).
 | `vec2_constant` | Vec2 | — | `value` (vec2) | `x`, `y` |
 | `time` | Time | — | `time` (float) | `speed` (connectable) |
 | `resolution` | Resolution | — | `resolution` (vec2) | — |
+| `mouse` | Mouse | — | `position` (vec2, auto_uv space), `velocity` (vec2), `active` (float) | — (fed by the host: `handle.setPointer`) |
 | `random` | Random | — | `value` (float) | `min` (connectable), `max` (connectable), `decimals` |
-| `image` | Image | `coords` (vec2) | `color` (color, RGBA — sampled rgb+a), `alpha` (float, unchanged separate alpha port) | `fitMode` (enum: contain/cover), `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable) |
+| `image` | Image | `coords` (vec2) | `color` (color, RGBA — sampled rgb+a), `alpha` (float, unchanged separate alpha port) | `fitMode` (enum: contain/cover), `hostSupplied` (bool — published scene lets the host replace the image via `setImage`; the uploaded image is the placeholder; the node label is the public name), `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable) |
 
 ### Math
 

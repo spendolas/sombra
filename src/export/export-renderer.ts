@@ -597,7 +597,7 @@ function writeBuiltinUniforms(
   set1('u_ref_size', REFERENCE_SIZE)
   set2('u_anchor', frame.anchor[0], frame.anchor[1])
   set2('u_viewport', passW, passH)
-  set2('u_mouse', 0, 0)
+  set2('u_mouse', 0.5, 0.5)
 }
 
 /**

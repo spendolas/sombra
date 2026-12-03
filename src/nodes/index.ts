@@ -13,6 +13,7 @@ import { timeNode } from './input/time'
 import { resolutionNode } from './input/resolution'
 import { randomNode } from './input/random'
 import { imageNode } from './input/image'
+import { mouseNode } from './input/mouse'
 
 // Math nodes
 import { arithmeticNode } from './math/arithmetic'
@@ -83,6 +84,7 @@ export const ALL_NODES = [
   resolutionNode,
   randomNode,
   imageNode,
+  mouseNode,
 
   // Math
   arithmeticNode,

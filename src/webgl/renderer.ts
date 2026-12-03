@@ -9,7 +9,8 @@ import { REFERENCE_SIZE as SHARED_REFERENCE_SIZE } from '../renderer/constants'
 import { captureCanvasThumbnail } from '../renderer/capture-thumbnail'
 import type { RenderPlan } from '../compiler/glsl-generator'
 import type { UniformSpec } from '../nodes/types'
-import type { ShaderRenderer, QualityTier } from '../renderer/types'
+import type { ShaderRenderer, QualityTier, ImageSource, PointerState } from '../renderer/types'
+import { imageSourceSize } from '../renderer/image-source'
 import { passTargetSize, type PassTargetSize } from '../renderer/pass-size'
 
 const VERTEX_SHADER = `#version 300 es
@@ -154,6 +155,10 @@ export class WebGL2ShaderRenderer implements ShaderRenderer {
 
   // Image textures (uploaded by image nodes)
   private imageTextures = new Map<string, WebGLTexture>()
+  /** Pixel size of each image texture, so a same-size re-upload (video frame) skips reallocating. */
+  private imageTextureSizes = new Map<string, [number, number]>()
+  /** Live pointer (Mouse node). Defaults: centred, still, inactive. */
+  private pointer: PointerState = { x: 0.5, y: 0.5, vx: 0, vy: 0, active: false }
 
   // [P5] Async compilation support (detected, used in future optimization)
   hasParallelCompile = false
@@ -248,6 +253,7 @@ export class WebGL2ShaderRenderer implements ShaderRenderer {
       // Image textures died with the context — drop the stale handles;
       // the consumer re-uploads via the restore callback below.
       this.imageTextures.clear()
+      this.imageTextureSizes.clear()
     })
 
     this.canvas.addEventListener('webglcontextrestored', () => {
@@ -553,23 +559,27 @@ export class WebGL2ShaderRenderer implements ShaderRenderer {
   // Image texture management
   // -----------------------------------------------------------------------
 
-  /** Upload (or replace) an image texture for a given sampler uniform name. */
-  uploadImageTexture(samplerName: string, image: HTMLImageElement): void {
+  /** Upload (or replace) an image texture for a given sampler uniform name. Called again
+   *  with a playing video each frame: a same-size upload reuses the texture (texSubImage2D). */
+  uploadImageTexture(samplerName: string, image: ImageSource): void {
     const gl = this.gl
     if (gl.isContextLost()) return
 
-    // Delete existing texture if present
-    const existing = this.imageTextures.get(samplerName)
-    if (existing) {
-      gl.deleteTexture(existing)
-    }
+    const [w, h] = imageSourceSize(image)
+    if (!w || !h) return   // a video with no decoded frame yet
 
-    const tex = gl.createTexture()
-    if (!tex) return
+    let tex = this.imageTextures.get(samplerName)
+    const prev = this.imageTextureSizes.get(samplerName)
+    const reuse = !!tex && !!prev && prev[0] === w && prev[1] === h
+    if (!tex) {
+      tex = gl.createTexture() ?? undefined
+      if (!tex) return
+    }
 
     gl.bindTexture(gl.TEXTURE_2D, tex)
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
+    if (reuse) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, image)
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
@@ -578,7 +588,24 @@ export class WebGL2ShaderRenderer implements ShaderRenderer {
     gl.bindTexture(gl.TEXTURE_2D, null)
 
     this.imageTextures.set(samplerName, tex)
+    this.imageTextureSizes.set(samplerName, [w, h])
+    // A cached (clean) pass that samples this image must redraw with the new pixels.
+    for (const ps of this.passStates) if (ps.uniforms.has(samplerName)) this.markPassDirty(ps.index)
     this.requestRender()
+  }
+
+  /**
+   * Feed the Mouse node. Returns whether the compiled scene reads the pointer; when it
+   * does not, nothing is stored and no frame is requested (zero cost when unused).
+   */
+  setPointer(p: PointerState): boolean {
+    const used = (m: Map<string, WebGLUniformLocation>) => m.has('u_mouse') || m.has('u_mouse_vel') || m.has('u_mouse_active')
+    const reads = this.isMultiPass ? this.passStates.some((ps) => used(ps.uniforms)) : used(this.uniforms)
+    if (!reads) return false
+    this.pointer = p
+    for (const ps of this.passStates) if (used(ps.uniforms)) this.markPassDirty(ps.index)
+    this.requestRender()
+    return true
   }
 
   /** Delete an image texture by sampler name. */
@@ -588,6 +615,7 @@ export class WebGL2ShaderRenderer implements ShaderRenderer {
     if (tex) {
       if (!gl.isContextLost()) gl.deleteTexture(tex)
       this.imageTextures.delete(samplerName)
+      this.imageTextureSizes.delete(samplerName)
     }
   }
 
@@ -1183,6 +1211,14 @@ export class WebGL2ShaderRenderer implements ShaderRenderer {
 
     const anchorLoc = uniforms.get('u_anchor')
     if (anchorLoc) gl.uniform2f(anchorLoc, this.anchor[0], this.anchor[1])
+
+    // Pointer (Mouse node). Locations exist only when the scene reads them.
+    const mouseLoc = uniforms.get('u_mouse')
+    if (mouseLoc) gl.uniform2f(mouseLoc, this.pointer.x, this.pointer.y)
+    const mouseVelLoc = uniforms.get('u_mouse_vel')
+    if (mouseVelLoc) gl.uniform2f(mouseVelLoc, this.pointer.vx, this.pointer.vy)
+    const mouseActiveLoc = uniforms.get('u_mouse_active')
+    if (mouseActiveLoc) gl.uniform1f(mouseActiveLoc, this.pointer.active ? 1 : 0)
   }
 
   /** Monotonic count of frames actually drawn. Dev/perf HUD samples deltas over

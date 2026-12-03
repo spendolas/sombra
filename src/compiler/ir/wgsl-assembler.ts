@@ -100,6 +100,10 @@ function computeUniformLayout(
     fields.push({ name: 'u_viewport', wgslType: 'vec2f', size: 8, align: 8 })
   if (standardUniforms.has('u_mouse'))
     fields.push({ name: 'u_mouse', wgslType: 'vec2f', size: 8, align: 8 })
+  if (standardUniforms.has('u_mouse_vel'))
+    fields.push({ name: 'u_mouse_vel', wgslType: 'vec2f', size: 8, align: 8 })
+  if (standardUniforms.has('u_mouse_active'))
+    fields.push({ name: 'u_mouse_active', wgslType: 'f32', size: 4, align: 4 })
 
   // User-defined uniforms
   for (const u of userUniforms) {

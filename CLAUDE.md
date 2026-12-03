@@ -55,6 +55,7 @@ npm run verify:embed         # pure offline checks: artifact roundtrip + manifes
 npm run verify:embed:bundle  # post-build gate: player pulls in no React/xyflow/compiler/nodes, under size budget
 npm run verify:embed:smoke   # playwright end-to-end smoke + lifecycle (own dev server + Chrome)
 npm run verify:embed:clock   # player clock + play/pause contract, both backends (own dev server + Chrome)
+npm run verify:embed:inputs  # host pointer (setPointer/Mouse node) + setImage/video for host-supplied Image nodes, both backends, 0.1.0 compat (own dev server + Chrome)
 npm run verify:embed:site    # site-base fixture + static site checklist C1..C8 (offline; `<file.ombra>` arg checks any file)
 npm run verify:embed:site:gpu # runtime site checklist R1..R9 on the fixture, both backends (own dev server + Chrome)
 npm run verify:embed-knob-table-ui # knob table in the real Embed modal: rows = manifest, clash notice, copy, placement (own dev server + Chrome)
@@ -133,7 +134,7 @@ Publish a compiled shader and drop it on any third-party site. **Two halves with
 - **Editor half (runs in the app, not the bundle):** `manifest.ts` (`buildManifest`, `buildManifestWithClashes`), `publish.ts` (`publishScene` → `PublishResult.clashes` beside the manifest, never in the artifact; `buildSnippets`), `EmbedModal.tsx` (renders `KnobTable` from the result) — these MAY import compiler/nodes/xyflow.
 - **Build target:** `npm run build:embed` (via `vite.embed.config.ts`) emits a self-contained version-pinned UMD to `dist/embed/`, chained into `npm run build` so it ships to Pages at `/sombra/embed/`. The player owns a byte-identical copy of the compiler's vertex shader (`vertex.ts`); the round-trip test enforces they stay in sync.
 
-### Node system (46 nodes)
+### Node system (47 nodes)
 
 Each node is one file in `src/nodes/<category>/`, registered in `src/nodes/index.ts` `ALL_NODES`. A `NodeDefinition` has typed ports (float, vec2, vec3, vec4, color, sampler2D), params, and **both** a `glsl(ctx)` and an `ir(ctx)` generator — new nodes need both so they work on both backends. Key mechanics (full detail in `NODE_AUTHORING_GUIDE.md`):
 
@@ -147,7 +148,7 @@ Each node is one file in `src/nodes/<category>/`, registered in `src/nodes/index
 ### Rendering model
 
 - Fullscreen quad (2 triangles), all work in the fragment shader.
-- Built-in uniforms: `u_time`, `u_resolution`, `u_mouse`, `u_ref_size`, `u_frame_scale`, `u_dpr`, `u_viewport`.
+- Built-in uniforms: `u_time`, `u_resolution`, `u_mouse`, `u_mouse_vel`, `u_mouse_active` (the pointer — default centred/still/inactive, fed by the Mouse node's host via `handle.setPointer`), `u_ref_size`, `u_frame_scale`, `u_dpr`, `u_viewport`.
 - **Fixed reference sizing:** `u_ref_size` is a constant (`REFERENCE_SIZE = 512`, shared in `src/renderer/constants.ts`), NOT captured per-canvas. `auto_uv` = `(fragXY - u_resolution*u_anchor) / (u_frame_scale * u_ref_size) + u_anchor` is anchor-relative, so resizing reveals/hides edges (no zoom/distortion) and pins content to the Fragment Output anchor. Nodes placing px-space content relative to this (e.g. gradient Pinned `grad_center = vec2(0.5)`) pin to the anchor on resize.
 - **`u_frame_scale` vs `u_dpr` (split):** `u_frame_scale` is the reference-px↔device-px ratio for **layout/composition** — every scene-locked feature (auto_uv, dither/pixelate cells, pattern periods, reeded geometry, blur reach) divides/multiplies by it, so feature size in reference units is invariant across resolution and export framing. `u_dpr` is a **pure device-density** knob. On the LIVE renderers both equal `min(devicePixelRatio,2)×dprScale`. On EXPORT, `computeFraming` sets `u_frame_scale` = the framing scale (Fit/Fill/Reveal) and `u_dpr` = 1 (a future supersample pass may raise `u_dpr` without moving the framing). Gate: `npm run verify:frame-scale-invariance`.
 
@@ -243,4 +244,4 @@ Non-trivial changes propagate across layers. Check what applies:
 
 ## Status
 
-Phases 0–5 complete: editor, compiler, 46 nodes, save/load `.sombra` files, compact share URLs, per-node mini-previews, Cmd+K palette, design-system pipeline. **WebGPU migration complete** (main + preview renderers; WebGL2 fallback retained). Recent work: **Phase 6 multi-pass composable effects** (`PHASE6-MULTIPASS.md`) — relay passes for fragColor conflicts, ping-pong aliasing fixes for deep pass chains, 9-point anchor pin on Fragment Output. Sprint-by-sprint history lives in `ROADMAP.md`.
+Phases 0–5 complete: editor, compiler, 47 nodes, save/load `.sombra` files, compact share URLs, per-node mini-previews, Cmd+K palette, design-system pipeline. **WebGPU migration complete** (main + preview renderers; WebGL2 fallback retained). Recent work: **Phase 6 multi-pass composable effects** (`PHASE6-MULTIPASS.md`) — relay passes for fragColor conflicts, ping-pong aliasing fixes for deep pass chains, 9-point anchor pin on Fragment Output. Sprint-by-sprint history lives in `ROADMAP.md`.

@@ -28,6 +28,13 @@ export class PerfHarness {
     return !this.reducedMotion && this.inView && !document.hidden
   }
 
+  /** Worth uploading a host video frame: the tab is visible and, unless reduced motion
+   *  (which skips observing), the embed is in view. Reduced motion limits the scene's own
+   *  loop, not the host's video. */
+  get onScreen(): boolean {
+    return !document.hidden && (this.reducedMotion || this.inView)
+  }
+
   start(): void {
     // Resize repaints hold in every mode, reduced motion included. The observer's
     // initial notification (same size the first frame was drawn at) is skipped.

@@ -1,8 +1,9 @@
 import { createShaderRenderer } from '../renderer/create-renderer'
-import type { ShaderRenderer, QualityTier } from '../renderer/types'
+import type { ShaderRenderer, QualityTier, ImageSource } from '../renderer/types'
+import { imageSourceSize } from '../renderer/image-source'
 import {
   decodeArtifact, decodeArtifactBytes, reconstructPlan, collectPlanUniforms,
-  type SceneArtifact, type KnobDescriptor, type Knob, type NodeInfo,
+  type SceneArtifact, type KnobDescriptor, type Knob, type NodeInfo, type HostImage,
 } from './artifact'
 import { resolveRef } from './config'
 import { PerfHarness } from './perf-harness'
@@ -10,6 +11,8 @@ import { showFallback } from './fallback'
 import { registerHandle, unregisterHandle } from './registry'
 import { isSafeImageDataUrl } from './image-guard'
 import { CAPABILITIES, createReporter, closest, checkKnobValue, describe } from './feedback'
+
+const isFiniteNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 import type { SombraWarning } from './feedback'
 
 /** Composite index key for (nodeId, param) lookups (param ids never contain a space). */
@@ -59,6 +62,26 @@ export interface SceneHandle {
   getTimeScale(): number
   /** Clock rate, k >= 0, phase-continuous. 0 holds time while the loop keeps painting. */
   setTimeScale(k: number): void
+  /**
+   * Feed the pointer to the scene's Mouse node. No recompile; nothing happens (returns false)
+   * when the scene has no Mouse node. x, y: 0–1 over the canvas, y DOWN (top-left = 0,0), as
+   * DOM coordinates give them: (clientX - rect.left) / rect.width. vx, vy: velocity in
+   * canvas-fractions per second (default 0). active: whether a pointer is over the canvas /
+   * a touch is down (default true — send `{ active: false }` on leave / touchend).
+   * Before the first call the Mouse node reads centred, still, inactive. Never throws.
+   */
+  setPointer(p: PointerInput): boolean
+  /**
+   * Replace a host-supplied Image node's picture, by its public name (its label, slugged;
+   * "image" if unlabelled) or stable node id. `source`: an HTMLImageElement, HTMLCanvasElement,
+   * ImageBitmap or HTMLVideoElement. Keeps the node's Fit/Fill and scale/rotate/translate; no
+   * recompile. A video re-uploads each time it presents a new frame and stops when it pauses;
+   * a canvas is copied when this is called, so call again after redrawing it. `null` restores
+   * the placeholder. Returns true when accepted. Never throws.
+   */
+  setImage(name: string, source: ImageSource | null): boolean
+  /** The host-supplied Image nodes of this scene: [{ name, nodeId }]. */
+  hostImages(): Array<{ name: string; nodeId: string }>
   /** Draw one frame now. */
   render(): void
   resize(): void
@@ -68,6 +91,9 @@ export interface SceneHandle {
   /** What this player build can do: feature-detect instead of version-sniffing. */
   readonly capabilities: readonly string[]
 }
+
+/** What setPointer takes. Only x and y are required. */
+export interface PointerInput { x: number; y: number; vx?: number; vy?: number; active?: boolean }
 
 export type { SombraWarning }
 
@@ -79,6 +105,7 @@ const NOOP_HANDLE: Omit<SceneHandle, 'ok' | 'error'> = {
   play() {}, pause() {}, resize() {}, destroy() {}, on() {},
   isPlaying() { return false }, getTime() { return 0 }, setTime() {},
   getTimeScale() { return 1 }, setTimeScale() {}, render() {},
+  setPointer() { return false }, setImage() { return false }, hostImages() { return [] },
 }
 
 /** Fetch a hosted `.sombra` file (binary deflated artifact) and decode it. The ref
@@ -307,7 +334,8 @@ export async function mount(el: HTMLElement, opts: MountOptions): Promise<SceneH
       return
     }
     renderer.updateUniforms([...values].map(([name, value]) => ({ name, value })))
-    for (const [s, img] of images) renderer.uploadImageTexture(s, img)
+    for (const [s, img] of images) renderer.uploadImageTexture(s, hostSources.get(s) ?? img)
+    for (const [s, src] of hostSources) if (!images.has(s)) renderer.uploadImageTexture(s, src)
     // The renderer restarts its loop on restore whenever the scene is time-live;
     // run it only if intent + visibility say so (stopped before its first frame).
     running = false
@@ -317,8 +345,10 @@ export async function mount(el: HTMLElement, opts: MountOptions): Promise<SceneH
     emit('contextlost')
   })
 
-  // Baked image textures decode async — re-render as each lands.
-  const images = new Map<string, HTMLImageElement>()
+  // Baked image textures decode async — re-render as each lands. For a host-supplied node
+  // the baked image is the PLACEHOLDER: it never overwrites a source the host already set.
+  const images = new Map<string, HTMLImageElement>()      // decoded baked images, by sampler
+  const hostSources = new Map<string, ImageSource>()      // what the host last set, by sampler
   for (const asset of artifact.images) {
     // Only real, sanely-sized image data URLs: an artifact must not make the visitor's
     // browser fetch an arbitrary URL, or decode a header-declared giant image.
@@ -326,11 +356,136 @@ export async function mount(el: HTMLElement, opts: MountOptions): Promise<SceneH
     const img = new Image()
     img.onload = () => {
       images.set(asset.sampler, img)
+      if (hostSources.has(asset.sampler)) return
       renderer.uploadImageTexture(asset.sampler, img)
       renderer.notifyChange()
       repaint()
     }
     img.src = asset.dataUrl
+  }
+
+  // --- Host inputs: pointer + supplied images/video -------------------------------------
+  // Nothing here runs, listens or allocates until the host calls it: no DOM listeners, no
+  // timers, no per-frame work for a scene that does not use them.
+  const hostList: HostImage[] = Array.isArray(artifact.hostImages) ? artifact.hostImages : []
+  const hostBy = new Map<string, HostImage>()
+  for (const h of hostList) { hostBy.set(h.nodeId, h); hostBy.set(h.name, h) }
+  const bakedAspect = new Map<string, number | number[] | undefined>(
+    hostList.map((h) => [h.sampler, h.aspectUniform ? values.get(h.aspectUniform) : undefined]))
+  // Live video trackers, by sampler: `push` re-uploads the current frame, `stop` detaches.
+  const trackers = new Map<string, { push: () => void; stop: () => void }>()
+
+  /** Upload a source and keep the node's aspect uniform in step. False while it has no pixels yet. */
+  const applySource = (h: HostImage, src: ImageSource): boolean => {
+    const [w, hh] = imageSourceSize(src)
+    if (!w || !hh) return false
+    renderer.uploadImageTexture(h.sampler, src)
+    if (h.aspectUniform) {
+      const a = w / hh
+      if (values.get(h.aspectUniform) !== a) {
+        values.set(h.aspectUniform, a)
+        renderer.updateUniforms([{ name: h.aspectUniform, value: a }])
+      }
+    }
+    repaint()
+    return true
+  }
+
+  const isVideo = (v: unknown): v is HTMLVideoElement => typeof HTMLVideoElement !== 'undefined' && v instanceof HTMLVideoElement
+  const isImg = (v: unknown): v is HTMLImageElement => typeof HTMLImageElement !== 'undefined' && v instanceof HTMLImageElement
+  const isSource = (v: unknown): v is ImageSource =>
+    isVideo(v) || isImg(v) ||
+    (typeof HTMLCanvasElement !== 'undefined' && v instanceof HTMLCanvasElement) ||
+    (typeof ImageBitmap !== 'undefined' && v instanceof ImageBitmap)
+
+  const trackVideo = (h: HostImage, v: HTMLVideoElement) => {
+    let alive = true, rafId = 0, vfcId = 0
+    const push = () => {
+      if (!alive || dead || !harness.onScreen) return   // off-screen: skip uploads, catch up on return
+      if (v.readyState >= 2) applySource(h, v)
+    }
+    // A new frame is ready (requestVideoFrameCallback fires only then — so a paused video
+    // costs nothing). Where it is missing, a rAF loop runs only while the video plays.
+    const vfc = (v as HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number }).requestVideoFrameCallback?.bind(v)
+    const onFrame = () => { push(); if (alive) vfcId = vfc!(onFrame) }
+    const tick = () => { rafId = 0; if (!alive || v.paused || v.ended) return; push(); rafId = requestAnimationFrame(tick) }
+    const startRaf = () => { if (!vfc && !rafId && alive) rafId = requestAnimationFrame(tick) }
+    const events = ['loadeddata', 'seeked', 'resize'] as const
+    events.forEach((e) => v.addEventListener(e, push))
+    v.addEventListener('play', startRaf)
+    if (vfc) vfcId = vfc(onFrame); else startRaf()
+    trackers.set(h.sampler, {
+      push,
+      stop: () => {
+        alive = false
+        events.forEach((e) => v.removeEventListener(e, push))
+        v.removeEventListener('play', startRaf)
+        if (rafId) cancelAnimationFrame(rafId)
+        if (vfcId) (v as HTMLVideoElement & { cancelVideoFrameCallback?: (id: number) => void }).cancelVideoFrameCallback?.(vfcId)
+      },
+    })
+    push()
+  }
+
+  const stopTracking = (sampler: string) => { trackers.get(sampler)?.stop(); trackers.delete(sampler) }
+
+  const setImageImpl = (name: string, source: ImageSource | null): boolean => {
+    if (typeof name !== 'string') {
+      report({ code: 'BAD_VALUE', key: 'setImage', message: `setImage(): the name must be a string, got ${describe(name)}.` })
+      return false
+    }
+    const h = hostBy.get(name)
+    if (!h) {
+      const near = closest(name, hostList.map((x) => x.name))
+      report({
+        code: 'UNKNOWN_INPUT', key: name,
+        message: `no host-supplied image "${name}" in this scene.`,
+        hint: near ? `Did you mean "${near}"?`
+          : hostList.length ? `Use handle.hostImages() to list them (${hostList.map((x) => x.name).join(', ')}).`
+          : 'This scene has no Image node marked host-supplied.',
+      })
+      return false
+    }
+    if (source === null) {                       // back to the placeholder
+      stopTracking(h.sampler)
+      hostSources.delete(h.sampler)
+      const ph = images.get(h.sampler)
+      if (ph) {
+        renderer.uploadImageTexture(h.sampler, ph)
+        const a = bakedAspect.get(h.sampler)
+        if (h.aspectUniform && a !== undefined) { values.set(h.aspectUniform, a); renderer.updateUniforms([{ name: h.aspectUniform, value: a }]) }
+        repaint()
+      }
+      return true
+    }
+    if (!isSource(source)) {
+      report({ code: 'BAD_VALUE', key: name, message: `setImage("${name}"): expected an image, canvas, ImageBitmap or video element, got ${describe(source)}.` })
+      return false
+    }
+    stopTracking(h.sampler)
+    hostSources.set(h.sampler, source)
+    if (isVideo(source)) { trackVideo(h, source); return true }
+    if (isImg(source) && !(source.complete && source.naturalWidth > 0)) {
+      // Still loading: show the placeholder, swap when it lands (unless replaced meanwhile).
+      source.addEventListener('load', () => { if (hostSources.get(h.sampler) === source) applySource(h, source) }, { once: true })
+      return true
+    }
+    return applySource(h, source)
+  }
+
+  const setPointerImpl = (p: PointerInput): boolean => {
+    if (!p || typeof p !== 'object') {
+      report({ code: 'BAD_VALUE', key: 'setPointer', message: `setPointer(): expected { x, y, vx?, vy?, active? }, got ${describe(p)}.` })
+      return false
+    }
+    const vx = p.vx ?? 0, vy = p.vy ?? 0
+    if (![p.x, p.y, vx, vy].every(isFiniteNum)) {
+      report({ code: 'BAD_VALUE', key: 'setPointer', message: 'setPointer(): x, y, vx and vy must be finite numbers.' })
+      return false
+    }
+    const used = renderer.setPointer?.({ x: p.x, y: p.y, vx, vy, active: p.active === undefined ? true : !!p.active }) ?? false
+    if (used) repaint()
+    return used
   }
 
   // Animation mode and quality tier set the DPR scale, so apply both before the
@@ -355,7 +510,7 @@ export async function mount(el: HTMLElement, opts: MountOptions): Promise<SceneH
       renderer.stopAnimation()
     }
   }
-  const harness = new PerfHarness(el, { onVisible: sync, onHidden: sync, onResize: repaint },
+  const harness = new PerfHarness(el, { onVisible: () => { sync(); trackers.forEach((t) => t.push()) }, onHidden: sync, onResize: repaint },
     opts.reducedMotion === 'ignore')
   harness.start()
 
@@ -386,11 +541,15 @@ export async function mount(el: HTMLElement, opts: MountOptions): Promise<SceneH
       }
       clock(); timeScale = Math.max(0, k) || 0
     },
+    setPointer: setPointerImpl,
+    setImage: setImageImpl,
+    hostImages: () => hostList.map((h) => ({ name: h.name, nodeId: h.nodeId })),
     render: () => { if (!dead) renderer.render() },
     resize: repaint,
     destroy: () => {
       if (dead) return
       dead = true; running = false
+      trackers.forEach((t) => t.stop()); trackers.clear()
       unregisterHandle(el); harness.stop(); renderer.stopAnimation(); renderer.dispose()
       // Release the WebGL context now, not at GC: browsers cap live contexts per
       // page and evict the OLDEST one — possibly the host's. A loss forced through

@@ -230,7 +230,7 @@ export class WebGL2PreviewRenderer implements IPreviewRenderer {
     if (uRefSize) gl.uniform1f(uRefSize, REFERENCE_SIZE)
 
     const uMouse = gl.getUniformLocation(program, 'u_mouse')
-    if (uMouse) gl.uniform2f(uMouse, 0, 0)
+    if (uMouse) gl.uniform2f(uMouse, 0.5, 0.5)
 
     const uDpr = gl.getUniformLocation(program, 'u_dpr')
     if (uDpr) gl.uniform1f(uDpr, this.dpr)

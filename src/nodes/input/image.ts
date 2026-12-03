@@ -66,6 +66,11 @@ export const imageNode: NodeDefinition = {
       id: 'fitMode', label: 'Mode', type: 'enum', default: 'contain',
       options: FIT_MODE_OPTIONS, updateMode: 'recompile',
     },
+    // Host-supplied: a published scene lets the embedding page replace this image (or video)
+    // at runtime with handle.setImage(name, source). The image uploaded here is the PLACEHOLDER
+    // shown until then (keep it small — it ships in the file). The name is the node's label
+    // (slugged) — see src/embed/publish.ts. Codegen is unchanged: it only affects publishing.
+    { id: 'hostSupplied', label: 'Host-supplied', type: 'bool', default: false, updateMode: 'recompile' },
     ...getSpatialParams({ transforms: ['scale', 'rotate', 'translate'] }),
   ],
 
