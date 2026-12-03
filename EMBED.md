@@ -49,7 +49,7 @@ its URL. The player lazy-loads once (cached across embeds and sites), then fetch
 + inflates the file and mounts it. Tiny snippet regardless of scene size.
 
 ```html
-<script>!function(){var s=window.Sombra;if(s&&s.init){s.init()}else{var i=document.createElement("script");i.src="https://sombra.sh/embed/sombra-player.0.2.0.umd.js";i.integrity="sha384-+8iJjyEvpOxUm0xEWFh9AC7CzA5Fu3nD2+QM4+hn3LCDo7HpoTyOyfcCzTaZ06eX";i.crossOrigin="anonymous";i.onload=function(){Sombra.init()};i.onerror=function(){console.error("Sombra player failed to load (integrity check or network error)")};(document.head||document.body).appendChild(i)}}();</script>
+<script>!function(){var s=window.Sombra;if(s&&s.init){s.init()}else{var i=document.createElement("script");i.src="https://sombra.sh/embed/sombra-player.0.3.0.umd.js";i.integrity="sha384-hcxXm+4UTP773toG4ji7+ytoVA7uf9r+NVR8VGVF3FB94y9piDLe3bR4hP/x9e/1";i.crossOrigin="anonymous";i.onload=function(){Sombra.init()};i.onerror=function(){console.error("Sombra player failed to load (integrity check or network error)")};(document.head||document.body).appendChild(i)}}();</script>
 <div id="sombra-shader" data-sombra-src="https://your-host.example/scene.ombra" style="width:100%;height:100%"></div>
 ```
 
@@ -64,7 +64,7 @@ The whole artifact base64url'd into the attribute — no file to host, but a lar
 string. Best for small scenes / paste-and-forget.
 
 ```html
-<script>!function(){var s=window.Sombra;if(s&&s.init){s.init()}else{var i=document.createElement("script");i.src="https://sombra.sh/embed/sombra-player.0.2.0.umd.js";i.integrity="sha384-+8iJjyEvpOxUm0xEWFh9AC7CzA5Fu3nD2+QM4+hn3LCDo7HpoTyOyfcCzTaZ06eX";i.crossOrigin="anonymous";i.onload=function(){Sombra.init()};i.onerror=function(){console.error("Sombra player failed to load (integrity check or network error)")};(document.head||document.body).appendChild(i)}}();</script>
+<script>!function(){var s=window.Sombra;if(s&&s.init){s.init()}else{var i=document.createElement("script");i.src="https://sombra.sh/embed/sombra-player.0.3.0.umd.js";i.integrity="sha384-hcxXm+4UTP773toG4ji7+ytoVA7uf9r+NVR8VGVF3FB94y9piDLe3bR4hP/x9e/1";i.crossOrigin="anonymous";i.onload=function(){Sombra.init()};i.onerror=function(){console.error("Sombra player failed to load (integrity check or network error)")};(document.head||document.body).appendChild(i)}}();</script>
 <div id="sombra-shader" data-sombra-scene="<BASE64URL_ARTIFACT>" style="width:100%;height:100%"></div>
 ```
 
@@ -152,6 +152,7 @@ interface SceneArtifact {
   manifest: KnobDescriptor[]     // one per host-settable knob
   images: ImageAsset[]           // baked image textures (data URLs)
   meta: { anchor: [number, number]; timeSpeed: number }
+  hostImages?: HostImage[]       // host-supplied Image nodes (omitted when none): { name, nodeId, sampler, aspectUniform? }
 }
 
 interface KnobDescriptor {
@@ -378,6 +379,9 @@ if (!shader.ok) console.warn('no shader:', shader.error.message)
 | `setTime(seconds)`           | Jump the scene clock; draws one frame if the loop is not running. |
 | `getTimeScale()`             | Current clock rate. |
 | `setTimeScale(k)`            | Clock rate, `k >= 0`, phase‑continuous (no jump). `0` holds time while the loop keeps painting, so knob changes still animate. Prefer it over the Time node's `speed` knob, which rescales the phase. |
+| `setPointer({x, y, vx?, vy?, active?})` | Feed the pointer to the scene's **Mouse** node (§3a). Returns `true` when the scene reads it, `false` (and does nothing) when it has no Mouse node. |
+| `setImage(name, source)`     | Replace a **host‑supplied** Image node's picture with an image, canvas, `ImageBitmap` or `<video>` (§3a). `null` restores the placeholder. Returns `true` when accepted. |
+| `hostImages()`               | `[{ name, nodeId }]` — the host‑supplied Image nodes of this scene, i.e. the names `setImage` takes. |
 | `render()`                   | Draw one frame now. |
 | `resize()`                   | Draw one frame if the loop is not running (the harness also repaints on container resize via `ResizeObserver`). |
 | `destroy()`                  | Stop the harness + loop, dispose the renderer, release the GPU context (WebGL2: `WEBGL_lose_context`; WebGPU: device destroyed), remove the canvas. Idempotent. |
@@ -402,6 +406,58 @@ animation frame — so a host can tween knobs on a frozen scene.
 
 ---
 
+### 3a. Host inputs: pointer and images / video
+
+A published scene can take a live **pointer** and a host‑supplied **image or video**. The host only feeds
+values in; every effect is built in Sombra. Nothing here attaches a listener, starts a timer or does any work
+until the host calls it, and a scene without a Mouse node / host‑supplied image ignores the calls (they return
+`false` and draw nothing). No recompile: values go straight to uniforms/textures, on WebGPU and the WebGL2 fallback.
+
+**Pointer.** Add a **Mouse** node (Input) in the editor. Outputs: `position` (vec2, in the same space as the
+default Coords — anchor‑relative, reference‑sized, y down — so `length(coords - position)` is a distance in scene
+units that survives a resize), `velocity` (vec2, canvas‑fractions per second) and `active` (float 0/1). Then:
+
+```js
+var h = Sombra.get(el)           // or the handle from Sombra.mount
+el.addEventListener('pointermove', function (e) {
+  var r = el.getBoundingClientRect()
+  h.setPointer({ x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, vx: vx, vy: vy, active: true })
+})
+el.addEventListener('pointerleave', function () { h.setPointer({ x: 0.5, y: 0.5, active: false }) })
+el.style.touchAction = 'none'    // so a touch drag is the host's, not the page's scroll; pointercancel/up end it
+```
+
+`x`, `y` are 0–1 over the canvas, **y down** (top‑left is 0,0, as DOM coordinates give them). `vx`, `vy` default to
+0; `active` defaults to `true` for a call (send `active: false` when the pointer leaves or a touch ends). Before the
+first call the Mouse node reads **centred, still, inactive**. Values are used as given (the range contract of §3
+applies: no clamping). The player never decays velocity on its own: a host that sends `vx`/`vy` should send `0` once
+the pointer stops (the demo page smooths and decays it per frame). Under the hood the three outputs are the built‑in
+uniforms `u_mouse`, `u_mouse_vel`, `u_mouse_active`.
+
+**Images and video.** On an **Image** node tick **Host‑supplied** and give the node a **label** (the node's
+rename; it becomes the public name, slugged: `Hero` → `hero`; an unlabelled node is `image`, repeats get `-2`).
+The image uploaded on the node is the **placeholder**: it ships in the file, is shown until the host calls
+`setImage`, and is what `setImage(name, null)` returns to — keep it small. (Publishing fails with a clear message if
+a host‑supplied node has no placeholder.)
+
+```js
+h.hostImages()                         // [{ name: 'hero', nodeId: '…' }]
+h.setImage('hero', imgEl)              // <img> (waits for it to load), <canvas>, ImageBitmap
+h.setImage('hero', videoEl)            // <video>: re-uploaded each time it presents a new frame; stops when it pauses
+h.setImage('hero', canvasEl)           // a canvas is COPIED at call time: call again after you redraw it
+h.setImage('hero', null)               // back to the placeholder
+```
+
+The node's **Fit / Fill** mode and its **scale / rotate / translate** transforms are kept; the image aspect follows
+the source, so a 16:9 video in a "Fill" node fills the canvas like any other 16:9 image. A video is uploaded only
+while the embed is on screen and the tab is visible, and catches up when it returns. `setImage` also accepts the
+node id in place of the name. For a cross‑origin source the host must satisfy CORS (`crossOrigin = 'anonymous'`),
+as for any WebGL texture. A `MediaStream` (webcam) is a `<video>` with `srcObject` set.
+
+Feature‑detect with `Sombra.supports('pointer')`, `'media.image'`, `'media.video'`, `'media.list'`. A scene that
+uses these still **mounts on older players** (0.1.0, 0.2.0): the Mouse node reads (0, 0) and inactive, and the
+placeholder is a plain baked image.
+
 ### When the player is asked for something it can't do
 
 The handle never throws from a setter (hosts call `set()` inside their own animation loops, and one
@@ -419,6 +475,7 @@ exception would kill that loop). Instead:
   | `BAD_VALUE` | wrong type or shape (a string for a float, 2 numbers for a vec3, `NaN`), a bad `setTime`/`setTimeScale`, a non-function callback, a non-string key |
   | `OUT_OF_RANGE` | outside the editor's slider range; **still applied**, flagged only |
   | `UNKNOWN_EVENT` | `on('x')` for an event the player doesn't emit |
+  | `UNKNOWN_INPUT` | `setImage` for a name that is not a host‑supplied Image node (or the scene has none); a close match is suggested |
 
   ```js
   shader.on('warning', function (w) { /* w.code, w.key, w.message, w.hint */ })
@@ -431,7 +488,7 @@ exception would kill that loop). Instead:
 - **Feature-detect instead of version-sniffing.** `handle.capabilities` (and `Sombra.capabilities` / `Sombra.supports('clock.play')`)
   list what this player build can do, so a page can check before calling instead of hitting "x is not a function".
   Names only ever get added. Current names: `knobs`, `knobs.byNode`, `clock.play`, `clock.time`, `clock.timeScale`,
-  `events.load`, `events.error`, `events.contextlost`, `events.warning`, `set.returnsBoolean`, `capabilities`.
+  `pointer`, `media.image`, `media.video`, `media.list`, `events.load`, `events.error`, `events.contextlost`, `events.warning`, `set.returnsBoolean`, `capabilities`.
 - A handle from a **failed mount** is a safe no-op: `set()` returns `false`, and `ok`/`error` say why.
 
 ## 4. `data-sombra-*` attributes
@@ -525,7 +582,7 @@ or the embed was scrolled away. The Time node's `speed` knob is unchanged.
 `src/embed/version.ts` is the single source of truth for the version + filename:
 
 ```ts
-export const EMBED_VERSION = '0.2.0'
+export const EMBED_VERSION = '0.3.0'
 export const PLAYER_FILENAME = `sombra-player.${EMBED_VERSION}.umd.js`
 ```
 
@@ -533,7 +590,7 @@ The host (which domain serves the player/viewer) is **not** here — it is deriv
 from the running origin at snippet-build time by `embedHostBase()` in
 `src/embed/publish.ts`, so embeds follow whatever domain hosts the editor.
 
-- The player filename is **version‑pinned** (`sombra-player.0.2.0.umd.js`) so a
+- The player filename is **version‑pinned** (`sombra-player.0.3.0.umd.js`) so a
   published snippet keeps rendering against the exact player it was built for;
   new player versions ship under new filenames and never break old embeds.
 - `EMBED_VERSION` drives the build output name (`vite.embed.config.ts`), the
@@ -574,6 +631,7 @@ knobs). No third party had adopted a hash yet, so both versions were corrected o
   `python3 scripts/legacy-player/build-0.1.0.py` from the player files at commit `f631124` (the last before the 10 Nov work).
   Its `capabilities` list shows exactly what it can do.
 - **0.2.0** keeps everything newer (clock/time API, error events, labelled and ramp knobs) plus the feedback behaviour.
+- **0.3.0** adds host inputs: `setPointer` (Mouse node), `setImage` / `hostImages` (host‑supplied Image nodes, video). Additive: 0.2.0 scenes run unchanged.
 - From 2026-11-19 on the rule above is absolute. `--force` after that date is a bug.
 
 **Support policy (owner decision, 2026-11-19).** Released, versioned player files
@@ -650,6 +708,13 @@ play/pause contract on both backends: double `play()` then `pause()` stops
 drawing, time and pixels hold while paused, `set()`/`resize()`/`setTime()` repaint
 exactly once while stopped (also under reduced motion), `setTimeScale(0)` holds
 time while painting, `play()` respects the visibility gate.
+
+`verify:embed:inputs` (`scripts/verify-embed-inputs.ts`) is the host‑input contract on both backends, on a static
+scene so every change must come from a repaint the inputs asked for: a pointer warps the picture, moves it, and
+`active: false` restores it; `setImage` swaps a canvas / by node id / back to the placeholder and keeps the aspect;
+a playing video re‑uploads per frame while a paused one uploads and draws nothing; a scene without the inputs does
+no work; an artifact without `hostImages` mounts; the vendored 0.1.0 player mounts the new scene. Demo scene:
+`scripts/build-pointer-demo.ts` → `docs/embed-inputs/` (open `pointer-warp.sombra` in the editor).
 
 `verify:embed-knob-table-ui` (`scripts/verify-embed-knob-table-ui.ts`) opens the
 real Embed modal from the toolbar on graphs built through `window.__sombra` —

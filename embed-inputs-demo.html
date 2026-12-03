@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sombra · pointer + host image demo</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #0f0f1a; color: #e8e8f0; font: 13px/1.5 ui-sans-serif, system-ui, sans-serif; }
+      .wrap { display: flex; flex-direction: column; gap: 12px; height: 100%; padding: 16px; box-sizing: border-box; }
+      #box { flex: 1; min-height: 240px; border-radius: 8px; overflow: hidden; touch-action: none; background: #000; }
+      .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+      button, label.btn { background: #252538; color: #e8e8f0; border: 1px solid #3a3a52; border-radius: 6px; padding: 6px 12px; cursor: pointer; font: inherit; }
+      button:hover, label.btn:hover { background: #2d2d44; }
+      #msg { color: #88889a; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div id="box"></div>
+      <div class="row">
+        <button id="b-canvas">Animated canvas</button>
+        <label class="btn">Image / video file <input id="file" type="file" accept="image/*,video/*" hidden /></label>
+        <button id="b-cam">Webcam</button>
+        <button id="b-ph">Placeholder</button>
+        <span id="msg">loading…</span>
+      </div>
+    </div>
+    <script type="module" src="/src/embed-inputs-demo.ts"></script>
+  </body>
+</html>

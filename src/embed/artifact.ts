@@ -48,6 +48,15 @@ export interface ImageAsset {
   dataUrl: string                          // base64 data URL
 }
 
+/** An Image node the embedding page may replace at runtime (handle.setImage). The baked
+ *  `images` entry with the same sampler is its placeholder, shown until then. */
+export interface HostImage {
+  name: string                             // public name — the node's label, slugged ("hero", "image-2")
+  nodeId: string                           // stable node id (setImage also accepts this)
+  sampler: string                          // "u_<sanitizedNodeId>_image"
+  aspectUniform?: string                   // the node's imageAspect uniform, kept in step with the source
+}
+
 /** RenderPlan with the constant vertex shaders removed (player re-adds them). */
 export type SerializedPlan =
   Omit<RenderPlan, 'vertexShader' | 'passes'> & {
@@ -72,6 +81,12 @@ export interface SceneArtifact {
    * the scene has no Random nodes; old players ignore it (stay frozen).
    */
   randomizeOnLoad?: string[]
+  /**
+   * Image nodes marked "host-supplied". Optional — omitted when there are none, so scenes
+   * without them publish byte-identical artifacts; old players ignore it and just show the
+   * baked placeholder.
+   */
+  hostImages?: HostImage[]
 }
 
 /** Remove the constant vertex shader from every pass + the top-level field. */
@@ -177,6 +192,12 @@ function validateArtifact(a: unknown): SceneArtifact {
   if (!Array.isArray(o.manifest) || o.manifest.length > MAX_ARTIFACT_MANIFEST) return bad('manifest')
   if (!Array.isArray(o.images) || o.images.length > MAX_ARTIFACT_IMAGES) return bad('images')
   if (!o.meta || typeof o.meta !== 'object') return bad('meta')
+  if (o.hostImages !== undefined) {
+    const str = (v: unknown) => typeof v === 'string' && v.length > 0 && v.length <= 256
+    if (!Array.isArray(o.hostImages) || o.hostImages.length > MAX_ARTIFACT_IMAGES ||
+        o.hostImages.some((h) => !h || !str(h.name) || !str(h.nodeId) || !str(h.sampler) ||
+          (h.aspectUniform !== undefined && !str(h.aspectUniform)))) return bad('hostImages')
+  }
   return o as SceneArtifact
 }
 

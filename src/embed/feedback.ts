@@ -18,7 +18,7 @@
  */
 import type { KnobDescriptor } from './artifact'
 
-export type WarningCode = 'UNKNOWN_KNOB' | 'BAD_VALUE' | 'OUT_OF_RANGE' | 'UNKNOWN_EVENT'
+export type WarningCode = 'UNKNOWN_KNOB' | 'BAD_VALUE' | 'OUT_OF_RANGE' | 'UNKNOWN_EVENT' | 'UNKNOWN_INPUT'
 
 /** A non-fatal problem with a call the host page made. Delivered via `on('warning')`. */
 export interface SombraWarning {
@@ -38,6 +38,10 @@ export const CAPABILITIES: readonly string[] = [
   'clock.play',          // play / pause / isPlaying
   'clock.time',          // getTime / setTime
   'clock.timeScale',     // getTimeScale / setTimeScale
+  'pointer',             // setPointer({x, y, vx, vy, active}) → the Mouse node
+  'media.image',         // setImage(name, image | canvas | ImageBitmap | video) for host-supplied Image nodes
+  'media.video',         // …a video source re-uploads each new frame and stops when paused
+  'media.list',          // hostImages(): the names setImage accepts
   'events.load',
   'events.error',
   'events.contextlost',
