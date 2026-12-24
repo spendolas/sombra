@@ -10,7 +10,7 @@ layer, composited as a chain of passes, with the layer list UI already signed of
 2026-10-07 — read §3, §4, §6.5–6.8, §8, §10 before anything).
 **UI:** `src/components/StackLayerList.tsx` (merged, signed off in the sandbox at
 `sandbox.html?c=stack-layer-list`). **Do not restyle it.** Every visual decision is in Figma
-(Components page, Molecules row 7 · Stack; boards beside it) and was signed off by Nikita.
+(Components page, Molecules row 7 · Stack; boards beside it) and was signed off by the project owner.
 
 ## Read this first: what this plan is and isn't
 

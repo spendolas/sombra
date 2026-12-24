@@ -1,6 +1,6 @@
 # Stack — compositing node
 
-**Date:** 2026-09-11 · **Status:** design approved, spec under review · **Author:** Nikita + Claude
+**Date:** 2026-09-11 · **Status:** design approved, spec under review · **Author:** Claude
 **Revision 2** — rewritten after the failure-mode audit
 (`docs/audit/2026-09-11-stack-node-failure-modes.md`). Changes from revision 1 are listed
 in §12.
