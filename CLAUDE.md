@@ -41,6 +41,7 @@ npm run verify:node-rename                    # node labels (SR-1): one undo ste
 npm run verify:knob-overrides                 # knob rename + hide: key follows the name, hidden left out of the manifest, one undo step, no recompile
 npm run verify:node-sections                  # section collapse state: no history, no compile key, saved; duplicate-name slug = manifest's
 npm run verify:node-sections-ui               # Transform gathered wires, open-on-drag (mouse+touch), persistence, inline rename — live editor (Chrome)
+npm run verify:image-on-load-ui               # saved image shows after a reload without touching the canvas, both backends (Chrome)
 npm run verify:ramp-knobs                     # ramp/gradient stops as embed knobs (SR-2, offline)
 npm run verify:ramp-knobs:gpu                 # one stop's alpha → 0 clears exactly its band, both backends
 
