@@ -10,8 +10,7 @@ import {
 
 import { Slider } from "@/components/ui/slider";
 import { IconButton } from "@/components/IconButton";
-import { useSettingsStore } from "@/stores/settingsStore";
-import { getFitViewPadding } from "@/components/nodes-panel-layout";
+import { useCanvasZoom } from "@/components/use-canvas-zoom";
 import { cn } from "@/lib/utils";
 import { ds } from "@/generated/ds";
 
@@ -23,7 +22,8 @@ export function ZoomSlider({
   orientation?: "horizontal" | "vertical";
 }) {
   const { zoom } = useViewport();
-  const { zoomTo, zoomIn, zoomOut, fitView } = useReactFlow();
+  const { zoomTo, zoomIn, zoomOut } = useReactFlow();
+  const { frameAll, zoomToActualSize } = useCanvasZoom();
   const minZoom = useStore((state) => state.minZoom);
   const maxZoom = useStore((state) => state.maxZoom);
 
@@ -70,11 +70,13 @@ export function ZoomSlider({
             ? undefined
             : "h-[40px] w-[40px]",
         )}
-        onClick={() => zoomTo(1, { duration: 300 })}
+        title="Zoom to 100% (Shift+0)"
+        onClick={zoomToActualSize}
       />
       <IconButton
         icon="maximize"
-        onClick={() => fitView({ padding: getFitViewPadding(useSettingsStore.getState().nodesPanelOpen), duration: 300 })}
+        title="Frame all nodes (Shift+1)"
+        onClick={frameAll}
       />
     </Panel>
   );

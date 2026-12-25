@@ -11,6 +11,7 @@ import { defaultParams } from '../nodes/default-params'
 import { isConnectionValid } from '../nodes/connection-validity'
 import { useGraphStore } from '../stores/graphStore'
 import { makeNodeId } from '../utils/node-id'
+import { useZoomShortcuts } from '@/components/use-canvas-zoom'
 import { ZoomSlider } from '@/components/zoom-slider'
 import { NodesPanelOverlay } from '@/components/NodesPanelOverlay'
 import { CrossBackground } from '@/components/CrossBackground'
@@ -119,6 +120,7 @@ export function FlowCanvas({
   // is in screen pixels, which is exactly the viewport translation's space.
   const wrapperRef = useRef<HTMLDivElement>(null)
   useGraphClipboard(wrapperRef)
+  useZoomShortcuts()
   const prevSize = useRef<{ w: number; h: number } | null>(null)
   const initialFitStarted = useRef(false)
   const initialFitComplete = useRef(false)

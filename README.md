@@ -11,7 +11,7 @@ A browser-based, node-based shader builder. Wire visual nodes together on a canv
 - **Multi-pass rendering.** Effects such as blur sample upstream results through texture boundaries in an ordered render plan.
 - **Live compilation off the main thread.** Slider drags update uniforms directly with no recompile.
 - **Per-node previews**, a Cmd+K node search palette, and undo/redo.
-- **Shortcuts:** Cmd+D duplicates the selected nodes, Cmd+C / Cmd+V copies and pastes them (between tabs too), and Up / Down steps a number field, with Shift for ten steps at a time. Use Ctrl on Windows and Linux.
+- **Shortcuts:** Cmd+D duplicates the selected nodes, Cmd+C / Cmd+V copies and pastes them (between tabs too), and Up / Down steps a number field, with Shift for ten steps at a time. Shift+1 frames every node, Shift+2 the selected nodes, and Shift+0 zooms to 100%. Use Ctrl on Windows and Linux.
 - **Save, load and share.** `.sombra` files (with an embedded preview thumbnail and the build that wrote them), compact shareable viewer URLs, and localStorage persistence. There is no backend.
 - **Export** MP4 or WebM video and PNG sequences from the editor.
 - **Shader embed.** Publish a compiled shader and drop it on any site with a copy-paste snippet and a small standalone player. See [EMBED.md](EMBED.md).

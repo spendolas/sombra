@@ -44,7 +44,7 @@ npm run verify:node-sections-ui               # Transform gathered wires, open-o
 npm run verify:image-on-load-ui               # saved image shows after a reload without touching the canvas, both backends (Chrome)
 npm run verify:node-previews-ui               # node previews show their own node, current state: edit mid-compile, deleted node, late frame, rejected draw, deep chains (Chrome)
 npm run verify:graph-clipboard                # duplicate / paste: fresh ids, incoming wires kept, one Fragment Output, one undo step, untrusted clipboard text
-npm run verify:edit-shortcuts-ui              # Cmd+D, Cmd+C / Cmd+V, Up / Down in number fields (Shift = x10) — live editor (Chrome)
+npm run verify:edit-shortcuts-ui              # Cmd+D, Cmd+C / Cmd+V, Up / Down in number fields (Shift = x10), Shift+1 / 2 / 0 zoom — live editor (Chrome)
 npm run verify:ramp-knobs                     # ramp/gradient stops as embed knobs (SR-2, offline)
 npm run verify:ramp-knobs:gpu                 # one stop's alpha → 0 clears exactly its band, both backends
 

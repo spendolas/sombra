@@ -12,6 +12,8 @@
  *     with the arrow keys).
  *  5. The same in the colour picker's channel fields and the export size and
  *     duration fields.
+ *  6. Shift+1 frames every node, Shift+2 the selected ones, Shift+0 goes to 100%
+ *     around the middle of the canvas; the same guards as 3, no undo step.
  *
  * Screenshots: EDIT_SHORTCUTS_SHOTS=<dir> npm run verify:edit-shortcuts-ui
  * Run: npm run verify:edit-shortcuts-ui   (needs Chrome)
@@ -251,6 +253,83 @@ async function main() {
       assert(await param(ids.nz, 'seed') === 501, `typed 500 + Up = ${await param(ids.nz, 'seed')}`)
       await page.keyboard.press('Escape')
       assert(await param(ids.nz, 'seed') === start, `Esc left ${await param(ids.nz, 'seed')}, was ${start}`)
+    })
+
+    const viewport = () => page.evaluate(() => {
+      const m = new DOMMatrix(getComputedStyle(document.querySelector('.react-flow__viewport')!).transform)
+      return { x: m.e, y: m.f, zoom: m.a }
+    })
+    /** Press a zoom shortcut and wait for its 300 ms animation. */
+    const zoomKey = async (key: string) => {
+      await page.keyboard.press(key)
+      await page.waitForTimeout(500)
+      return viewport()
+    }
+    /** Zoom in on a corner, so framing has something to undo. */
+    const scrollAway = async () => {
+      const r = (await page.locator('.react-flow').boundingBox())!
+      await page.mouse.move(r.x + 5, r.y + 5)
+      await page.mouse.wheel(0, -3000)
+      await page.waitForTimeout(200)
+    }
+    const canvasBox = async () => (await page.locator('.react-flow').boundingBox())!
+    const inside = (b: { x: number; y: number; width: number; height: number } | null, c: { x: number; y: number; width: number; height: number }) =>
+      !!b && b.x >= c.x && b.y >= c.y && b.x + b.width <= c.x + c.width && b.y + b.height <= c.y + c.height
+
+    test('Shift+1 frames every node, Shift+2 only the selection, Shift+0 is 100% on the same centre', async () => {
+      await select(ids.nz, ids.st)
+      const past = (await graph()).past
+      const c = await canvasBox()
+      const all = Object.values(ids) as string[]
+
+      await scrollAway()
+      assert(!inside(await node(ids.nz).boundingBox(), c), 'setup: the nodes are still in view')
+      const framed = await zoomKey('Shift+Digit1')
+      for (const id of all) assert(inside(await node(id).boundingBox(), c), `Shift+1 left ${id} out of view`)
+      await shot('4-frame-all')
+
+      const focused = await zoomKey('Shift+Digit2')
+      const a = (await node(ids.nz).boundingBox())!, b = (await node(ids.st).boundingBox())!
+      assert(inside(a, c) && inside(b, c), 'Shift+2 left a selected node out of view')
+      assert(focused.zoom > framed.zoom * 1.1, `Shift+2 zoom ${focused.zoom}, frame all ${framed.zoom}`)
+      const mid = (Math.min(a.x, b.x) + Math.max(a.x + a.width, b.x + b.width)) / 2
+      assert(Math.abs(mid - (c.x + c.width / 2)) < 3, `the selection is centred on ${mid}, the canvas on ${c.x + c.width / 2}`)
+      await shot('5-frame-selection')
+
+      await zoomKey('Shift+Digit1')
+      const centre = (v: { x: number; y: number; zoom: number }) => ({ x: (c.width / 2 - v.x) / v.zoom, y: (c.height / 2 - v.y) / v.zoom })
+      const before = centre(await viewport())
+      const full = await zoomKey('Shift+Digit0')
+      assert(Math.abs(full.zoom - 1) < 0.001 && Math.abs(framed.zoom - 1) > 0.05, `zoom ${full.zoom}, from ${framed.zoom}`)
+      assert(Math.hypot(centre(full).x - before.x, centre(full).y - before.y) < 2, 'Shift+0 moved the centre')
+      await shot('6-100-percent')
+
+      const end = await graph()
+      assert(end.past === past, 'zooming made an undo step')
+      assert(end.nodes.filter((n) => n.sel).length === 2, 'zooming changed the selection')
+      await zoomKey('Shift+Digit1')
+    })
+
+    test('zoom shortcuts do nothing without a selection, in a field, behind a modal or with Cmd held', async () => {
+      const same = (a: Any, b: Any) => a.x === b.x && a.y === b.y && a.zoom === b.zoom
+      await zoomKey('Shift+Digit0')
+      await pane()
+      const start = await viewport()
+      assert(same(start, await zoomKey('Shift+Digit2')), 'Shift+2 moved the view with nothing selected')
+      assert(same(start, await zoomKey(`${MOD}+Shift+Digit1`)), 'Cmd+Shift+1 moved the view')
+      assert(same(start, await zoomKey('Digit1')), 'a bare 1 moved the view')
+      await zoomKey('Shift+Digit1')
+      await openValue(ids.nz, 'Seed')
+      const typing = await viewport()
+      assert(same(typing, await zoomKey('Shift+Digit0')), 'Shift+0 in a field moved the view')
+      await page.keyboard.press('Escape')
+      await page.locator('button[title="Embed on a website"]').click()
+      await page.waitForSelector('[data-covers-canvas]')
+      assert(same(typing, await zoomKey('Shift+Digit0')), 'Shift+0 behind a modal moved the view')
+      await page.mouse.click(5, 5)
+      await page.waitForSelector('[data-covers-canvas]', { state: 'detached' })
+      assert(!same(typing, await zoomKey('Shift+Digit0')), 'the shortcut stayed off after the modal closed')
+      await zoomKey('Shift+Digit1')
     })
 
     test('colour channel fields: Up one, Shift+Up ten, clamped', async () => {

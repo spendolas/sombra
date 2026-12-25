@@ -8,11 +8,9 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import { useReactFlow } from '@xyflow/react'
 import { useGraphStore } from '@/stores/graphStore'
+import { canvasCovered } from '@/utils/canvas-covered'
 import { clonePart, COPY_OFFSET, parsePart, partOrigin, selectedPart, serializePart } from '@/utils/graph-clipboard'
 import { isTextEntry } from '@/utils/text-entry'
-
-/** Something covers the canvas (a modal, or the preview in full window). */
-const canvasCovered = () => document.querySelector('[data-covers-canvas], [aria-modal="true"]') !== null
 
 export function useGraphClipboard(canvasRef: RefObject<HTMLElement | null>): void {
   const { screenToFlowPosition } = useReactFlow()
