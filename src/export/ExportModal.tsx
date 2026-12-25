@@ -24,6 +24,7 @@ import { ActionButton } from '@/components/ActionButton'
 import { actionButtonClass } from '@/components/action-button-class'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { icons } from '@/components/icons'
+import { arrowSteps } from '@/utils/arrow-step'
 import { previewCanvasSize } from '@/utils/preview-canvas-size'
 import { useCompilerStore } from '@/stores/compilerStore'
 import { useSettingsStore } from '@/stores/settingsStore'
@@ -327,6 +328,12 @@ function NumberField({
           setText(null)
           e.currentTarget.blur()
         }
+        const steps = arrowSteps(e)
+        if (steps !== 0) {
+          e.preventDefault()
+          const typed = allowMath ? evalMath(text ?? '') : Number(text)
+          setText(String(clampInt((typed ?? value) + steps, min, max, value)))
+        }
       }}
       className={cn(FIELD, className)}
     />
@@ -364,6 +371,11 @@ function DurationField({ value, onChange }: { value: number; onChange: (n: numbe
           if (e.key === 'Escape') {
             setText(null)
             e.currentTarget.blur()
+          }
+          const steps = arrowSteps(e)
+          if (steps !== 0) {
+            e.preventDefault()
+            setText(String(clampInt(Number(text) + steps, 1, 3600, value)))
           }
         }}
         className="min-w-0 flex-1 bg-transparent text-center text-mono-value text-fg outline-none"
@@ -1032,6 +1044,7 @@ export function ExportModal({ open, onClose }: { open: boolean; onClose: () => v
   // Portal to <body> so the overlay escapes React Flow's transformed stacking context.
   return createPortal(
     <div
+      data-covers-canvas
       className="fixed inset-0 z-[1000] flex items-center justify-center bg-overlay-scrim"
       onClick={onClose}
     >

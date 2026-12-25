@@ -17,6 +17,7 @@ import { ds } from '@/generated/ds'
 import { icons, type IconName } from '@/components/icons'
 import { ColorSwatch } from '@/components/ColorSwatch'
 import { IconButton } from '@/components/IconButton'
+import { arrowSteps } from '@/utils/arrow-step'
 
 export type Rgba = [number, number, number, number]
 type View = 'hex' | 'rgb' | 'hsb' | 'hsl'
@@ -321,6 +322,15 @@ export function RgbaColorPicker({ value, onChange, mode = 'popover', showAlpha =
               <span className={ds.colorPicker.channelLabel}>{spec.label}</span>
               <input type="number" min={0} max={spec.max} value={disp} aria-label={spec.label}
                 onChange={(e) => { const n = parseFloat(e.target.value); if (isNaN(n)) return; const f = clamp01(n / spec.max); if (spec.alpha) commit(hsv, f); else commit(spec.set(f)) }}
+                onKeyDown={(e) => {
+                  // The browser's own arrow step ignores Shift
+                  const steps = arrowSteps(e)
+                  if (steps === 0) return
+                  e.preventDefault()
+                  const f = clamp01((disp + steps) / spec.max)
+                  if (spec.alpha) commit(hsv, f)
+                  else commit(spec.set(f))
+                }}
                 className={ds.colorPicker.channelValue} />
             </div>
             <TrackSlider ariaLabel={spec.label} value={frac} onChange={(f) => { if (spec.alpha) commit(hsv, f); else commit(spec.set(f)) }} style={style} handleColor={spec.alpha ? alphaHandleFill(r, g, b, a) : rgbaCss(r, g, b, 1)} />

@@ -15,7 +15,7 @@ interface FullWindowOverlayProps {
 export function FullWindowOverlay({ targetRef }: FullWindowOverlayProps) {
   const seeThrough = useSettingsStore((s) => s.previewBackground.mode === 'none')
   return (
-    <div className={ds.fullWindowOverlay.root + ' isolate' + (seeThrough ? ' !bg-transparent' : '')}>
+    <div data-covers-canvas className={ds.fullWindowOverlay.root + ' isolate' + (seeThrough ? ' !bg-transparent' : '')}>
       <PreviewBackdrop />
       <div ref={targetRef} className="w-full h-full" />
       <ShaderPlaceholder />

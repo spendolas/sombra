@@ -17,6 +17,7 @@ import { CrossBackground } from '@/components/CrossBackground'
 import { getFitViewPadding } from '@/components/nodes-panel-layout'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { TypedEdge } from './TypedEdge'
+import { useGraphClipboard } from './use-graph-clipboard'
 import { ds } from '@/generated/ds'
 import {
   FileDropDialog,
@@ -117,6 +118,7 @@ export function FlowCanvas({
   // size delta re-anchors it to the centre instead. Zoom is unaffected — the delta
   // is in screen pixels, which is exactly the viewport translation's space.
   const wrapperRef = useRef<HTMLDivElement>(null)
+  useGraphClipboard(wrapperRef)
   const prevSize = useRef<{ w: number; h: number } | null>(null)
   const initialFitStarted = useRef(false)
   const initialFitComplete = useRef(false)

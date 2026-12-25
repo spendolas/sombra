@@ -135,7 +135,7 @@ export function EmbedModal({ open, onClose }: { open: boolean; onClose: () => vo
   // Portal to <body> so the overlay escapes the React Flow viewport's transformed
   // stacking context — otherwise z-index can't lift it above the preview canvas.
   return createPortal(
-    <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/60" onClick={onClose}>
+    <div data-covers-canvas className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/60" onClick={onClose}>
       <div className="w-[720px] max-w-[92vw] max-h-[88vh] overflow-auto rounded-lg bg-surface-alt p-5 text-fg" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-fg font-medium">Embed shader</h2>
