@@ -90,6 +90,9 @@ interface GraphState {
   addNode: (node: Node<NodeData>) => void
   /** Add a batch as one undoable operation (used by multi-image file drops). */
   addNodes: (nodes: Node<NodeData>[]) => void
+  /** Insert copied nodes with the wires into them (duplicate / paste) as ONE undoable
+   *  operation, and make them the selection. */
+  insertPart: (part: { nodes: Node<NodeData>[]; edges: Edge<EdgeData>[] }) => void
   removeNode: (nodeId: string) => void
   /** Atomic multi-element delete (node + connected edges = ONE history entry). */
   removeElements: (nodeIds: string[], edgeIds: string[]) => void
@@ -259,6 +262,20 @@ export const useGraphStore = create<GraphState>()(
         set({
           nodes: [...state.nodes, ...nodes],
           _past: past,
+          _future: [],
+          _lastActionKey: null,
+          canUndo: true,
+          canRedo: false,
+        })
+      },
+
+      insertPart: (part) => {
+        if (part.nodes.length === 0) return
+        const state = get()
+        set({
+          nodes: [...state.nodes.map((n) => (n.selected ? { ...n, selected: false } : n)), ...part.nodes],
+          edges: [...state.edges.map((e) => (e.selected ? { ...e, selected: false } : e)), ...part.edges],
+          _past: pushHistory(state._past, snapshot(state)),
           _future: [],
           _lastActionKey: null,
           canUndo: true,

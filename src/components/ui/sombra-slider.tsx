@@ -5,6 +5,7 @@
  * - Blender-style label scrub (drag anywhere on label row)
  * - Shift+drag fine control (10x smaller step) — shift can be pressed anytime during drag
  * - Double-click to reset to default
+ * - Up / Down while editing a value: one step, Shift for ten; Esc restores
  * - Filled track with no visible thumb
  * - Dual-thumb range mode for [min, max] pairs
  * - Track shows param range; scrub/text entry allow values beyond range
@@ -14,6 +15,7 @@
 import { useRef, useState, useCallback, useEffect } from 'react'
 import { cn } from '@/lib/utils'
 import { ds } from '@/generated/ds'
+import { arrowSteps } from '@/utils/arrow-step'
 
 interface SombraSliderProps {
   label: string | [string, string]
@@ -62,6 +64,8 @@ function SombraSlider({
   const [scrubbing, setScrubbing] = useState(false)
   const [editingField, setEditingField] = useState<null | 'single' | 'lo' | 'hi'>(null)
   const [editText, setEditText] = useState('')
+  /** Value before the first arrow-key step of this edit, for Esc; null = not stepped. */
+  const preStepValue = useRef<number | [number, number] | null>(null)
 
   // Refs for latest values (accessed in window listeners without stale closures)
   const valueRef = useRef(value)
@@ -249,28 +253,59 @@ function SombraSlider({
       const v = isRange
         ? (which === 'lo' ? (value as [number, number])[0] : (value as [number, number])[1])
         : (value as number)
+      preStepValue.current = null
       setEditText(formatValue(v, step))
       setEditingField(which)
     },
     [disabled, isRange, value, step]
   )
 
+  /** Store `v` in the edited field, keeping lo <= hi. Returns what was stored. */
+  const applyEdit = useCallback(
+    (which: 'single' | 'lo' | 'hi', v: number) => {
+      if (!isRange) {
+        onChange(v)
+        return v
+      }
+      const [lo, hi] = value as [number, number]
+      const next = which === 'lo' ? Math.min(v, hi) : Math.max(v, lo)
+      onChange(which === 'lo' ? [next, hi] : [lo, next])
+      return next
+    },
+    [isRange, value, onChange]
+  )
+
   const commitEdit = useCallback(
     (which: 'single' | 'lo' | 'hi') => {
+      const current = isRange ? (value as [number, number])[which === 'lo' ? 0 : 1] : (value as number)
       const parsed = parseFloat(editText)
-      if (!isNaN(parsed)) {
-        const snapped = snap(parsed, step, min)
-        if (isRange) {
-          const [lo, hi] = value as [number, number]
-          if (which === 'lo') onChange([Math.min(snapped, hi), hi])
-          else onChange([lo, Math.max(snapped, lo)])
-        } else {
-          onChange(snapped)
-        }
+      // Untouched text (or text the arrow keys already applied) is not an edit.
+      if (!isNaN(parsed) && editText !== formatValue(current, step)) {
+        applyEdit(which, snap(parsed, step, min))
       }
       setEditingField(null)
     },
-    [editText, min, step, isRange, value, onChange]
+    [editText, min, step, isRange, value, applyEdit]
+  )
+
+  const handleEditKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLInputElement>, which: 'single' | 'lo' | 'hi') => {
+      if (e.key === 'Enter') commitEdit(which)
+      if (e.key === 'Escape') {
+        if (preStepValue.current !== null) onChange(preStepValue.current)
+        setEditingField(null)
+      }
+      const steps = arrowSteps(e)
+      if (steps === 0) return
+      e.preventDefault() // the caret jumping to the start / end
+      const current = isRange ? (value as [number, number])[which === 'lo' ? 0 : 1] : (value as number)
+      // Step from the exact value unless the text was changed: it shows fewer digits.
+      const typed = parseFloat(editText)
+      const from = isNaN(typed) || editText === formatValue(current, step) ? current : typed
+      preStepValue.current ??= value
+      setEditText(formatValue(applyEdit(which, snap(from + steps * step, step, min)), step))
+    },
+    [commitEdit, applyEdit, editText, isRange, value, onChange, step, min]
   )
 
   // Sync dragging cursor style on body
@@ -316,7 +351,7 @@ function SombraSlider({
                   value={editText}
                   onChange={(e) => setEditText(e.target.value)}
                   onBlur={() => commitEdit('lo')}
-                  onKeyDown={(e) => { if (e.key === 'Enter') commitEdit('lo'); if (e.key === 'Escape') setEditingField(null) }}
+                  onKeyDown={(e) => handleEditKeyDown(e, 'lo')}
                   onFocus={(e) => e.target.select()}
                 />
               ) : (
@@ -341,7 +376,7 @@ function SombraSlider({
                   value={editText}
                   onChange={(e) => setEditText(e.target.value)}
                   onBlur={() => commitEdit('hi')}
-                  onKeyDown={(e) => { if (e.key === 'Enter') commitEdit('hi'); if (e.key === 'Escape') setEditingField(null) }}
+                  onKeyDown={(e) => handleEditKeyDown(e, 'hi')}
                   onFocus={(e) => e.target.select()}
                 />
               ) : (
@@ -368,7 +403,7 @@ function SombraSlider({
                 value={editText}
                 onChange={(e) => setEditText(e.target.value)}
                 onBlur={() => commitEdit('single')}
-                onKeyDown={(e) => { if (e.key === 'Enter') commitEdit('single'); if (e.key === 'Escape') setEditingField(null) }}
+                onKeyDown={(e) => handleEditKeyDown(e, 'single')}
                 onFocus={(e) => e.target.select()}
               />
             ) : (
