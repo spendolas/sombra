@@ -28,9 +28,7 @@ import { generateNodeIR } from './ir-compiler'
 import { expandMultiPassNodes } from './expand-passes'
 import { resolvePassResolution, resolveOutputPassResolution } from './pass-resolution'
 import { assertSafeGraphIds } from '../utils/node-id'
-
-/** Maximum passes for preview rendering. Beyond this, show placeholder. */
-const MAX_PREVIEW_PASSES = 6
+import { MAX_PREVIEW_PASSES } from './subgraph-compiler'
 
 export interface IRPreviewCompilationResult {
   success: boolean

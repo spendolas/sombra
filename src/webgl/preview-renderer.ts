@@ -39,7 +39,8 @@ export class WebGL2PreviewRenderer implements IPreviewRenderer {
   private vertexShader!: WebGLShader
   private programCache = new Map<string, WebGLProgram>()
   private cacheOrder: string[] = []
-  private readonly MAX_CACHE = 64
+  /** Roomy enough that a deep animated chain never recompiles shaders per frame. */
+  private readonly MAX_CACHE = 256
   /** Current raster edge (device px); follows the screen DPR via syncSize(). */
   private size = getPreviewSize()
   private get dpr() { return previewDprFor(this.size) }

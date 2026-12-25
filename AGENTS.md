@@ -135,6 +135,7 @@ npm run verify:knob-overrides                 # knob rename + hide: key follows 
 npm run verify:node-sections    # section collapse state: no history, no compile key, saved; duplicate-name slug = manifest's
 npm run verify:node-sections-ui # Transform gathered wires, open-on-drag (mouse+touch), persistence, inline rename — live editor (Chrome)
 npm run verify:image-on-load-ui # saved image shows after a reload without touching the canvas, both backends (Chrome)
+npm run verify:node-previews-ui               # node previews show their own node, current state: edit mid-compile, deleted node, late frame, rejected draw, deep chains (Chrome)
 npm run verify:graph-clipboard                # duplicate / paste: fresh ids, incoming wires kept, one Fragment Output, one undo step, untrusted clipboard text
 npm run verify:edit-shortcuts-ui              # Cmd+D, Cmd+C / Cmd+V, Up / Down in number fields (Shift = x10) — live editor (Chrome)
 npm run verify:ramp-knobs   # ramp/gradient stops as embed knobs (offline)

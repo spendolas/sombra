@@ -25,7 +25,8 @@ const bytesPerRowFor = (size: number) => Math.ceil(size * 4 / 256) * 256
 /** Frozen reference size — must match the main renderer's REFERENCE_SIZE. */
 const REFERENCE_SIZE = 512
 
-const MAX_PIPELINE_CACHE = 64
+/** Roomy enough that a deep animated chain never recompiles shaders per frame. */
+const MAX_PIPELINE_CACHE = 256
 
 // ---------------------------------------------------------------------------
 // WGSL preview pass data (richer than PreviewPassSource)
@@ -544,6 +545,12 @@ export class WebGPUPreviewRenderer implements IPreviewRenderer {
   // -----------------------------------------------------------------------
 
   private async readbackTexture(encoder: GPUCommandEncoder): Promise<ImageBitmap | null> {
+    // A rejected draw throws nothing: the submit is dropped whole, copy
+    // included, and the shared staging buffer still holds the PREVIOUS node's
+    // pixels. Catch the rejection so they are never returned as this node's.
+    // Push and pop sit in one synchronous stretch, so on this shared device the
+    // scope cannot swallow the main renderer's errors.
+    this.device.pushErrorScope('validation')
     encoder.copyTextureToBuffer(
       { texture: this.renderTexture },
       { buffer: this.stagingBuffer, bytesPerRow: this.bytesPerRow },
@@ -551,6 +558,11 @@ export class WebGPUPreviewRenderer implements IPreviewRenderer {
     )
 
     this.device.queue.submit([encoder.finish()])
+    const rejected = await this.device.popErrorScope()
+    if (rejected) {
+      console.warn('[WebGPU preview] draw rejected:', rejected.message)
+      return null
+    }
 
     await this.stagingBuffer.mapAsync(GPUMapMode.READ)
     const mapped = new Uint8Array(this.stagingBuffer.getMappedRange())

@@ -51,14 +51,24 @@ export class PreviewScheduler {
   private worker!: Worker
   private rafId: number | null = null
   private running = false
+  private destroyed = false
 
   // Current graph snapshot
   private nodes: Node<NodeData>[] = []
   private edges: Edge<EdgeData>[] = []
 
-  // Staleness tracking
+  // Staleness tracking. A node leaves `staleNodes` when its compile is
+  // DISPATCHED, not when the answer lands: an edit made in between marks it
+  // stale again, so the older answer can never swallow the newer edit.
   private staleNodes = new Set<string>()
-  private pendingCompile = new Map<string, number>() // nodeId → dispatch timestamp
+  // nodeId → the one request whose answer is still wanted
+  private pendingCompile = new Map<string, { id: string; since: number }>()
+
+  // Draw order. Draws are async and can finish out of order (an animated batch
+  // is stored only once all of it is drawn), so each takes a ticket when it
+  // starts and a picture is stored only if nothing newer was stored before it.
+  private drawCounter = 0
+  private lastStoredDraw = new Map<string, number>()
 
   // Worker failure recovery — a crashed/hung worker never answers, so without
   // this every pending thumbnail stays frozen for the rest of the session
@@ -81,6 +91,10 @@ export class PreviewScheduler {
   // Time-dependent nodes: re-render periodically
   private timeLiveNodes = new Set<string>()
   private lastAnimatedRender = 0
+  // One animated batch at a time: on a slow GPU, starting the next before the
+  // last has finished queues draws faster than they complete, and every preview
+  // falls further and further behind.
+  private animatedBatchRunning = false
   private readonly BASE_ANIMATED_INTERVAL = 200 // 5 FPS at small canvas sizes
 
   // Canvas dimension hint for adaptive throttling
@@ -118,7 +132,6 @@ export class PreviewScheduler {
     if (this.consecutiveWorkerFailures <= 1) {
       for (const id of pending) this.staleNodes.add(id)
     } else {
-      for (const id of pending) this.staleNodes.delete(id)
       console.error(
         '[preview] worker failed twice in a row — dropping pending thumbnails:',
         pending
@@ -143,12 +156,18 @@ export class PreviewScheduler {
     // keyed by node id and nothing else purges it (previewStore.clearNodes had
     // no other caller), so a deleted node's thumbnail lingered and a later node
     // that reacquired the id inherited the ghost image.
+    const currentTypes = new Map(nodes.map(n => [n.id, n.data.type]))
     const departed: string[] = []
     for (const oldId of prevNodeIds) {
-      if (!currentNodeIds.has(oldId)) {
+      // A different type under the same id (another graph loaded over this one)
+      // is a different node: it must not inherit the old one's picture either.
+      if (currentTypes.get(oldId) !== this.prevNodeMap.get(oldId)?.data.type) {
         this.staleNodes.delete(oldId)
+        this.pendingCompile.delete(oldId)
         this.shaderCache.delete(oldId)
         this.timeLiveNodes.delete(oldId)
+        // Draws already under way belong to the departed node — outrank them.
+        this.lastStoredDraw.set(oldId, ++this.drawCounter)
         departed.push(oldId)
       }
     }
@@ -264,6 +283,10 @@ export class PreviewScheduler {
     const data = event.data
     this.consecutiveWorkerFailures = 0
 
+    // Not the request we are waiting for: the node was deleted or replaced.
+    if (this.pendingCompile.get(data.targetNodeId)?.id !== data.id) return
+    this.pendingCompile.delete(data.targetNodeId)
+
     if (data.type === 'preview-ir') {
       await this.handleIRPreviewResult(data)
       return
@@ -280,11 +303,9 @@ export class PreviewScheduler {
    */
   private async handleGLSLPreviewResult(data: PreviewResponse) {
     const { targetNodeId, result } = data
-    this.pendingCompile.delete(targetNodeId)
 
     if (!result || !result.success) {
       console.warn(`[preview] compile failed for ${targetNodeId}`, result?.errors || 'no result')
-      this.staleNodes.delete(targetNodeId)
       return
     }
 
@@ -315,18 +336,18 @@ export class PreviewScheduler {
 
     if (cached.depthExceeded) {
       console.warn(`[preview] depth exceeded for ${targetNodeId}`)
-      this.staleNodes.delete(targetNodeId)
+      usePreviewStore.getState().clearNodes([targetNodeId])
       return
     }
 
     // Render
+    const draw = ++this.drawCounter
     const bitmap = await this.renderCached(targetNodeId, cached)
     if (bitmap) {
-      usePreviewStore.getState().setPreview(targetNodeId, bitmap)
+      if (this.claimStore(targetNodeId, draw, bitmap)) usePreviewStore.getState().setPreview(targetNodeId, bitmap)
     } else {
       console.warn(`[preview] render returned null for ${targetNodeId}`)
     }
-    this.staleNodes.delete(targetNodeId)
   }
 
   /**
@@ -334,17 +355,16 @@ export class PreviewScheduler {
    */
   private async handleIRPreviewResult(data: PreviewIRResponse) {
     const { targetNodeId, result } = data
-    this.pendingCompile.delete(targetNodeId)
 
     if (!result || !result.success) {
       console.warn(`[preview-ir] compile failed for ${targetNodeId}`, result?.errors || 'no result')
-      this.staleNodes.delete(targetNodeId)
       return
     }
 
     if (result.depthExceeded) {
       console.warn(`[preview-ir] depth exceeded for ${targetNodeId}`)
-      this.staleNodes.delete(targetNodeId)
+      this.timeLiveNodes.delete(targetNodeId)
+      usePreviewStore.getState().clearNodes([targetNodeId])
       return
     }
 
@@ -365,13 +385,26 @@ export class PreviewScheduler {
     }
 
     // Render
+    const draw = ++this.drawCounter
     const bitmap = await this.renderCached(targetNodeId, cached)
     if (bitmap) {
-      usePreviewStore.getState().setPreview(targetNodeId, bitmap)
+      if (this.claimStore(targetNodeId, draw, bitmap)) usePreviewStore.getState().setPreview(targetNodeId, bitmap)
     } else {
       console.warn(`[preview-ir] render returned null for ${targetNodeId}`)
     }
-    this.staleNodes.delete(targetNodeId)
+  }
+
+  /**
+   * May this draw's picture be stored? False (and the bitmap is released) when
+   * a newer picture is already in place or the node is gone.
+   */
+  private claimStore(nodeId: string, draw: number, bitmap: ImageBitmap): boolean {
+    if (this.destroyed || !this.prevNodeMap.has(nodeId) || draw < (this.lastStoredDraw.get(nodeId) ?? 0)) {
+      bitmap.close()
+      return false
+    }
+    this.lastStoredDraw.set(nodeId, draw)
+    return true
   }
 
   /**
@@ -390,6 +423,32 @@ export class PreviewScheduler {
     return this.renderer.renderPreview(cached.fragmentShader, cached.uniforms)
   }
 
+  /** Redraw every visible time-dependent preview, then store them in one update. */
+  private async renderAnimatedBatch() {
+    this.animatedBatchRunning = true
+    try {
+      const drawn: Array<{ nodeId: string; draw: number; bitmap: ImageBitmap }> = []
+      for (const nodeId of this.timeLiveNodes) {
+        const cached = this.shaderCache.get(nodeId)
+        if (!cached || cached.depthExceeded) continue
+        // Off-screen thumbnails keep their last bitmap; skip the render.
+        if (!isPreviewVisible(nodeId)) continue
+        const draw = ++this.drawCounter
+        const bitmap = await this.renderCached(nodeId, cached)
+        if (bitmap) drawn.push({ nodeId, draw, bitmap })
+      }
+      const batch = new Map<string, ImageBitmap>()
+      for (const { nodeId, draw, bitmap } of drawn) {
+        if (this.claimStore(nodeId, draw, bitmap)) batch.set(nodeId, bitmap)
+      }
+      if (batch.size > 0) {
+        usePreviewStore.getState().setBatchPreviews(batch)
+      }
+    } finally {
+      this.animatedBatchRunning = false
+    }
+  }
+
   /**
    * Animation frame tick. Batches multiple stale nodes per frame within a time budget.
    */
@@ -400,28 +459,15 @@ export class PreviewScheduler {
     const now = performance.now()
 
     // Re-render time-dependent nodes periodically (adaptive interval based on canvas size)
-    if (now - this.lastAnimatedRender > this.animatedInterval) {
+    if (!this.animatedBatchRunning && now - this.lastAnimatedRender > this.animatedInterval) {
       this.lastAnimatedRender = now
-      const batch = new Map<string, ImageBitmap>()
-      for (const nodeId of this.timeLiveNodes) {
-        const cached = this.shaderCache.get(nodeId)
-        if (!cached || cached.depthExceeded) continue
-        // Off-screen thumbnails keep their last bitmap; skip the render.
-        if (!isPreviewVisible(nodeId)) continue
-        const bitmap = await this.renderCached(nodeId, cached)
-        if (bitmap) {
-          batch.set(nodeId, bitmap)
-        }
-      }
-      if (batch.size > 0) {
-        usePreviewStore.getState().setBatchPreviews(batch)
-      }
+      await this.renderAnimatedBatch()
     }
 
     // Hung-worker sweep: a compile that never answers (runaway codegen) would
     // otherwise pin its node in pendingCompile forever — and since the worker
     // is single-threaded, stall every other pending thumbnail with it.
-    for (const [, since] of this.pendingCompile) {
+    for (const { since } of this.pendingCompile.values()) {
       if (now - since > this.PENDING_TIMEOUT_MS) {
         console.error('[preview] compile hung >10s — restarting preview worker')
         this.recoverFromWorkerFailure()
@@ -446,8 +492,9 @@ export class PreviewScheduler {
       if (!isPreviewVisible(nodeId)) continue
 
       // Request compilation from Worker
-      this.pendingCompile.set(nodeId, performance.now())
       const id = `preview-${++this.compileIdCounter}`
+      this.staleNodes.delete(nodeId)
+      this.pendingCompile.set(nodeId, { id, since: performance.now() })
 
       if (this.isWebGPU) {
         this.worker.postMessage({
@@ -504,6 +551,7 @@ export class PreviewScheduler {
 
   destroy() {
     this.stop()
+    this.destroyed = true
     this.worker.terminate()
     this.shaderCache.clear()
     this.staleNodes.clear()

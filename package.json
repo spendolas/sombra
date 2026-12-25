@@ -52,6 +52,7 @@
     "verify:node-title-ui": "tsx scripts/verify-node-title-ui.ts",
     "verify:edit-shortcuts-ui": "tsx scripts/verify-edit-shortcuts-ui.ts",
     "verify:node-sections-ui": "tsx scripts/verify-node-sections-ui.ts",
+    "verify:node-previews-ui": "tsx scripts/verify-node-previews-ui.ts",
     "verify:image-on-load-ui": "tsx scripts/verify-image-on-load-ui.ts",
     "verify:wired-row-editor-ui": "tsx scripts/verify-wired-row-editor-ui.ts",
     "verify:knob-table-ui": "tsx scripts/verify-knob-table-ui.ts",

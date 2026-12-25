@@ -24,8 +24,12 @@ import { expandMultiPassNodes } from './expand-passes'
 import { resolvePassResolution, resolveOutputPassResolution } from './pass-resolution'
 import { assertSafeGraphIds } from '../utils/node-id'
 
-/** Maximum passes for preview rendering. Beyond this, show placeholder. [P8] */
-const MAX_PREVIEW_PASSES = 6
+/**
+ * Maximum passes for a preview; beyond this the node shows no picture. A guard
+ * against runaway chains, not a budget: passes are thumbnail-sized, and one
+ * Pyramid Blur alone takes up to 8.
+ */
+export const MAX_PREVIEW_PASSES = 32
 
 export interface PreviewPass {
   fragmentShader: string
