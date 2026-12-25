@@ -32,7 +32,7 @@ export const pixelateNode: NodeDefinition = {
       type: 'float',
       default: 8,
       min: 2,
-      max: 256,
+      max: 100,
       step: 1,
       connectable: true,
       updateMode: 'uniform',

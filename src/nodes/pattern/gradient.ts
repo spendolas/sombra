@@ -90,7 +90,7 @@ export const gradientNode: NodeDefinition = {
     },
     {
       id: 'aspect', label: 'Aspect', type: 'float', default: 1,
-      min: 0.1, max: 10, step: 0.01,
+      min: 0.1, max: 4, step: 0.01,
       connectable: true, updateMode: 'uniform',
       showWhen: { drawMode: 'pinned', gradientType: ['radial', 'angular', 'diamond'] },
     },
@@ -126,7 +126,7 @@ export const gradientNode: NodeDefinition = {
     },
     {
       id: 'aspectUV', label: 'Aspect', type: 'float', default: 1,
-      min: 0.1, max: 10, step: 0.01,
+      min: 0.1, max: 4, step: 0.01,
       connectable: true, updateMode: 'uniform',
       showWhen: { drawMode: 'stretch', gradientType: ['radial', 'angular', 'diamond'] },
     },

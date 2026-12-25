@@ -31,8 +31,8 @@ export const randomNode: NodeDefinition = {
   ],
 
   params: [
-    { id: 'min', label: 'Min', type: 'float', default: 0, min: -99999, max: 99999, step: 1, connectable: true, updateMode: 'uniform' },
-    { id: 'max', label: 'Max', type: 'float', default: 1, min: -99999, max: 99999, step: 1, connectable: true, updateMode: 'uniform' },
+    { id: 'min', label: 'Min', type: 'float', default: 0, min: -10, max: 10, step: 0.01, connectable: true, updateMode: 'uniform' },
+    { id: 'max', label: 'Max', type: 'float', default: 1, min: -10, max: 10, step: 0.01, connectable: true, updateMode: 'uniform' },
     { id: 'decimals', label: 'Decimals', type: 'float', default: 7, min: 0, max: 7, step: 1, updateMode: 'uniform' },
     { id: 'seed', label: 'Seed', type: 'float', default: 0, hidden: true, updateMode: 'uniform' },
   ],

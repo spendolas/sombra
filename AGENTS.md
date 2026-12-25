@@ -142,6 +142,7 @@ npm run verify:modal-shell-ui                 # every modal shares one look and 
 npm run verify:math-node                      # Math node: A / B sliders on both backends; graphs saved before them load and render the same
 npm run verify:rewire                         # deleting a node joins the wires that ran through it: which input passes, chains, one undo step
 npm run verify:canvas-editing-ui              # rename by double-click, Shift-drag snapping, delete + rewire — live editor (Chrome)
+npm run verify:slider-range-ui                # out-of-range mark on sliders and wired rows; every default inside its range — live editor (Chrome)
 npm run verify:ramp-knobs   # ramp/gradient stops as embed knobs (offline)
 npm run verify:ramp-knobs:gpu # one stop's alpha → 0 clears exactly its band, both backends
 ```

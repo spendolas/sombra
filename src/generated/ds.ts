@@ -88,6 +88,8 @@ export const ds = {
   sliderTrack: {
     track: "bg-surface-raised rounded-full h-slider-track relative w-full",
     fill: "bg-indigo rounded-full absolute top-0 bottom-0",
+    capOver: "bg-warning w-[10px] absolute top-0 bottom-0 right-0 box-content border-l-2 border-surface-raised",
+    capUnder: "bg-warning w-[10px] absolute top-0 bottom-0 left-0 box-content border-r-2 border-surface-raised",
   },
   labeledHandle: {
     root: "flex flex-row items-center pr-lg gap-sm relative flex",
@@ -101,6 +103,7 @@ export const ds = {
     value: "text-mono-value text-fg text-center cursor-text",
     trackArea: "flex flex-col justify-center overflow-hidden h-[16px] w-full shrink-0 cursor-ew-resize",
     input: "text-mono-value text-fg bg-transparent text-right outline-none border-b border-indigo nodrag",
+    valueOut: "text-mono-value text-warning text-center cursor-text",
   },
   enumSelect: {
     root: "flex flex-col gap-sm overflow-hidden",
@@ -390,6 +393,8 @@ export const ds = {
     tooltip: "flex flex-col bg-surface-raised rounded-md border border-edge px-md py-sm gap-2xs select-none absolute z-20 pointer-events-none shadow-[0_6px_16px_-4px_rgba(0,0,0,0.5)] top-full left-handle-offset ml-2xl mt-xs w-max max-w-[240px]",
     tooltipMessage: "text-body text-fg break-words",
     tooltipHint: "text-param text-fg-subtle",
+    tickOut: "bg-warning rounded-xs absolute w-[2px] h-[12px] top-1/2 -translate-x-1/2 -translate-y-1/2",
+    valueOut: "text-mono-value text-warning whitespace-nowrap",
   },
 } as const;
 

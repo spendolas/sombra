@@ -850,12 +850,12 @@ export const reededGlassNode: NodeDefinition = {
     ...getSpatialParams({ transforms: ['scale', 'rotate', 'translate'] }),
     {
       id: 'ribWidth', label: 'Rib Width', type: 'float', default: 80,
-      min: 2, max: 400, step: 1,
+      min: 2, max: 800, step: 1,
       connectable: true, updateMode: 'uniform',
     },
     {
       id: 'ior', label: 'IOR', type: 'float', default: 1.5,
-      min: 1.0, max: 3.0, step: 0.01,
+      min: 1, max: 2, step: 0.01,
       connectable: true, updateMode: 'uniform',
     },
     {
@@ -867,7 +867,7 @@ export const reededGlassNode: NodeDefinition = {
       // Off-axis view through the rib's own thickness — the only term that can
       // move a line running parallel to the ribs. Signed: bow either way.
       id: 'bow', label: 'Bow', type: 'float', default: 1,
-      min: -1, max: 1, step: 0.01,
+      min: -3, max: 3, step: 0.01,
       connectable: true, updateMode: 'uniform',
     },
     {

@@ -14,6 +14,7 @@ import { publishScene } from '../src/embed/publish'
 import { compileGraph } from '../src/compiler/glsl-generator'
 import * as TG from '../src/utils/test-graph'
 import { stripAddedRotateKnobs } from './lib/added-rotate-knobs'
+import { restoreOldRanges } from './lib/reranged-knobs'
 
 initializeNodeLibrary()
 
@@ -202,8 +203,10 @@ const keyOf = (m: ReturnType<typeof publish>, nodeId: string, param: string) =>
 //    Rotate knob, sit right after its node's Scale knob, and appear once per
 //    such node that publishes a Scale knob — so the strip cannot hide anything
 //    else (a renamed, moved, re-ranged or missing rotate knob fails here).
+// The slider ranges changed on 2026-12-25 are put back first, by an explicit list
+// (scripts/lib/reranged-knobs.ts); any other range change fails.
 {
-  let stopKnobs = 0, rotateKnobs = 0, rotateExpected = 0
+  let reranged = 0, stopKnobs = 0, rotateKnobs = 0, rotateExpected = 0
   const withoutStops = (m: ReturnType<typeof publish>) => {
     const kept = m.filter((k) => k.group !== 'stops')
     stopKnobs += m.length - kept.length
@@ -214,7 +217,9 @@ const keyOf = (m: ReturnType<typeof publish>, nodeId: string, param: string) =>
     }
     for (const p of r.problems.filter((x) => !r.stripped.some((key) => x.startsWith(`${key}:`)))) check(`(e) ${p}`, false)
     rotateKnobs += r.stripped.length; rotateExpected += r.expected
-    return JSON.stringify(r.kept)
+    const old = restoreOldRanges(r.kept)
+    reranged += old.restored
+    return JSON.stringify(old.kept)
   }
   const base = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'baselines/manifest-unlabelled.json'), 'utf8')) as {
     presets: Record<string, unknown>; graphs: Record<string, G & { manifest: unknown }>
@@ -237,6 +242,7 @@ const keyOf = (m: ReturnType<typeof publish>, nodeId: string, param: string) =>
   // The snapshot must actually exercise the name pass: many knobs, and node-level " 2"/" 3" de-dup.
   check(`(e) snapshot is non-trivial (${compared} graphs, ${knobs} knobs, node de-dup present)`, compared >= 10 && knobs >= 120 && nodeDedup)
   // The presets include ramps/gradients, so the filter above is really engaged.
+  check(`(e) the listed range changes are engaged (${reranged} knobs)`, reranged > 0)
   check(`(e) the snapshot graphs do gain ramp-stop knobs (${stopKnobs}) — the stop filter is engaged`, stopKnobs > 0)
   // Every Noise/FBM/Warp node gained exactly one rotate knob (12 in this snapshot).
   check(`(e) one added rotate knob per Noise/FBM/Warp node (${rotateKnobs} of ${rotateExpected}) — the rotate strip is engaged`,

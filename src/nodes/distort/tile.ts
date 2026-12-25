@@ -26,12 +26,12 @@ export const tileNode: NodeDefinition = {
   params: [
     {
       id: 'countX', label: 'Count X', type: 'float', default: 4,
-      min: 1, max: 64, step: 1,
+      min: 1, max: 20, step: 1,
       connectable: true, updateMode: 'uniform',
     },
     {
       id: 'countY', label: 'Count Y', type: 'float', default: 4,
-      min: 1, max: 64, step: 1,
+      min: 1, max: 20, step: 1,
       connectable: true, updateMode: 'uniform',
     },
     {

@@ -22,7 +22,7 @@ export const posterizeNode: NodeDefinition = {
   params: [
     {
       id: 'levels', label: 'Levels', type: 'float', default: 4,
-      min: 2, max: 32, step: 1,
+      min: 2, max: 16, step: 1,
       connectable: true, updateMode: 'uniform',
     },
     {

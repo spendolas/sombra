@@ -141,7 +141,7 @@ export function getSpatialParams(spatial: SpatialConfig): NodeParameter[] {
       case 'scale':
         params.push({
           id: 'srt_scale', label: 'Scale', type: 'float', default: 1.0,
-          min: 0, max: 10.0, step: 0.01,
+          min: 0.05, max: 5, step: 0.01,
           connectable: true, updateMode: 'uniform',
         })
         break
@@ -149,12 +149,12 @@ export function getSpatialParams(spatial: SpatialConfig): NodeParameter[] {
         params.push(
           {
             id: 'srt_scaleX', label: 'Scale X', type: 'float', default: 1.0,
-            min: 0, max: 10.0, step: 0.01,
+            min: 0.05, max: 5, step: 0.01,
             connectable: true, updateMode: 'uniform',
           },
           {
             id: 'srt_scaleY', label: 'Scale Y', type: 'float', default: 1.0,
-            min: 0, max: 10.0, step: 0.01,
+            min: 0.05, max: 5, step: 0.01,
             connectable: true, updateMode: 'uniform',
           },
         )

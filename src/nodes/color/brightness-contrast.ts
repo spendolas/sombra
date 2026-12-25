@@ -46,7 +46,7 @@ export const brightnessContrastNode: NodeDefinition = {
       type: 'float',
       default: 0.0,
       min: -1.0,
-      max: 1.0,
+      max: 3,
       step: 0.01,
       connectable: true,
       updateMode: 'uniform',

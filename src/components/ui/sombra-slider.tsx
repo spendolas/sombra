@@ -8,7 +8,8 @@
  * - Up / Down while editing a value: one step, Shift for ten; Esc restores
  * - Filled track with no visible thumb
  * - Dual-thumb range mode for [min, max] pairs
- * - Track shows param range; scrub/text entry allow values beyond range
+ * - Track shows param range; scrub/text entry allow values beyond range. Such a
+ *   value turns amber and an amber cap marks the end of the track it went past.
  * - Window-level pointer listeners for reliable drag across React re-renders
  */
 
@@ -39,6 +40,14 @@ function snap(v: number, step: number, min: number) {
 
 function frac(v: number, min: number, max: number) {
   return max === min ? 0 : (v - min) / (max - min)
+}
+
+/** Which side of [min, max] `v` is on. Half a fine step of slack absorbs snapping noise. */
+function outOfRange(v: number, min: number, max: number, step: number): 'under' | 'over' | null {
+  const slack = step * 0.05
+  if (v > max + slack) return 'over'
+  if (v < min - slack) return 'under'
+  return null
 }
 
 function formatValue(v: number, step: number) {
@@ -319,6 +328,13 @@ function SombraSlider({
   // -- Render ---
   const labels = Array.isArray(label) ? label : [label]
   const vals = isRange ? (value as [number, number]) : [value as number]
+  const sides = vals.map((v) => outOfRange(v, min, max, step))
+  const over = sides.includes('over')
+  const under = sides.includes('under')
+  const valueClass = (i: number) => (sides[i] ? ds.floatSlider.valueOut : ds.floatSlider.value)
+  const rangeHint = over || under
+    ? `Outside the slider's range (${formatValue(min, step)} to ${formatValue(max, step)})`
+    : undefined
 
   return (
     <div
@@ -334,6 +350,7 @@ function SombraSlider({
       {/* Label + value row */}
       <div
         className={ds.floatSlider.labelRow}
+        title={rangeHint}
         onDoubleClick={() => handleDoubleClick(isRange ? 'lo' : 'single')}
       >
         {isRange ? (
@@ -356,7 +373,7 @@ function SombraSlider({
                 />
               ) : (
                 <span
-                  className={ds.floatSlider.value}
+                  className={valueClass(0)}
                   onClick={(e) => handleValueClick(e, 'lo')}
                 >
                   {formatValue(vals[0], step)}
@@ -381,7 +398,7 @@ function SombraSlider({
                 />
               ) : (
                 <span
-                  className={ds.floatSlider.value}
+                  className={valueClass(1)}
                   onClick={(e) => handleValueClick(e, 'hi')}
                 >
                   {formatValue(vals[isRange ? 1 : 0], step)}
@@ -408,7 +425,7 @@ function SombraSlider({
               />
             ) : (
               <span
-                className={ds.floatSlider.value}
+                className={valueClass(0)}
                 onClick={(e) => handleValueClick(e, 'single')}
               >
                 {formatValue(vals[0], step)}
@@ -420,7 +437,7 @@ function SombraSlider({
 
       {/* Track, inside Figma's 16 px slider area (106:281): the area takes the
           press, so the hit target is 16 px tall while the track stays 6 px. */}
-      <div className={ds.floatSlider.trackArea} onPointerDown={handleTrackPointerDown}>
+      <div className={ds.floatSlider.trackArea} title={rangeHint} onPointerDown={handleTrackPointerDown}>
       <div
         ref={trackRef}
         className={cn(ds.sliderTrack.track, "cursor-ew-resize overflow-hidden")}
@@ -439,6 +456,8 @@ function SombraSlider({
             style={{ width: `${valueToX(vals[0]) * 100}%` }}
           />
         )}
+        {under && <div className={ds.sliderTrack.capUnder} data-part="cap-under" />}
+        {over && <div className={ds.sliderTrack.capOver} data-part="cap-over" />}
       </div>
       </div>
     </div>

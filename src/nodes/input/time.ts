@@ -29,7 +29,7 @@ export const timeNode: NodeDefinition = {
       type: 'float',
       default: 1.0,
       min: 0,
-      max: 2,
+      max: 1,
       step: 0.001,
       connectable: true,
       updateMode: 'uniform',

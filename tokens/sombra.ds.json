@@ -1367,6 +1367,18 @@
             "height.mode",
             "height.px"
           ]
+        },
+        "capOver": {
+          "figmaNodeId": null,
+          "fill": "warning",
+          "width": "[10px]",
+          "extra": "absolute top-0 bottom-0 right-0 box-content border-l-2 border-surface-raised"
+        },
+        "capUnder": {
+          "figmaNodeId": null,
+          "fill": "warning",
+          "width": "[10px]",
+          "extra": "absolute top-0 bottom-0 left-0 box-content border-r-2 border-surface-raised"
         }
       }
     },
@@ -1452,6 +1464,13 @@
           "textStyle": "text-mono-value",
           "textColor": "fg",
           "extra": "bg-transparent text-right outline-none border-b border-indigo nodrag"
+        },
+        "valueOut": {
+          "figmaNodeId": null,
+          "textStyle": "text-mono-value",
+          "textColor": "warning",
+          "cursor": "text",
+          "textAlign": "center"
         }
       }
     },
@@ -3862,6 +3881,21 @@
           "figmaNodeId": "999:6117",
           "textStyle": "text-param",
           "textColor": "fg-subtle"
+        },
+        "tickOut": {
+          "figmaNodeId": null,
+          "position": "absolute",
+          "fill": "warning",
+          "radius": "xs",
+          "width": "[2px]",
+          "height": "[12px]",
+          "extra": "top-1/2 -translate-x-1/2 -translate-y-1/2"
+        },
+        "valueOut": {
+          "figmaNodeId": null,
+          "textStyle": "text-mono-value",
+          "textColor": "warning",
+          "extra": "whitespace-nowrap"
         }
       }
     }

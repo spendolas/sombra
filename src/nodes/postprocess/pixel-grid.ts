@@ -77,7 +77,7 @@ export const ditherNode: NodeDefinition = {
       type: 'float',
       default: 8,
       min: 2,
-      max: 64,
+      max: 32,
       step: 1,
       connectable: true,
       updateMode: 'uniform',

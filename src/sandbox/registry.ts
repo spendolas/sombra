@@ -14,6 +14,7 @@ export interface SandboxEntry {
 // Migration tasks append entries here. Keep alphabetical within a group.
 export const SANDBOXES: SandboxEntry[] = [
   { name: 'color-picker', title: 'Color Picker', group: 'Controls', load: () => import('./harnesses/color-picker') },
+  { name: 'float-slider', title: 'Float Slider', group: 'Controls', load: () => import('./harnesses/float-slider') },
   { name: 'segmented-control', title: 'Segmented Control', group: 'Controls', load: () => import('./harnesses/segmented-control') },
   { name: 'amd-warning', title: 'AMD Warning', group: 'Chrome', load: () => import('./harnesses/amd-warning') },
   { name: 'compile-error-banner', title: 'Compile Error Banner', group: 'Chrome', load: () => import('./harnesses/compile-error-banner') },

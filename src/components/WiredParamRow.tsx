@@ -10,7 +10,8 @@
  *  - Same height as the unwired row it replaces; the handle stays where it was.
  *    Line one: label, `← Source.output`, and the value the param actually gets.
  *    Line two: where the slider track was, an indicator of how that value behaves.
- *  - Constant source: the exact number and a tick on the track.
+ *  - Constant source: the exact number and a tick on the track
+ *    (both amber, tick at the end, when the number is outside the param's range).
  *    Time-driven source: the current number and a sparkline of recent values
  *    ending in a "now" dot.
  *    Per-pixel source: "varies"; with a known min/max, the range as text and a
@@ -214,16 +215,17 @@ export function WiredParamRow({
       indicator = <span className={ds.wiredParamRow.colorStrip} style={stripStyle(c)} data-part="strip" />
     } else {
       const v = asNumber(value.value)
-      spoken = formatValue(v)
+      const out = v < rMin || v > rMax
+      spoken = out ? `${formatValue(v)}, outside the slider's range` : formatValue(v)
       valueNode = (
         <span className={ds.wiredParamRow.valueGroup}>
-          <span className={ds.wiredParamRow.value} data-part="value">{formatValue(v)}</span>
+          <span className={out ? ds.wiredParamRow.valueOut : ds.wiredParamRow.value} data-part="value">{formatValue(v)}</span>
         </span>
       )
       indicator = (
         <>
           <span className={ds.wiredParamRow.track} />
-          <span className={ds.wiredParamRow.tick} style={{ left: pct(v) }} data-part="tick" />
+          <span className={out ? ds.wiredParamRow.tickOut : ds.wiredParamRow.tick} style={{ left: pct(v) }} data-part="tick" />
         </>
       )
     }

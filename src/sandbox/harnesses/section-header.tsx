@@ -32,14 +32,14 @@ const P = (id: string, label: string, def: number, min: number, max: number, ste
   ({ id, label, type: 'float', default: def, min, max, step, connectable: true, updateMode: 'uniform' })
 
 const UNIFORM = [
-  P('srt_scale', 'Scale', 1, 0, 10, 0.01),
+  P('srt_scale', 'Scale', 1, 0.05, 5, 0.01),
   P('srt_rotate', 'Rotate', 0, -180, 180, 1),
   P('srt_translateX', 'Offset X', 0, -500, 500, 1),
   P('srt_translateY', 'Offset Y', 0, -500, 500, 1),
 ]
 const SCALE_XY = [
-  P('srt_scaleX', 'Scale X', 1, 0, 10, 0.01),
-  P('srt_scaleY', 'Scale Y', 1, 0, 10, 0.01),
+  P('srt_scaleX', 'Scale X', 1, 0.05, 5, 0.01),
+  P('srt_scaleY', 'Scale Y', 1, 0.05, 5, 0.01),
   ...UNIFORM.slice(1),
 ]
 type ParamSet = 'uniform' | 'scaleXY'

@@ -54,6 +54,7 @@
     "verify:rewire": "tsx scripts/verify-rewire.ts",
     "verify:canvas-editing-ui": "tsx scripts/verify-canvas-editing-ui.ts",
     "verify:edit-shortcuts-ui": "tsx scripts/verify-edit-shortcuts-ui.ts",
+    "verify:slider-range-ui": "tsx scripts/verify-slider-range-ui.ts",
     "verify:node-sections-ui": "tsx scripts/verify-node-sections-ui.ts",
     "verify:node-previews-ui": "tsx scripts/verify-node-previews-ui.ts",
     "verify:image-on-load-ui": "tsx scripts/verify-image-on-load-ui.ts",

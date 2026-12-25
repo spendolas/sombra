@@ -116,8 +116,8 @@ async function main() {
 
     const randomReadout = () => page.evaluate((rnd) => {
       const n = document.querySelector(`.react-flow__node[data-id="${rnd}"]`)!
-      const m = n.innerText.match(/-?\d+\.\d+/)
-      return m ? m[0] : null
+      // The readout sits beside the Randomise button (Min / Max also show decimals).
+      return n.querySelector('button[title="Randomise"]')?.parentElement?.querySelector('span')?.textContent?.trim() ?? null
     }, ids.rnd)
 
     const gap = await rowOf('gapX')

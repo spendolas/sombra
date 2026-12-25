@@ -24,9 +24,9 @@ export const dotsNode: NodeDefinition = {
 
   params: [
     ...getSpatialParams({ transforms: ['scale', 'rotate', 'translate'] }),
-    { id: 'radius', label: 'Radius', type: 'float', default: 20, min: 1, max: 256, step: 1, connectable: true, updateMode: 'uniform' },
-    { id: 'gapX', label: 'Gap X', type: 'float', default: 20, min: 0, max: 512, step: 1, connectable: true, updateMode: 'uniform' },
-    { id: 'gapY', label: 'Gap Y', type: 'float', default: 20, min: 0, max: 512, step: 1, connectable: true, updateMode: 'uniform' },
+    { id: 'radius', label: 'Radius', type: 'float', default: 20, min: 1, max: 100, step: 1, connectable: true, updateMode: 'uniform' },
+    { id: 'gapX', label: 'Gap X', type: 'float', default: 20, min: 0, max: 200, step: 1, connectable: true, updateMode: 'uniform' },
+    { id: 'gapY', label: 'Gap Y', type: 'float', default: 20, min: 0, max: 200, step: 1, connectable: true, updateMode: 'uniform' },
     { id: 'aspect', label: 'Aspect', type: 'float', default: 1.0, min: 0.25, max: 4.0, step: 0.01, connectable: true, updateMode: 'uniform' },
     { id: 'softness', label: 'Softness', type: 'float', default: 0.05, min: 0.0, max: 0.5, step: 0.01, connectable: true, updateMode: 'uniform' },
     { id: 'colorA', label: 'Color A', type: 'color', default: [1, 1, 1, 1], connectable: true, updateMode: 'uniform' },

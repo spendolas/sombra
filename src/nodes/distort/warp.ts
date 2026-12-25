@@ -39,7 +39,7 @@ export const warpNode: NodeDefinition = {
       id: 'noiseType', label: 'Noise Type', type: 'enum', default: 'value',
       options: NOISE_TYPE_OPTIONS, updateMode: 'recompile',
     },
-    { id: 'strength', label: 'Strength', type: 'float', default: 0.3, min: 0.0, max: 10.0, step: 0.01, connectable: true, updateMode: 'uniform' },
+    { id: 'strength', label: 'Strength', type: 'float', default: 0.3, min: 0, max: 2, step: 0.01, connectable: true, updateMode: 'uniform' },
     { id: 'seed', label: 'Seed', type: 'float', default: 12345, min: 0, max: 99999, step: 1, connectable: true, updateMode: 'uniform' },
     {
       id: 'warpDepth', label: 'Depth', type: 'enum', default: '2',
