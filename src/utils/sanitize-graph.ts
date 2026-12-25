@@ -13,6 +13,7 @@
 import type { Node, Edge } from '@xyflow/react'
 import type { NodeData, EdgeData, NodeParameter } from '../nodes/types'
 import { nodeRegistry } from '../nodes/registry'
+import { resolveParams } from '../nodes/resolve-dynamic'
 import { isSafeImageDataUrl } from '../embed/image-guard'
 
 export const MAX_GRAPH_NODES = 2000
@@ -41,7 +42,9 @@ export function sanitizeGraph<N extends Node<NodeData>, E extends Edge<EdgeData>
   const clean = nodes.map((n) => {
     const raw = (n.data?.params ?? {}) as Record<string, unknown>
     const def = nodeRegistry.get(n.data?.type)
-    const byId = new Map((def?.params ?? []).map((p) => [p.id, p as NodeParameter]))
+    // This instance's params: a value that exists only through dynamicParams
+    // (Math's A and B) is as untrusted as a static one.
+    const byId = new Map((def ? resolveParams(def, raw) : []).map((p) => [p.id, p]))
     const params: Record<string, unknown> = {}
     for (const key of Object.keys(raw)) {
       if (FORBIDDEN.has(key)) continue

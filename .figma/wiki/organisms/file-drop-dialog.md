@@ -21,7 +21,9 @@ project replacement cancellable and import errors dismissible.
 
 ## Structure
 
-- Full-window scrim root, centered in both axes.
+- Full-window scrim, centered in both axes. Scrim, panel surface, radius and shadow come
+  from the shared modal shell (`src/components/ModalShell.tsx`), the same as Embed, Export
+  and node search. Figma still draws the older solid scrim and raised panel.
 - Raised panel with title, detail, and right-aligned actions.
 - Actions compose the shared Action Button atom.
 - Cancel is optional; confirmation uses Open project and notices use Dismiss.
@@ -30,8 +32,8 @@ project replacement cancellable and import errors dismissible.
 
 | Part | Figma variables / styles | Generated classes |
 |---|---|---|
-| Root | `overlay/scrim` | `ds.fileDropDialog.root` |
-| Panel | `surface/raised`, `edge/default`, `radius/md`, `spacing/lg`, `spacing/md` | `ds.fileDropDialog.panel` |
+| Root | `overlay/scrim` at 70% | `<ModalScrim />` |
+| Panel | `surface/alt`, `radius/lg`, `spacing/xl` | `modalPanelClass()` |
 | Title | `heading/node-title`, `fg/default` | `ds.fileDropDialog.title` |
 | Detail | `body/description`, `fg/dim` | `ds.fileDropDialog.detail` |
 | Actions | `spacing/md` | `ds.fileDropDialog.actions` |
@@ -48,7 +50,7 @@ root behavior to cover the current browser viewport.
 - Clicking inside the panel does not dismiss it.
 - `aria-modal`, labelled-by, and described-by relationships are present.
 
-## Parity: ✅ Match
+## Parity: ⚠️ Panel and scrim differ from Figma until the board is updated
 
 Figma node IDs are registered in `tokens/sombra.ds.json`, generated through
 `npm run tokens`, and consumed by the React component without duplicated visual

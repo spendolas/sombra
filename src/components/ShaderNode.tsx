@@ -406,9 +406,8 @@ export const ShaderNode = memo(({ id, data }: NodeProps) => {
   // internal port (wired only by multi-pass expansion).
   const pureInputs = resolvedInputs.filter((inp) => !connectableIds.has(inp.id) && !inp.internal)
 
-  // Dynamic input flag — the generic +/- row is `inputCount`-shaped, so a node
-  // that draws its own ports never gets it.
-  const hasDynamicInputs = !!definition.dynamicInputs && !portsByComponent
+  // The generic +/- row edits `inputCount`, so only a node that has it gets one.
+  const hasDynamicInputs = allParams.some((p) => p.id === 'inputCount')
 
   // color_constant: resolve the `color` param as an RGBA tuple for the
   // inline picker below (pad legacy 3-tuple saves with a=1).
@@ -531,31 +530,6 @@ export const ShaderNode = memo(({ id, data }: NodeProps) => {
           />
         ))}
 
-        {/* +/- buttons for dynamic input nodes */}
-        {hasDynamicInputs && (
-          <div className={ds.shaderNode.dynamicInputRow}>
-            <IconButton
-              icon="minus"
-              onClick={handleRemoveInput}
-              disabled={inputCount <= 2}
-              className={inputCount <= 2
-                ? ds.button.solidDisabled
-                : ds.button.solid}
-            />
-            <span className={ds.shaderNode.dynamicInputCount}>
-              {inputCount}
-            </span>
-            <IconButton
-              icon="plus"
-              onClick={handleAddInput}
-              disabled={inputCount >= 8}
-              className={inputCount >= 8
-                ? ds.button.solidDisabled
-                : ds.button.solid}
-            />
-          </div>
-        )}
-
         {/* Body params in DECLARED ORDER. Connectable → left handle (all inputs
             wireable); control by type: color = swatch picker, enum = dropdown,
             bool = checkbox, float/other = slider. nodrag so React Flow
@@ -659,6 +633,31 @@ export const ShaderNode = memo(({ id, data }: NodeProps) => {
                 </div>
               )
             })}
+          </div>
+        )}
+
+        {/* +/- buttons, under the values they add and remove */}
+        {hasDynamicInputs && (
+          <div className={ds.shaderNode.dynamicInputRow}>
+            <IconButton
+              icon="minus"
+              onClick={handleRemoveInput}
+              disabled={inputCount <= 2}
+              className={inputCount <= 2
+                ? ds.button.solidDisabled
+                : ds.button.solid}
+            />
+            <span className={ds.shaderNode.dynamicInputCount}>
+              {inputCount}
+            </span>
+            <IconButton
+              icon="plus"
+              onClick={handleAddInput}
+              disabled={inputCount >= 8}
+              className={inputCount >= 8
+                ? ds.button.solidDisabled
+                : ds.button.solid}
+            />
           </div>
         )}
 

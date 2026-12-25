@@ -1,9 +1,10 @@
 import { useEffect } from 'react'
-import { createPortal } from 'react-dom'
 import { ds } from '@/generated/ds'
 import { cn } from '@/lib/utils'
 import { icons } from '@/components/icons'
 import { ActionButton } from '@/components/ActionButton'
+import { ModalScrim } from '@/components/ModalShell'
+import { SCRIM_FILL, modalPanelClass } from '@/components/modal-shell-class'
 import type { DropClassification, FileDropFormat } from '@/utils/file-drop'
 
 export type FileDropOverlayState =
@@ -59,8 +60,8 @@ export function FileDropOverlay({ state }: { state: FileDropOverlayState }) {
   return (
     <div
       className={cn(
-        ds.fullWindowOverlay.root,
-        'items-center justify-center pointer-events-none',
+        'fixed inset-0 z-50 flex flex-col items-center justify-center pointer-events-none',
+        SCRIM_FILL,
       )}
       role="status"
       aria-live="polite"
@@ -105,20 +106,14 @@ export function FileDropDialog({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onResolve])
 
-  return createPortal(
-    <div
-      className={ds.fileDropDialog.root}
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onResolve(false)
-      }}
-    >
+  return (
+    <ModalScrim onClose={() => onResolve(false)}>
       <div
-        className={ds.fileDropDialog.panel}
+        className={modalPanelClass('flex flex-row gap-xl overflow-hidden p-xl')}
         role="dialog"
         aria-modal="true"
         aria-labelledby="file-drop-dialog-title"
         aria-describedby="file-drop-dialog-detail"
-        onMouseDown={(event) => event.stopPropagation()}
       >
         {state.thumbnailSrc && (
           // flex-none keeps the preview at its natural width; max-h/object-contain/w-auto
@@ -156,7 +151,6 @@ export function FileDropDialog({
           </div>
         </div>
       </div>
-    </div>,
-    document.body,
+    </ModalScrim>
   )
 }

@@ -16,11 +16,12 @@
  */
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { cn } from '@/lib/utils'
 import { ds } from '@/generated/ds'
 import { RgbaColorPicker, type Rgba } from '@/components/RgbaColorPicker'
 import { ActionButton } from '@/components/ActionButton'
+import { ModalHeader, ModalScrim } from '@/components/ModalShell'
+import { modalPanelClass } from '@/components/modal-shell-class'
 import { actionButtonClass } from '@/components/action-button-class'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { icons } from '@/components/icons'
@@ -577,26 +578,6 @@ export function ExportModal({ open, onClose }: { open: boolean; onClose: () => v
     [],
   )
 
-  // Esc closes the modal — unless a field is mid-edit (there Esc cancels the
-  // edit via the field's own handler) so a stray Esc while typing won't bail.
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      // An open colour-picker popover owns Escape (it closes itself) — don't also
-      // tear down the whole modal on the same keypress.
-      if (document.querySelector('[data-color-popover]')) return
-      // Read the event's own target, not document.activeElement: a focused
-      // field's Esc handler blur()s first, which would otherwise move focus to
-      // <body> before this runs and defeat the guard.
-      const el = e.target as HTMLElement | null
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
-      onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
-
   // Live WYSIWYG export preview — renders an actual export frame into the canvas.
   // Ref-driven so these hooks stay above the `if (!open)` early return; the ref
   // is updated with current size/framing/active below (after they're derived).
@@ -1041,21 +1022,18 @@ export function ExportModal({ open, onClose }: { open: boolean; onClose: () => v
   const pct = progress.total ? Math.round((progress.frame / progress.total) * 100) : 0
 
   // ── render ──────────────────────────────────────────────────────────────────
-  // Portal to <body> so the overlay escapes React Flow's transformed stacking context.
-  return createPortal(
-    <div
-      data-covers-canvas
-      className="fixed inset-0 z-[1000] flex items-center justify-center bg-overlay-scrim"
-      onClick={onClose}
-    >
+  return (
+    <ModalScrim onClose={onClose} closeOnEscape>
       <div
         ref={modalRef}
-        className="flex max-h-[92vh] max-w-[92vw] overflow-hidden rounded-lg bg-surface text-fg shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)]"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="export-modal-title"
+        className={modalPanelClass('flex max-h-[92vh] overflow-hidden')}
         style={{
           transform: `translate(${dragOffset.x}px, ${dragOffset.y}px)`,
           ...(modalH ? { height: modalH } : {}),
         }}
-        onClick={(e) => e.stopPropagation()}
       >
         {/* Left: square panel (side == modal height); the export-aspect preview frame fits centred inside it */}
         {/* The ENTIRE left side is square (metadata line included); the shader frame
@@ -1108,23 +1086,13 @@ export function ExportModal({ open, onClose }: { open: boolean; onClose: () => v
         {/* Right: fixed-width controls panel (its own header + footer) */}
         <div className="flex min-h-0 w-[460px] max-w-[92vw] flex-none flex-col bg-surface-alt">
           {/* Header (drag handle) */}
-          <div
+          <ModalHeader
+            id="export-modal-title"
+            title="Export"
+            onClose={onClose}
             onPointerDown={startDrag}
-            className={cn(
-              'flex flex-none select-none items-center justify-between px-xl py-lg',
-              dragging ? 'cursor-grabbing' : 'cursor-grab',
-            )}
-          >
-            <span className="text-node-title font-semibold text-fg">Export</span>
-            <button
-              className="grid h-7 w-7 place-items-center rounded-sm text-[15px] leading-none text-fg-subtle transition-colors hover:bg-hover hover:text-fg"
-              title="Close"
-              aria-label="Close"
-              onClick={onClose}
-            >
-              ✕
-            </button>
-          </div>
+            className={dragging ? 'cursor-grabbing' : 'cursor-grab'}
+          />
 
           {/* Content: config controls OR progress/done */}
           <div className="flex min-h-0 min-w-0 flex-1">
@@ -1529,7 +1497,6 @@ export function ExportModal({ open, onClose }: { open: boolean; onClose: () => v
           )}
         </div>
       </div>
-    </div>,
-    document.body,
+    </ModalScrim>
   )
 }

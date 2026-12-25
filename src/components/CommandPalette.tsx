@@ -10,6 +10,8 @@ import { nodeRegistry } from '../nodes/registry'
 import { defaultParams as defaultParamsOf } from '../nodes/default-params'
 import { useGraphStore } from '../stores/graphStore'
 import { makeNodeId } from '../utils/node-id'
+import { ModalScrim } from './ModalShell'
+import { modalPanelClass } from './modal-shell-class'
 import { searchNodes, groupByCategory, type SearchResult } from '../utils/fuzzy-search'
 
 /** Node types that can only exist once on the graph */
@@ -218,20 +220,18 @@ export function CommandPalette({ onClose, mousePosition }: CommandPaletteProps) 
   let flatIndex = -1
 
   return (
-    // Backdrop
-    <div
-      className="fixed inset-0 z-50 bg-surface/80"
-      onClick={onClose}
-      onKeyDown={onKeyDown}
-    >
+    <ModalScrim onClose={onClose} align="items-start pt-[20vh]">
       {/* Dialog */}
       <div
         ref={dialogRef}
-        className="fixed left-1/2 -translate-x-1/2 top-[20vh] w-[420px] max-h-[50vh] bg-surface-raised border border-edge rounded-lg shadow-2xl overflow-hidden flex flex-col"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Search nodes"
+        className={modalPanelClass('w-[420px] max-h-[50vh] overflow-hidden flex flex-col')}
         style={shaking ? {
           animation: 'cmd-palette-shake 0.4s ease-in-out',
         } : undefined}
-        onClick={(e) => e.stopPropagation()}
+        onKeyDown={onKeyDown}
       >
         {/* Search input */}
         <div className="flex items-center px-4 py-3 border-b border-edge">
@@ -295,6 +295,6 @@ export function CommandPalette({ onClose, mousePosition }: CommandPaletteProps) 
           )}
         </div>
       </div>
-    </div>
+    </ModalScrim>
   )
 }

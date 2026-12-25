@@ -294,9 +294,9 @@ inputs: [
 ],
 ```
 
-The compiler calls `dynamicInputs(params)` when present, otherwise falls back to static `inputs`. ShaderNode.tsx auto-renders +/- buttons.
+The compiler calls `dynamicInputs(params)` when present, otherwise falls back to static `inputs`. ShaderNode.tsx renders the +/- buttons for a node that has an `inputCount` param.
 
-**See:** `src/nodes/math/arithmetic.ts` for full example.
+**See:** `src/nodes/color/stack.ts` for full example. When each value should also be a slider, use dynamic connectable params instead (below), as Math does in `src/nodes/math/arithmetic.ts`.
 
 ### Dynamic params
 
@@ -638,7 +638,7 @@ Key variable collections (full IDs in Claude memory file `figma-ds.md`):
 | `random` | Random | Input | `input/random.ts` | connectable (min/max), Decimals param, hidden seed, custom component (RandomDisplay), per-instance hash |
 | `time` | Time | Input | `input/time.ts` | uniform |
 | `resolution` | Resolution | Input | `input/resolution.ts` | uniform |
-| `arithmetic` | Arithmetic | Math | `math/arithmetic.ts` | enum, dynamicInputs, hidden |
+| `arithmetic` | Math | Math | `math/arithmetic.ts` | enum, dynamicParams, connectable, hidden |
 | `trig` | Trig | Math | `math/trig.ts` | enum, connectable |
 | `mix` | Mix | Math | `math/mix.ts` | connectable |
 | `smoothstep` | Smoothstep | Math | `math/smoothstep.ts` | — |

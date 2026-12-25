@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { useGraphStore } from '@/stores/graphStore'
 import { encodeCompactHash } from '@/utils/sombra-file'
 import { publishScene, type PublishResult } from '@/embed/publish'
@@ -7,6 +6,9 @@ import { mount, type SceneHandle } from '@/embed/player'
 import type { KnobDescriptor } from '@/embed/artifact'
 import type { KnobEntry, KnobNameClash } from '@/embed/manifest'
 import { icons } from '@/components/icons'
+import { ActionButton } from '@/components/ActionButton'
+import { ModalHeader, ModalScrim } from '@/components/ModalShell'
+import { modalPanelClass } from '@/components/modal-shell-class'
 import { KnobTable, type KnobTableItem } from '@/components/KnobTable'
 
 /** The one clipboard write the modal uses — snippet buttons and knob keys alike. */
@@ -132,15 +134,14 @@ export function EmbedModal({ open, onClose }: { open: boolean; onClose: () => vo
     URL.revokeObjectURL(url)
   }
 
-  // Portal to <body> so the overlay escapes the React Flow viewport's transformed
-  // stacking context — otherwise z-index can't lift it above the preview canvas.
-  return createPortal(
-    <div data-covers-canvas className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/60" onClick={onClose}>
-      <div className="w-[720px] max-w-[92vw] max-h-[88vh] overflow-auto rounded-lg bg-surface-alt p-5 text-fg" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-fg font-medium">Embed shader</h2>
-          <button className="text-fg-subtle hover:text-fg" onClick={onClose}>✕</button>
-        </div>
+  return (
+    <ModalScrim onClose={onClose} closeOnEscape>
+      <div
+        role="dialog" aria-modal="true" aria-labelledby="embed-modal-title"
+        className={modalPanelClass('w-[720px] max-h-[92vh] overflow-auto px-xl pb-xl')}
+      >
+        {/* Stays put while the panel scrolls under it. */}
+        <ModalHeader id="embed-modal-title" title="Embed shader" onClose={onClose} className="sticky top-0 z-10 -mx-xl" />
 
         {error && <div className="text-red-400 text-sm mb-3">{error}</div>}
 
@@ -152,12 +153,9 @@ export function EmbedModal({ open, onClose }: { open: boolean; onClose: () => vo
           <div className="text-xs text-fg-subtle">
             Hosted file: {fileKb} KB {heavy && <span className="text-amber-400">— large; consider downscaling baked images</span>}
           </div>
-          <button
-            className="flex items-center gap-1 px-2 py-1 rounded bg-indigo text-fg text-xs hover:bg-indigo-hover"
-            onClick={download}
-          >
+          <ActionButton variant="primary" className="gap-xs" onClick={download}>
             <icons.download className="w-3.5 h-3.5" /> Download .ombra
-          </button>
+          </ActionButton>
         </div>
         <div className="relative">
           <pre className="bg-surface-raised text-fg-dim text-xs p-3 pr-10 rounded max-h-32 overflow-auto whitespace-pre-wrap break-all">{result?.snippets.hosted ?? ''}</pre>
@@ -234,7 +232,6 @@ export function EmbedModal({ open, onClose }: { open: boolean; onClose: () => vo
           </details>
         )}
       </div>
-    </div>,
-    document.body,
+    </ModalScrim>
   )
 }

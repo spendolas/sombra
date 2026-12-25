@@ -1,8 +1,12 @@
 /**
- * Arithmetic node - unified add/subtract/multiply/divide with dynamic 2-8 inputs
+ * Math node - unified add/subtract/multiply/divide over 2-8 values.
+ *
+ * Shown as "Math"; the type id stays `arithmetic`, which is what saved files and
+ * share links store. Each value (A, B, …) is a connectable param: a slider that
+ * can also be wired.
  */
 
-import type { NodeDefinition, PortDefinition } from '../types'
+import type { NodeDefinition, NodeParameter } from '../types'
 import { variable, binary, declare, type IRExpr } from '../../compiler/ir/types'
 
 const OPERATIONS = [
@@ -26,67 +30,83 @@ const OP_DEFAULTS: Record<string, number> = {
   divide: 1.0,
 }
 
-function buildInputs(params: Record<string, unknown>): PortDefinition[] {
-  const count = Math.max(2, Math.min(8, Number(params.inputCount) || 2))
+const STATIC_PARAMS: NodeParameter[] = [
+  {
+    id: 'operation',
+    label: 'Operation',
+    type: 'enum',
+    default: 'add',
+    options: OPERATIONS,
+    updateMode: 'recompile',
+  },
+  {
+    id: 'inputCount',
+    label: 'Input Count',
+    type: 'float',
+    default: 2,
+    min: 2,
+    max: 8,
+    step: 1,
+    hidden: true,
+    updateMode: 'recompile',
+  },
+]
+
+function inputCount(params: Record<string, unknown>): number {
+  return Math.floor(Math.max(2, Math.min(8, Number(params.inputCount) || 2)))
+}
+
+/**
+ * One slider per value. Only ever dynamic, never in the static `params`: the
+ * static list is written into nodes on create and on file open, and a stored 0
+ * would turn an older file's Multiply with an open input into 0. Left unset, a
+ * value follows the operation's neutral default (0 for +/−, 1 for ×/÷).
+ */
+function valueParams(params: Record<string, unknown>): NodeParameter[] {
   const op = (params.operation as string) || 'add'
   const defaultVal = OP_DEFAULTS[op] ?? 0.0
-  return Array.from({ length: count }, (_, i) => ({
+  return Array.from({ length: inputCount(params) }, (_, i) => ({
     id: `in_${i}`,
     label: String.fromCharCode(65 + i),
     type: 'float' as const,
     default: defaultVal,
+    min: -10,
+    max: 10,
+    step: 0.01,
+    connectable: true,
+    updateMode: 'uniform' as const,
   }))
 }
 
 export const arithmeticNode: NodeDefinition = {
   type: 'arithmetic',
-  label: 'Arithmetic',
+  label: 'Math',
   category: 'Math',
-  description: 'Add, subtract, multiply, or divide values (2-8 inputs)',
+  description: 'Arithmetic: add, subtract, multiply, or divide 2-8 values',
   conditionalPreview: true,
 
-  inputs: [
-    { id: 'in_0', label: 'A', type: 'float', default: 0.0 },
-    { id: 'in_1', label: 'B', type: 'float', default: 0.0 },
-  ],
-
-  dynamicInputs: buildInputs,
+  inputs: [],
 
   outputs: [
     { id: 'result', label: 'Result', type: 'float' },
   ],
 
-  params: [
-    {
-      id: 'operation',
-      label: 'Operation',
-      type: 'enum',
-      default: 'add',
-      options: OPERATIONS,
-      updateMode: 'recompile',
-    },
-    {
-      id: 'inputCount',
-      label: 'Input Count',
-      type: 'float',
-      default: 2,
-      min: 2,
-      max: 8,
-      step: 1,
-      hidden: true,
-      updateMode: 'recompile',
-    },
-  ],
+  params: STATIC_PARAMS,
+  dynamicParams: (params) => [...STATIC_PARAMS, ...valueParams(params)],
+
+  // The values are the node's real inputs, so a wire into one is what makes a
+  // preview meaningful (params do not count by default).
+  previewPorts: (params) => valueParams(params).map((p) => p.id),
 
   glsl: (ctx) => {
     const { inputs, outputs, params } = ctx
     const op = (params.operation as string) || 'add'
-    const count = Math.max(2, Math.min(8, Number(params.inputCount) || 2))
+    const count = inputCount(params)
     const symbol = OP_SYMBOLS[op] || '+'
 
     const parts: string[] = []
     for (let i = 0; i < count; i++) {
-      parts.push(inputs[`in_${i}`] || formatDefault(op))
+      parts.push(inputs[`in_${i}`])
     }
 
     return `float ${outputs.result} = ${parts.join(` ${symbol} `)};`
@@ -94,7 +114,7 @@ export const arithmeticNode: NodeDefinition = {
 
   ir: (ctx) => {
     const op = (ctx.params.operation as string) || 'add'
-    const count = Math.max(2, Math.min(8, Number(ctx.params.inputCount) || 2))
+    const count = inputCount(ctx.params)
     const IR_OP_SYMBOLS: Record<string, '+' | '-' | '*' | '/'> = {
       add: '+', subtract: '-', multiply: '*', divide: '/',
     }
@@ -112,9 +132,4 @@ export const arithmeticNode: NodeDefinition = {
       standardUniforms: new Set(),
     }
   },
-}
-
-function formatDefault(op: string): string {
-  const val = OP_DEFAULTS[op] ?? 0.0
-  return Number.isInteger(val) ? `${val}.0` : `${val}`
 }

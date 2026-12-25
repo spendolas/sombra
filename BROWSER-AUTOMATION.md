@@ -301,7 +301,7 @@ are documented in [`docs/file-drop-formats.md`](docs/file-drop-formats.md).
 
 | Type | Label | Inputs | Outputs | Params |
 |---|---|---|---|---|
-| `arithmetic` | Arithmetic | `in_0`..`in_N` (float, dynamic) | `result` (float) | `operation` (enum: add/subtract/multiply/divide) |
+| `arithmetic` | Math | `in_0`..`in_N` (float, connectable sliders) | `result` (float) | `operation` (enum: add/subtract/multiply/divide), `in_0`..`in_N` (-10..10; unset = 0 for add/subtract, 1 for multiply/divide) |
 | `trig` | Trig | `value` (float) | `result` (float) | `func` (enum: sin/cos/tan/abs), `frequency` (connectable), `amplitude` (connectable) |
 | `mix` | Mix | `a` (color), `b` (color) | `result` (color) | `factor` (connectable) |
 | `remap` | Remap | `value` (float) | `result` (float) | `inMin` (connectable), `inMax` (connectable), `outMin` (connectable), `outMax` (connectable) — all uniform, inline sliders |
@@ -435,7 +435,7 @@ radial/angular and a diamond for diamond.
 
 ### Dynamic Inputs
 
-The Arithmetic node has 2-8 float inputs. Control the count via the hidden `inputCount` param:
+The Math node (type `arithmetic`) has 2-8 values, each a slider that can be wired. Control the count via the hidden `inputCount` param:
 
 ```js
 const math = sombra.createNode('arithmetic', {x:0, y:0}, {

@@ -13,6 +13,7 @@ import { nodeRegistry } from './nodes/registry'
 import { userInputs } from './nodes/resolve-dynamic'
 import { isConnectionValid } from './nodes/connection-validity'
 import { defaultParams } from './nodes/default-params'
+import { resolveParams } from './nodes/resolve-dynamic'
 import { compileGraph } from './compiler/glsl-generator'
 import { compileGraphIR } from './compiler/ir-compiler'
 import { compileNodePreviewIR } from './compiler/ir-subgraph-compiler'
@@ -290,6 +291,10 @@ function listNodeTypes(): Array<{ type: string; label: string; category: string 
 function describeNode(type: string) {
   const def = nodeRegistry.get(type)
   if (!def) throw new Error(`Unknown node type: "${type}"`)
+  // As a fresh instance has them: the static list plus any visible per-instance
+  // ones (Math's A and B). Hidden dynamic params (ramp stops) are internal.
+  const params = resolveParams(def, defaultParams(def))
+    .filter(p => !p.hidden || def.params?.some(s => s.id === p.id))
   return {
     type: def.type,
     label: def.label,
@@ -297,7 +302,7 @@ function describeNode(type: string) {
     description: def.description,
     inputs: def.inputs.map(p => ({ id: p.id, label: p.label, type: p.type, default: p.default })),
     outputs: def.outputs.map(p => ({ id: p.id, label: p.label, type: p.type })),
-    params: (def.params ?? []).map(p => ({
+    params: params.map(p => ({
       id: p.id,
       label: p.label,
       type: p.type,
@@ -309,7 +314,7 @@ function describeNode(type: string) {
       connectable: p.connectable,
       showWhen: p.showWhen,
     })),
-    hasDynamicInputs: !!def.dynamicInputs,
+    hasDynamicInputs: !!def.dynamicInputs || params.some(p => p.id === 'inputCount'),
   }
 }
 

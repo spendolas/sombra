@@ -235,9 +235,11 @@ check(
     && !readFileSync(new URL('../src/utils/file-drop-import.ts', import.meta.url), 'utf8').includes('window.confirm'),
 )
 check(
-  'file dialog consumes every registered generated DS part',
-  ['root', 'panel', 'title', 'detail', 'actions']
-    .every((part) => fileDropOverlaySource.includes(`ds.fileDropDialog.${part}`)),
+  'file dialog uses the shared modal shell and its generated DS content parts',
+  fileDropOverlaySource.includes('<ModalScrim')
+    && fileDropOverlaySource.includes('modalPanelClass(')
+    && ['title', 'detail', 'actions']
+      .every((part) => fileDropOverlaySource.includes(`ds.fileDropDialog.${part}`)),
 )
 check(
   'file dialog and video export share the registered Action Button component',
