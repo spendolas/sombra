@@ -69,6 +69,10 @@ export interface ResolvedSRT {
   originOffset: Vec2
   /** Unit axis directions of the ACTIVE view frame, CSS y-down. */
   axes: { x: Vec2; y: Vec2 }
+  /** Unit direction of the scale handle, CSS y-down: the diagonal between the
+   *  two axes. The handle slides out from the center as scale grows, so on an
+   *  axis it would cover that axis's tip handle at some scales. */
+  scaleHandleDir: Vec2
   /** CSS angle (radians, y-down) where the rotate handle sits. */
   rotateHandleAngle: number
   /** Uniform scale magnitude for placing the scale handle. */
@@ -180,6 +184,13 @@ export function resolveSRT(params: Record<string, unknown>, opts: ResolveSRTOpti
     ? { x: nodeX, y: { x: nodeX.y, y: -nodeX.x } }
     : { x: { x: 1, y: 0 }, y: { x: 0, y: -1 } }
 
+  // The axes are perpendicular unit vectors in both frames, so their sum has
+  // length √2.
+  const scaleHandleDir: Vec2 = {
+    x: (axes.x.x + axes.y.x) * Math.SQRT1_2,
+    y: (axes.x.y + axes.y.y) * Math.SQRT1_2,
+  }
+
   // Stored-offset meaning: in 'node-legacy' (hand-rolled reeded SRT) the
   // params are node-frame, so the content-visible world step is
   // nodeOffsetToWorld(params) and writes convert back with worldOffsetToNode.
@@ -257,6 +268,7 @@ export function resolveSRT(params: Record<string, unknown>, opts: ResolveSRTOpti
     has,
     originOffset: (() => { const w = paramsToWorld(tx, ty); return toCss(w.x, w.y) })(),
     axes,
+    scaleHandleDir,
     rotateHandleAngle,
     scaleMag,
     dragTranslate,

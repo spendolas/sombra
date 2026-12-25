@@ -287,6 +287,26 @@ console.log('\nH. resolveSRT — the gizmo API (all math encapsulated)')
     check('node axes ≠ world axes when rotated (mechanism-engaged)',
       !approx(r.axes.x.x, rw.axes.x.x) || !approx(r.axes.x.y, rw.axes.x.y))
   }
+  // Scale handle: 45° from both axes, so it cannot cover an axis tip at any scale.
+  // Swept over both views, every coord space and rotations on an uneven canvas.
+  {
+    const bad: string[] = []
+    for (const space of ['world', 'node'] as const) {
+      for (const coordSpace of ['auto_uv', 'screen_uv', 'screen_px'] as const) {
+        for (const deg of [0, 35, 90, -120, 180]) {
+          const r = resolveSRT({ srt_rotate: deg, srt_scale: 1.3 },
+            { transforms: T, space, coordSpace, metrics: { cssW: 800, cssH: 450, bufferW: 1600 } })
+          const d = r.scaleHandleDir
+          const onX = d.x * r.axes.x.x + d.y * r.axes.x.y
+          const onY = d.x * r.axes.y.x + d.y * r.axes.y.y
+          if (!approx(Math.hypot(d.x, d.y), 1) || !approx(onX, Math.SQRT1_2) || !approx(onY, Math.SQRT1_2)) {
+            bad.push(`${space}/${coordSpace}/${deg}°`)
+          }
+        }
+      }
+    }
+    check('scale handle sits on the diagonal between the axes (never over a tip)', bad.length === 0, bad.join(', '))
+  }
   // originOffset: world offset (10,5) → css (10,−5) from the anchor point
   {
     const r = resolveSRT({ srt_translateX: 10, srt_translateY: 5 }, { transforms: T })

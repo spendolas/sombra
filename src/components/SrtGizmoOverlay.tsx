@@ -9,7 +9,8 @@
  * Handles: center = free translate (content follows cursor); axis tips =
  * constrained translate along the ACTIVE view frame's axes (world = canvas
  * axes, node = the node's rotated+scaled axes, drawn dashed); ring dot =
- * rotate (Shift = 15° snap); square = uniform scale.
+ * rotate (Shift = 15° snap); square = uniform scale, on the diagonal between the
+ * axes so it never covers an axis tip.
  *
  * Canvas-rect tracking mirrors PreviewGizmoOverlay (kept self-contained on
  * purpose — extracting a shared hook is a refactor for the polish pass).
@@ -224,8 +225,8 @@ export function SrtGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetRef }
   const showRotate = r.has.rotate
   const showScale = r.has.scale || r.has.scaleXY
   const scaleHandle = {
-    x: cx + r.axes.x.x * SCALE_BASE_RADIUS * r.scaleMag,
-    y: cy + r.axes.x.y * SCALE_BASE_RADIUS * r.scaleMag,
+    x: cx + r.scaleHandleDir.x * SCALE_BASE_RADIUS * r.scaleMag,
+    y: cy + r.scaleHandleDir.y * SCALE_BASE_RADIUS * r.scaleMag,
   }
   const rotHandle = {
     x: cx + Math.cos(r.rotateHandleAngle) * ROTATE_RADIUS,
