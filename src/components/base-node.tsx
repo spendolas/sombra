@@ -6,7 +6,9 @@ import { ds } from "@/generated/ds";
 export function BaseNode({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
-      className={cn(ds.nodeCard.root, className)}
+      // Pressing Shift during a drag makes the browser ring the node as if it had
+      // been tabbed to. React Flow's `selected` class already draws a border.
+      className={cn(ds.nodeCard.root, 'in-[.selected]:outline-none', className)}
       tabIndex={0}
       {...props}
     />

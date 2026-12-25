@@ -19,6 +19,7 @@ import { getFitViewPadding } from '@/components/nodes-panel-layout'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { TypedEdge } from './TypedEdge'
 import { useGraphClipboard } from './use-graph-clipboard'
+import { SNAP_GRID, useSnapDrag } from './use-snap-drag'
 import { ds } from '@/generated/ds'
 import {
   FileDropDialog,
@@ -121,6 +122,7 @@ export function FlowCanvas({
   const wrapperRef = useRef<HTMLDivElement>(null)
   useGraphClipboard(wrapperRef)
   useZoomShortcuts()
+  const onSnapPointerDown = useSnapDrag()
   const prevSize = useRef<{ w: number; h: number } | null>(null)
   const initialFitStarted = useRef(false)
   const initialFitComplete = useRef(false)
@@ -417,6 +419,7 @@ export function FlowCanvas({
     <div
       ref={wrapperRef}
       className="relative w-full h-full"
+      onPointerDownCapture={onSnapPointerDown}
       onDragEnterCapture={onFileDragEnter}
       onDragOverCapture={onFileDragOver}
       onDragLeaveCapture={onFileDragLeave}
@@ -437,6 +440,7 @@ export function FlowCanvas({
       onReconnectEnd={onReconnectEnd}
       isValidConnection={isValidConnection as IsValidConnection<Edge<EdgeData>>}
       connectionRadius={20}
+      snapGrid={SNAP_GRID}
       onDragOver={onNodeDragOver}
       onDrop={onNodeDrop}
       defaultViewport={{ x: 0, y: 0, zoom: 1 }}

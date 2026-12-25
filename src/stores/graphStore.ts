@@ -11,6 +11,7 @@ import type { NodeData, EdgeData, NodeDefinition } from '../nodes/types'
 import { nodeRegistry } from '../nodes/registry'
 import { resolveParams, userInputs } from '../nodes/resolve-dynamic'
 import { dedupeNodeIds } from '../utils/node-id'
+import { rewiredEdges } from '../utils/rewire'
 import { migrateOffsetSpace } from '../utils/srt-migration'
 import { anchorToVec2 } from '../nodes/output/fragment-output'
 import { REFERENCE_SIZE } from '../renderer/constants'
@@ -94,7 +95,8 @@ interface GraphState {
    *  operation, and make them the selection. */
   insertPart: (part: { nodes: Node<NodeData>[]; edges: Edge<EdgeData>[] }) => void
   removeNode: (nodeId: string) => void
-  /** Atomic multi-element delete (node + connected edges = ONE history entry). */
+  /** Atomic multi-element delete (node + connected edges = ONE history entry).
+   *  Wires that ran through a deleted node are joined up again (see rewire.ts). */
   removeElements: (nodeIds: string[], edgeIds: string[]) => void
   updateNodeData: (nodeId: string, data: Partial<NodeData>) => void
   /** Set the Fragment Output anchor AND compensate pinned gradients' p0/p1 in a
@@ -310,12 +312,15 @@ export const useGraphStore = create<GraphState>()(
         const removedEdges = new Set(edgeIds)
         set({
           nodes: state.nodes.filter((n) => !removedNodes.has(n.id)),
-          edges: state.edges.filter(
-            (e) =>
-              !removedEdges.has(e.id) &&
-              !removedNodes.has(e.source) &&
-              !removedNodes.has(e.target)
-          ),
+          edges: [
+            ...state.edges.filter(
+              (e) =>
+                !removedEdges.has(e.id) &&
+                !removedNodes.has(e.source) &&
+                !removedNodes.has(e.target)
+            ),
+            ...rewiredEdges(state.nodes, state.edges, removedNodes),
+          ],
           selectedNodeIds: state.selectedNodeIds.filter((id) => !removedNodes.has(id)),
           selectedEdgeIds: state.selectedEdgeIds.filter((id) => !removedEdges.has(id)),
           _past: past,
