@@ -3,6 +3,7 @@ import { ReactFlowProvider } from '@xyflow/react'
 import type { Connection } from '@xyflow/react'
 import type { ShaderRenderer, PreviewRenderer, QualityTier } from './renderer/types'
 import { createShaderRenderer, createPreviewRenderer, isWebGL2Forced } from './renderer/create-renderer'
+import { uploadImageWhenReady } from './renderer/upload-image'
 import type { RenderPlan, RenderPass } from './compiler/glsl-generator'
 import { PreviewScheduler } from './renderer/preview-scheduler'
 import { useLiveCompiler } from './compiler'
@@ -151,6 +152,9 @@ function App() {
   // Bumped on device loss: the preview renderer + scheduler share the main
   // renderer's GPUDevice, so they must be rebuilt on the replacement device.
   const [previewEpoch, setPreviewEpoch] = useState(0)
+  // Bumped when the main renderer finishes its async init, so the image-texture
+  // sync effect runs against it even if `nodes` settled long before.
+  const [rendererEpoch, setRendererEpoch] = useState(0)
 
   // Target refs for canvas reparenting
   const dockTargetRef = useRef<HTMLDivElement>(null)
@@ -314,6 +318,7 @@ function App() {
         pendingCompileRef.current = null
       }
 
+      setRendererEpoch((e) => e + 1)
       r.startAnimation()
     })
 
@@ -565,11 +570,17 @@ function App() {
   const useIR = typeof navigator !== 'undefined' && !!navigator.gpu && !isWebGL2Forced()
   useLiveCompiler(handleCompile, handleUniformUpdate, handleRendererUpdate, useIR)
 
-  // Sync image node textures to the WebGL renderer
+  // Sync image node textures to the main renderer
   const prevImageSamplersRef = useRef<Map<string, string>>(new Map())
+  const imageSyncRendererRef = useRef<ShaderRenderer | null>(null)
   useEffect(() => {
     const renderer = rendererRef.current
     if (!renderer) return
+    // A new renderer holds no textures yet: forget what the previous one had.
+    if (imageSyncRendererRef.current !== renderer) {
+      imageSyncRendererRef.current = renderer
+      prevImageSamplersRef.current = new Map()
+    }
 
     // Build current map: samplerName → imageData (base64 hash via length+prefix)
     const currentMap = new Map<string, string>()
@@ -602,19 +613,19 @@ function App() {
       const nodeId = node.id
       const img = new Image()
       img.onload = () => {
-        rendererRef.current?.uploadImageTexture(samplerName, img)
         // WebGL preview context needs its own copy (WebGPU preview reads the
         // main renderer's textures via provider and omits this method)
         previewRendererRef.current?.uploadImageTexture?.(samplerName, img)
         // Thumbnails may have rendered (or bailed) before the texture existed —
-        // re-render this node and everything downstream now that it's live.
-        schedulerRef.current?.invalidateNode(nodeId)
+        // re-render this node and everything downstream once it's live.
+        const current = rendererRef.current
+        if (current) uploadImageWhenReady(current, samplerName, img, () => schedulerRef.current?.invalidateNode(nodeId))
       }
       img.src = imageData
     }
 
     prevImageSamplersRef.current = currentMap
-  }, [nodes])
+  }, [nodes, rendererEpoch])
 
   // Determine center split direction based on mode
   const isDocked = previewMode === 'docked'
