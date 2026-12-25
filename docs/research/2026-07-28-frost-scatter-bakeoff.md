@@ -429,8 +429,8 @@ which is exactly why the PSF and look measurements had to break the tie.
    the look: it ranks 24 taps (2.02) above 16 (2.95) above 8 (5.41), straight toward the plain blur
    the brief also calls a failure. Residual rms at frost 1, DPR 2: 8 taps **8.71** →
    **16 taps 4.67** → 24 taps 3.15 → 256 taps **0.46** (that is C7 against an independently seeded
-   C7 — i.e. no character left at all). Look at panels 3 and 4 of
-   `reports/blur-bakeoff/phase9/look-hash/compare-1to1-f1000.png` at 1:1 and pick.
+   C7 — i.e. no character left at all). Rerun
+   `phase9-look-hash.ts` and compare its panels at 1:1 to pick.
 2. **Resize boil vs block seams.** 4.20 codes over 85% of pixels during a window drag, versus
    1.63 codes over 12% today. Both are transients; which is less objectionable needs a live drag,
    not a number.
@@ -440,9 +440,8 @@ which is exactly why the PSF and look measurements had to break the tie.
    pillbox. The phase-9a anchor is a disc, so the disc is recommended by default. User's eye.
 4. **Should the radial jitter also come from pcg2d?** The `reedHash.y` lane used for it is
    measurably non-white (field ACF **0.843 at lag (7,0)**) but did not surface in the image once the
-   rotation was fixed. The `pcgBoth` variant was captured — images exist at
-   `reports/blur-bakeoff/phase9/look-hash/tilen-f1000-pcgBoth.png` — but its numbers were **not
-   retained**: `phase9-look-hash.json`'s `partB` array is empty after a later `--cpu` rerun. The
+   rotation was fixed. The `pcgBoth` variant was captured, but its numbers were **not
+   retained** (a later `--cpu` rerun emptied them) and its images have since been deleted. The
    recommendation therefore ships the configuration that *was* measured (`pcgRot`). Re-measure
    before switching.
 5. **Re-scale `frost` by ~1.155 to preserve perceived strength?** The square→disc change narrows the
@@ -544,7 +543,9 @@ npx tsx scripts/validate-wgsl-multipass.ts  # 167/167 today
 npm run lint
 ```
 
-Outputs land in `reports/blur-bakeoff/phase9/` (gitignored):
+The original outputs were deleted on 2026-12-25; the numbers in this document are the record.
+Rerunning writes new ones to `reports/blur-bakeoff/phase9/` (gitignored), which may differ because the
+shaders have changed:
 `phase9-target.json`, `phase9-validate.json`, `phase9-quick.{json,md}`, `phase9-reduced-quick.md`,
 `phase9-look.json`, `phase9-look-hash.json`, `phase9-transfer.json`, `phase9-transfer-reroll.json`,
 plus PNG proof packs in `target/`, `frost/`, `look/`, `look-hash/`.

@@ -4,8 +4,9 @@
 **Status:** decision, not shipped. `src/` untouched.
 **Complaint:** "antialiasing on the rib edges — it's very rough."
 
-Measurement corpus: `reports/blur-bakeoff/phase10/` (988 sweep rows × 2 backends, 31 calibration
-gates, 3 independent adversarial passes). Every candidate ran the node's **actual emitted shader**
+Measurement corpus: 988 sweep rows × 2 backends, 31 calibration gates, 3 independent
+adversarial passes. The raw data and images were deleted on 2026-12-25; the numbers in this
+document are the record, and section 9 lists the scripts that produced them. Every candidate ran the node's **actual emitted shader**
 — nothing about the lens is reimplemented in the bench.
 
 All three adversarial passes returned **QUALIFIED**, and all three converged on the same dissent:
@@ -28,7 +29,7 @@ All three adversarial passes returned **QUALIFIED**, and all three converged on 
 ### 1.1 What the map does
 
 Closed form, validated against the emitted GLSL to 3.2e-7
-(`reports/blur-bakeoff/phase10/analytic.json`):
+(`phase10-analytic.ts`):
 
 ```
 k = min(clamp(curvature, 0.01, 1.0), 0.99)   amp = curvature > 1 ? curvature : 1
@@ -47,7 +48,7 @@ across one pixel boundary**, drawn at 1 sample/pixel with no coverage term anywh
 ### 1.2 Apportionment
 
 Ablation ladder, one change per step, seam-band mean error in 8-bit codes vs a 16×16 ground truth
-(`phase10-apportion.json`, 9/9 gates):
+(`phase10-reed-aa.ts --apportion`, 9/9 gates):
 
 | step | change | A0 | Δ |
 |---|---|---:|---:|
@@ -74,7 +75,7 @@ Ablation ladder, one change per step, seam-band mean error in 8-bit codes vs a 1
 ### 1.3 Where the error actually lives
 
 Zone decomposition of a straddling-seam frame (`z-phase`), and the fraction of pixels carrying a
-visible error (`|A0 − GT| ≥ 8 codes`, `worst/look-worst.json`):
+visible error (`|A0 − GT| ≥ 8 codes`, `phase10-look-worst.ts`):
 
 | zone | % frame | A0 mean / p95 / max |
 |---|---:|---|
@@ -620,16 +621,16 @@ npx tsx scripts/blur-bakeoff/phase10-transfer-probe.ts
 #   -> reports/blur-bakeoff/phase10/phase10-transfer.json
 ```
 
-Decisive images:
+What the decisive images showed (the July 2026 originals are deleted):
 
-| file | shows |
+| comparison | showed |
 |---|---|
-| `reports/blur-bakeoff/phase10/worst/worstA3-rot45.png` | A0 │ A4 │ A3 │ A8 at 14× — A0 staircase, **A4 indistinguishable from GT, A3 visibly terraced** |
-| `.../worst/worstA3-wave-sine.png`, `worstA3-rot15.png` | same, curved and shallow-oblique seams |
-| `.../aa/seam4x-lines.png` | A0 ≡ A4 (pixel-aligned, branch never fires) with hard breaks; A3/A8 smooth |
-| `.../aa/seam4x-misaligned.png` | the straddling-seam case, A0 max 94 → A4 24 → A3 30 |
-| `.../aa/validate-stair-rot7-A0-vs-A8.png` | the staircase itself: stepped left, smooth right |
-| `.../repro/cmp8x-seam-1tap-vs-ssaa-A01-default.png` | identical halves = the artifact is a **hard cut**, not undersampling |
+| rot45, worst window | A0 │ A4 │ A3 │ A8 at 14× — A0 staircase, **A4 indistinguishable from GT, A3 visibly terraced** |
+| wave-sine and rot15, worst window | same, curved and shallow-oblique seams |
+| lines, seam at 4× | A0 ≡ A4 (pixel-aligned, branch never fires) with hard breaks; A3/A8 smooth |
+| misaligned, seam at 4× | the straddling-seam case, A0 max 94 → A4 24 → A3 30 |
+| rot7, A0 vs A8 | the staircase itself: stepped left, smooth right |
+| default config, seam at 8×, 1 tap vs supersampled | identical halves = the artifact is a **hard cut**, not undersampling |
 
 Before merge, add: a WGSL-vs-GLSL parity assertion at `srt_rotate = 45` to
 `scripts/validate-wgsl-multipass.ts` (the phase-10b parity gate is blind to the y-sign desync — §2.2),

@@ -78,7 +78,7 @@ fetch halves the reads at *byte-identical* quality (0.14/5 vs 0.14/5 at σ8;
 ## What the pipeline costs you, before any algorithm is chosen
 
 Three properties of Sombra's renderer decide blur quality independently of the
-kernel. All three were measured (`reports/blur-bakeoff/phase2.md`).
+kernel. All three were measured (`phase2-pipeline.ts`).
 
 ### 1. Averaging must happen in linear light — mandatory
 
@@ -97,8 +97,6 @@ Image texels are uploaded with straight alpha. Blurring them drags colour out of
 fully transparent pixels: a red disc on a transparent green field grew a **visible
 green halo**, worst-case leak **53/255**. Premultiplied convolution leaked exactly
 **0**.
-
-<!-- proof: reports/blur-bakeoff/phase2/e2-straight-alpha.png vs e2-premultiplied.png -->
 
 Alpha still passes through untouched, per the repo's don't-invent-alpha rule — a
 fully opaque input returns fully opaque (min alpha 255/255).
@@ -237,8 +235,8 @@ Squaring the mask first makes σ linear across the ramp:
 ## Temporal stability
 
 The bake-off judged single frames. Two things can still ruin a blur in motion, and
-both were measured through static equivalents (`reports/blur-bakeoff/phase5.md`,
-`phase5b.json`).
+both were measured through static equivalents (`phase5-temporal.ts`,
+`phase5b-fix.ts`).
 
 ### Pyramid crawl — not an issue
 
@@ -362,6 +360,7 @@ npx tsx scripts/blur-bakeoff/phase5-temporal.ts    # crawl + radius sweep
 npx tsx scripts/blur-bakeoff/phase5b-fix.ts        # intrinsic-blur compensation
 ```
 
-Reports and proof images land in `reports/blur-bakeoff/` (gitignored — regenerate
-with the commands above). The harness itself is dependency-free pure TypeScript
+The original July 2026 reports and proof images were deleted on 2026-12-25; the
+numbers in this document are the record. Rerunning the commands above writes new
+ones to `reports/blur-bakeoff/` (gitignored), which may differ because the shaders have changed. The harness itself is dependency-free pure TypeScript
 plus `pako`; the GPU rig drives real Chrome through `playwright-core`.
