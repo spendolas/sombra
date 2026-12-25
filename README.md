@@ -6,13 +6,13 @@ A browser-based, node-based shader builder. Wire visual nodes together on a canv
 
 ## Features
 
-- **46 nodes** across input, math, noise, pattern, color, vector, distort, effect, transform, postprocess and output categories, including a multi-layer Stack compositing node with 24 blend modes.
-- **WebGPU first, WebGL2 fallback.** Each node generates both WGSL/GLSL so both backends render the same graph.
+- **46 nodes** across input, math, noise, pattern, color, vector, distort, effect and output categories, including a multi-layer Stack compositing node with 24 blend modes.
+- **WebGPU first, WebGL2 fallback.** Each node generates both WGSL and GLSL, so both backends render the same graph.
 - **Multi-pass rendering.** Effects such as blur sample upstream results through texture boundaries in an ordered render plan.
 - **Live compilation off the main thread.** Slider drags update uniforms directly with no recompile.
-- **Per-node previews**, a Cmd+K node search palette, auto-layout, and undo/redo.
+- **Per-node previews**, a Cmd+K node search palette, and undo/redo.
 - **Save, load and share.** `.sombra` files (with an embedded preview thumbnail and the build that wrote them), compact shareable viewer URLs, and localStorage persistence. There is no backend.
-- **Export** images and video from the editor.
+- **Export** MP4 or WebM video and PNG sequences from the editor.
 - **Shader embed.** Publish a compiled shader and drop it on any site with a copy-paste snippet and a small standalone player. See [EMBED.md](EMBED.md).
 
 ## Tech Stack
