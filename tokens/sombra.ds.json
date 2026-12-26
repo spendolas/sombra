@@ -343,8 +343,8 @@
       }
     },
     "VariableID:106:36": {
-      "figmaName": "lg/10",
-      "value": 10,
+      "figmaName": "lg/12",
+      "value": 12,
       "unit": "px",
       "tailwind": {
         "namespace": "radius",
@@ -3158,7 +3158,7 @@
           "extra": "shrink-0"
         },
         "typeTag": {
-          "figmaNodeId": "993:3899",
+          "figmaNodeId": "1037:10430",
           "textStyle": "text-param",
           "textColor": "fg-subtle",
           "userSelect": "none",

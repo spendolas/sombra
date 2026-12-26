@@ -22,7 +22,7 @@ Two variants: unselected card (normal border) and selected card (indigo border +
 
 | Property | Figma | Figma Variable | Code | Match |
 |---|---|---|---|---|
-| Min width | 160px | size/node-min-w (`43:3523`) | `min-w-[160px]` | ✅ |
+| Min width | 212px | node/min-w (`106:47`) | `min-w-node` | ✅ |
 
 ### Colors
 

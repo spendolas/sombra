@@ -39,8 +39,8 @@ Editing state is internal. No store access.
 | A · Default | The type label, exactly as before |
 | B · Hover | A pencil fades in at the right end (after the type tag when named). It is always laid out, only its opacity changes, so nothing shifts |
 | C · Editing | Pencil click **or** double-click on the title → a field in the same place and type size, whole text selected, indigo border |
-| D · Custom name | Name in the title; the type as a small dim tag on the right |
-| E · Long name | Name truncates with an ellipsis; the tag never shrinks; full name in the `title` tooltip. The title never widens the node (`w-0 flex-1`) |
+| D · Custom name | Name in the title; the type as small dim text on the right, never more than half the header (full type in its tooltip) |
+| E · Long name | Name truncates with an ellipsis; the type stays readable; full name in the `title` tooltip. The title never widens the node (`w-0 flex-1`) |
 | F · Save / clear / cancel | Enter or click-away saves; Escape cancels; an empty field shows the type faintly as placeholder and clears the name |
 | G · Duplicate | Amber triangle before the type tag; tooltip "Another node has this name — exported controls will be numbered". No tint, no red |
 
@@ -52,12 +52,17 @@ Rules:
 - Save trims. A name saved as `""` **or equal to the type label** becomes `undefined`
   (clears). An unchanged name does not call `onRename` (no empty undo step).
 - IME: Enter / Escape while composing belong to the composition and are ignored.
-- Canvas safety: field and pencil carry `nodrag nopan` (field also `nokey`); every
+- Canvas safety: the field carries `nodrag nopan nokey`; a press-drag on the pencil drags the node; every
   key event in the field is stopped at the field, so Backspace/Delete can't delete the
   node and Escape/F can't toggle app modes; double-click on the title is stopped so it
   can't reach `onNodeDoubleClick`.
 - Tooltips are native `title` attributes, like layer names elsewhere in the app. The
   board draws them as styled tooltips; there is no tooltip component yet.
+
+The collapse chevron at the far right belongs to `ShaderNode`, not to this component
+(`nodeTitle.collapse`). A folded node keeps only its header; its wires gather on one dot
+per side (`CollapsedNodeWires.tsx`). Board:
+[Node header: type label and collapse](https://www.figma.com/design/rkjKvEFljv5OkNzmAIHKVa/Sombra?node-id=1037-10374).
 
 ## Geometry (measured in the sandbox)
 

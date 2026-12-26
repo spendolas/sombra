@@ -180,7 +180,7 @@ html, body, #root {
   --radius-xs: 2px;
   --radius-sm: 4px;  /* Figma radius/sm (VariableID:106:34) */
   --radius-md: 8px;
-  --radius-lg: 10px;
+  --radius-lg: 12px;
   --radius-full: 9999px;
   /* === GENERATED:END theme-radius === */
   /* === GENERATED:START theme-sombra === */

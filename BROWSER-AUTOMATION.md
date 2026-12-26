@@ -207,7 +207,7 @@ does **not** push its plan into this renderer (see above) — call
 | `updateNodeData(id, {params})` | What `setParams` calls under the hood |
 | `setKnobOverride(id, paramId, { name?, hidden? })` | Rename or hide one embed knob (`data.knobs[paramId]`): `name: ''` back to the param label, `hidden: false` shows it. One history entry, never coalesced, no-op when unchanged, no recompile; saved to localStorage, `.sombra` files and share URLs. The Embed modal's knob table calls it. Use via `sombra.stores.graph.getState().setKnobOverride(...)` |
 | `renameNode(id, label)` | What `renameNode` calls: one history entry (never coalesced with a param drag); no-op when the normalised label is unchanged. The node title's pencil / double-click calls it too |
-| `setSectionCollapsed(id, section, collapsed)` | Open / collapse a node-body section — today only `'transform'` (default collapsed). View state stored on the node as `data.ui.collapsed` (only non-default values; an untouched node has no `ui`): saved to localStorage and `.sombra` files, left out of share URLs, manifests and artifacts. **No history entry**, undo/redo keep the current state, and no recompile |
+| `setSectionCollapsed(id, section, collapsed)` | Open / collapse a node-body section — `'transform'` (default collapsed), or `'node'` to fold the whole node to its header (default open). View state stored on the node as `data.ui.collapsed` (only non-default values; an untouched node has no `ui`): saved to localStorage and `.sombra` files, left out of share URLs, manifests and artifacts. **No history entry**, undo/redo keep the current state, and no recompile |
 | `editStackLayers(stackId, edit)` | Every Stack layer change — `{kind:'add'}`, `{kind:'remove', id}`, `{kind:'reorder', from, to}` (TOP-first indices, as the layer list shows them), `{kind:'toggleVisible', id}`, `{kind:'blend', id, blendMode}`. Writes the layer list AND strips a removed layer's wires in one entry, so one undo restores both. `params.layers` itself is stored BOTTOM-first. Opacity is an ordinary param: `setParams(id, {opacity_<layerId>: v})` |
 
 ### Forcing the WebGL2 backend
@@ -270,7 +270,7 @@ Inflating the payload produces the editable, versioned graph envelope:
 - **`sombra`** — payload schema version (integer). Distinct from the package version and `GRAPH_SCHEMA_VERSION` used for localStorage.
 - **`nodes` / `edges`** — same shape as React Flow's node/edge arrays (position, data, handles, etc.)
 - **Settings are NOT included** — preview mode, split sizes, etc. are UI preferences, not graph content.
-- **Per-node view state IS included** — `data.ui.collapsed` (which node-body sections the user left open; see `setSectionCollapsed`). Absent = defaults; files without it load as before.
+- **Per-node view state IS included** — `data.ui.collapsed` (which node-body sections are open and which nodes are folded; see `setSectionCollapsed`). Absent = defaults; files without it load as before.
 - **File extension:** `.sombra`. Legacy plain-JSON `.sombra` files and `.json` files remain importable.
 
 The **GraphToolbar** in the top-left of the canvas provides Save (download) and Open (upload) buttons for `.sombra` files.

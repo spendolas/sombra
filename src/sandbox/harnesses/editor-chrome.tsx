@@ -46,7 +46,7 @@ function NodeChip({ title, className }: { title: string; className?: string }) {
 // ── The floaty Nodes card (the thing under review) ──────────────────────────
 function NodesCard() {
   return (
-    <div className="w-[212px] max-h-full bg-surface-raised rounded-xl border border-edge-card shadow-2xl p-lg flex flex-col gap-lg overflow-hidden">
+    <div className="w-[212px] max-h-full bg-surface-raised rounded-lg border border-edge-card shadow-2xl p-lg flex flex-col gap-lg overflow-hidden">
       <div className="shrink-0 flex items-center gap-xs pb-md border-b border-edge-subtle">
         <span className="text-category text-fg-subtle uppercase tracking-wider">Nodes</span>
       </div>
