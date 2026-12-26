@@ -20,6 +20,7 @@ export const SUPPORTED_IMAGE_MIME_TYPES = [
   'image/jpeg',
   'image/webp',
   'image/gif',
+  'image/svg+xml',
 ] as const
 
 export const SUPPORTED_IMAGE_EXTENSIONS = [
@@ -28,6 +29,7 @@ export const SUPPORTED_IMAGE_EXTENSIONS = [
   '.jpeg',
   '.webp',
   '.gif',
+  '.svg',
 ] as const
 
 export const ACCEPTED_IMAGE_TYPES = SUPPORTED_IMAGE_MIME_TYPES.join(',')
@@ -49,7 +51,61 @@ export interface ProcessedImage {
 
 /** Decode a File and process it (upload path). Throws if it can't be decoded. */
 export async function processImageFile(file: File): Promise<ProcessedImage> {
-  return processBitmap(await createImageBitmap(file))
+  return processBitmap(await (isSvg(file) ? rasterizeSvg(file) : createImageBitmap(file)))
+}
+
+const isSvg = (file: File) => file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)
+
+/** Longest edge an SVG is drawn at. Its own size is often a tiny icon grid. */
+export const SVG_RASTER_EDGE = 2048
+
+/**
+ * Pixel size to draw an SVG at: its own proportions, longest edge SVG_RASTER_EDGE.
+ * The viewBox wins, because width / height may be missing or a percentage.
+ */
+export function svgRasterSize(
+  viewBox: string | null, width: string | null, height: string | null,
+): { width: number; height: number } {
+  const box = (viewBox ?? '').trim().split(/[\s,]+/).map(Number)
+  const abs = (v: string | null) => (v && !v.trim().endsWith('%') ? parseFloat(v) : NaN)
+  let [w, h] = box.length === 4 ? [box[2], box[3]] : [abs(width), abs(height)]
+  if (!(w > 0 && h > 0 && Number.isFinite(w) && Number.isFinite(h))) { w = 1; h = 1 }
+  const k = SVG_RASTER_EDGE / Math.max(w, h)
+  return { width: Math.max(1, Math.round(w * k)), height: Math.max(1, Math.round(h * k)) }
+}
+
+/**
+ * Draw an SVG file to pixels. It loads through an <img>, where browsers run no
+ * scripts and fetch nothing external, and only the pixels are kept in the graph.
+ */
+async function rasterizeSvg(file: File): Promise<ImageBitmap> {
+  const doc = new DOMParser().parseFromString(await file.text(), 'image/svg+xml')
+  const root = doc.documentElement
+  if (root.nodeName.toLowerCase() !== 'svg' || doc.querySelector('parsererror')) {
+    throw new Error('[image] not a readable SVG file')
+  }
+  const w = root.getAttribute('width'), h = root.getAttribute('height')
+  const size = svgRasterSize(root.getAttribute('viewBox'), w, h)
+  // Without a viewBox the drawing would not scale with the size set below.
+  if (!root.getAttribute('viewBox') && parseFloat(w ?? '') > 0 && parseFloat(h ?? '') > 0) {
+    root.setAttribute('viewBox', `0 0 ${parseFloat(w!)} ${parseFloat(h!)}`)
+  }
+  root.setAttribute('width', String(size.width))
+  root.setAttribute('height', String(size.height))
+  const url = URL.createObjectURL(
+    new Blob([new XMLSerializer().serializeToString(doc)], { type: 'image/svg+xml' }))
+  try {
+    const img = new Image()
+    img.src = url
+    await img.decode()
+    const canvas = new OffscreenCanvas(size.width, size.height)
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('[image] OffscreenCanvas 2D context unavailable')
+    ctx.drawImage(img, 0, 0, size.width, size.height)
+    return canvas.transferToImageBitmap()
+  } finally {
+    URL.revokeObjectURL(url)
+  }
 }
 
 /**

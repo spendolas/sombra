@@ -11,6 +11,7 @@ import {
   importDroppedProject,
   projectReplacementPrompt,
 } from '../src/utils/file-drop-import'
+import { svgRasterSize } from '../src/utils/process-image'
 
 initializeNodeLibrary()
 
@@ -50,6 +51,19 @@ check(
     && imageBatch.format.id === 'image'
     && imageBatch.fileCount === 3,
 )
+
+for (const svg of [{ name: '', type: 'image/svg+xml' }, { name: 'LOGO.SVG', type: '' }]) {
+  const drop = classifyDropFiles([svg])
+  check(`SVG is an image drop (by ${svg.name ? 'extension' : 'MIME'})`, drop.status === 'accepted' && drop.format.id === 'image')
+}
+const sizes = [
+  [svgRasterSize('0 0 24 12', '100%', null), 2048, 1024],
+  [svgRasterSize(null, '10px', '40'), 512, 2048],
+  [svgRasterSize(null, null, null), 2048, 2048],
+  [svgRasterSize('0 0 0 0', '5', '5'), 2048, 2048],
+] as const
+check('SVG raster size: viewBox first, then width / height, then a square',
+  sizes.every(([got, w, h]) => got.width === w && got.height === h))
 
 const project = classifyDropFiles([{ name: 'material.SOMBRA', type: 'application/octet-stream' }])
 check(
