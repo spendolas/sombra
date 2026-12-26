@@ -18,7 +18,7 @@ import { useGraphStore } from '../stores/graphStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import { nodeRegistry } from '../nodes/registry'
 import { matchesShowWhen, type GizmoPoint, type GizmoAspectHandle, type GizmoOutline } from '../nodes/types'
-import { pointPxToScreen, screenToPointPx, uvToScreen, screenToUv, type Rect } from '../utils/gizmo-coords'
+import { pointPxToScreen, screenToPointPx, uvToScreen, screenToUv, footprintAxes, aspectAt, type Rect } from '../utils/gizmo-coords'
 import { moveCursor } from '../utils/cursors'
 import { REFERENCE_SIZE } from '../renderer/constants'
 import { anchorToVec2 } from '../nodes/output/fragment-output'
@@ -40,41 +40,33 @@ function markerTransform(shape: 'circle' | 'diamond' | 'square' | undefined): st
   return shape === 'diamond' ? 'translate(-50%, -50%) rotate(45deg)' : 'translate(-50%, -50%)'
 }
 
-/** Screen-space geometry derived from an aspect handle's center/end points:
- *  direction along the center->end line, its perpendicular, the line length,
- *  and the resolved aspect scalar (current param value, falling back to the
+/** Screen-space geometry of an outline or aspect handle: its center, its two semi-axes
+ *  (see footprintAxes) and the aspect scalar (current param value, falling back to the
  *  param's declared default, then 1). */
 interface AspectGeometry {
   Cs: { x: number; y: number }
-  dirX: number
-  dirY: number
-  perpX: number
-  perpY: number
-  L: number
-  aspect: number
+  along: { x: number; y: number }
+  /** Already scaled by the aspect. */
+  side: { x: number; y: number }
 }
 
 function computeAspectGeometry(
   handle: Pick<GizmoAspectHandle, 'centerPoint' | 'endPoint' | 'aspectParam'>,
+  points: GizmoPoint[],
   pointScreenPos: Map<string, { x: number; y: number }>,
   currentParams: Record<string, unknown>,
   allParams: { id: string; default: unknown }[],
+  rect: Rect,
 ): AspectGeometry | null {
   const Cs = pointScreenPos.get(handle.centerPoint)
   const Es = pointScreenPos.get(handle.endPoint)
   if (!Cs || !Es) return null
-  const dx = Es.x - Cs.x
-  const dy = Es.y - Cs.y
-  const L = Math.hypot(dx, dy)
-  const dirX = L > 1e-6 ? dx / L : 1
-  const dirY = L > 1e-6 ? dy / L : 0
-  const perpX = -dirY
-  const perpY = dirX
   const aspect =
     (currentParams[handle.aspectParam] as number | undefined) ??
     (allParams.find((pp) => pp.id === handle.aspectParam)?.default as number | undefined) ??
     1
-  return { Cs, dirX, dirY, perpX, perpY, L, aspect }
+  const { along, across } = footprintAxes(Cs, Es, points.find((p) => p.id === handle.centerPoint)?.space, rect)
+  return { Cs, along, side: { x: across.x * aspect, y: across.y * aspect } }
 }
 
 /**
@@ -339,8 +331,7 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
         return
       }
 
-      // Aspect handle: project the cursor onto the perpendicular of the
-      // center->end line, using each point's LATEST params (not the
+      // Aspect handle: read the cursor along the footprint's side axis, using each point's LATEST params (not the
       // possibly-stale render-time pointScreenPos).
       const centerPoint = gizmo?.points.find((p) => p.id === dragging.centerPoint)
       const endPoint = gizmo?.points.find((p) => p.id === dragging.endPoint)
@@ -355,14 +346,8 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
         (allParams.find((pp) => pp.id === endPoint.yParam)?.default as number | undefined) ?? 0
       const Cs = pointToScreen(centerPoint, cx, cy, r, anchor)
       const Es = pointToScreen(endPoint, ex, ey, r, anchor)
-      const dx = Es.x - Cs.x
-      const dy = Es.y - Cs.y
-      const L = Math.hypot(dx, dy)
-      if (L < 1e-6) return
-      const perpX = -(dy / L)
-      const perpY = dx / L
-      const proj = ((e.clientX - Cs.x) * perpX + (e.clientY - Cs.y) * perpY) / Math.max(L, 1e-6)
-      const aspectNew = Math.max(0.05, proj)
+      const aspectNew = aspectAt({ x: e.clientX, y: e.clientY }, Cs, footprintAxes(Cs, Es, centerPoint.space, r))
+      if (aspectNew === null) return
       updateNodeData(nodeId, {
         params: { ...latestParams, [dragging.aspectParam]: aspectNew },
       })
@@ -412,45 +397,19 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
       style={{ left: canvasRect.left, top: canvasRect.top, width: canvasRect.width, height: canvasRect.height }}
     >
       {visibleOutlines.map((outline, i) => {
-        const outlineGeom = computeAspectGeometry(outline, pointScreenPos, currentParams, allParams)
+        const outlineGeom = computeAspectGeometry(outline, gizmo.points, pointScreenPos, currentParams, allParams, canvasRect)
         if (!outlineGeom) return null
+        const { Cs, along, side } = outlineGeom
         return (
           <svg key={`outline-${i}`} className="absolute inset-0 w-full h-full overflow-visible pointer-events-none">
-            {outline.shape === 'ellipse' ? (
-              (() => {
-                const cx = outlineGeom.Cs.x - canvasRect.left
-                const cy = outlineGeom.Cs.y - canvasRect.top
-                const angleDeg = (Math.atan2(outlineGeom.dirY, outlineGeom.dirX) * 180) / Math.PI
-                return (
-                  <ellipse
-                    cx={cx}
-                    cy={cy}
-                    rx={outlineGeom.L}
-                    ry={outlineGeom.aspect * outlineGeom.L}
-                    transform={`rotate(${angleDeg} ${cx} ${cy})`}
-                    fill="none"
-                    stroke="var(--indigo)"
-                    strokeWidth={1}
-                  />
-                )
-              })()
-            ) : (
-              (() => {
-                const { Cs, dirX, dirY, perpX, perpY, L, aspect } = outlineGeom
-                const tips = [
-                  { x: Cs.x + dirX * L, y: Cs.y + dirY * L },
-                  { x: Cs.x + perpX * aspect * L, y: Cs.y + perpY * aspect * L },
-                  { x: Cs.x - dirX * L, y: Cs.y - dirY * L },
-                  { x: Cs.x - perpX * aspect * L, y: Cs.y - perpY * aspect * L },
-                ]
-                const pointsAttr = tips
-                  .map((t) => `${t.x - canvasRect.left},${t.y - canvasRect.top}`)
-                  .join(' ')
-                return (
-                  <polygon points={pointsAttr} fill="none" stroke="var(--indigo)" strokeWidth={1} />
-                )
-              })()
-            )}
+            {/* A unit circle or diamond, carried onto the two semi-axes. */}
+            <g transform={`matrix(${along.x} ${along.y} ${side.x} ${side.y} ${Cs.x - canvasRect.left} ${Cs.y - canvasRect.top})`}>
+              {outline.shape === 'ellipse' ? (
+                <circle r={1} fill="none" stroke="var(--indigo)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+              ) : (
+                <polygon points="1,0 0,1 -1,0 0,-1" fill="none" stroke="var(--indigo)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+              )}
+            </g>
           </svg>
         )
       })}
@@ -527,11 +486,11 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
       })}
 
       {visibleAspectHandles.map((handle) => {
-        const geom = computeAspectGeometry(handle, pointScreenPos, currentParams, allParams)
+        const geom = computeAspectGeometry(handle, gizmo.points, pointScreenPos, currentParams, allParams, canvasRect)
         if (!geom) return null
         const pos = {
-          x: geom.Cs.x + geom.perpX * geom.aspect * geom.L,
-          y: geom.Cs.y + geom.perpY * geom.aspect * geom.L,
+          x: geom.Cs.x + geom.side.x,
+          y: geom.Cs.y + geom.side.y,
         }
         return (
           <div
