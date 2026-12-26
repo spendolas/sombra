@@ -6,7 +6,7 @@ A browser-based, node-based shader builder. Wire visual nodes together on a canv
 
 ## Features
 
-- **46 nodes** across input, math, noise, pattern, color, vector, distort, effect and output categories, including a multi-layer Stack compositing node with 24 blend modes.
+- **48 nodes** across input, math, noise, pattern, color, vector, distort, effect and output categories, including a multi-layer Stack compositing node with 24 blend modes.
 - **WebGPU first, WebGL2 fallback.** Each node generates both WGSL and GLSL, so both backends render the same graph.
 - **Multi-pass rendering.** Effects such as blur sample upstream results through texture boundaries in an ordered render plan.
 - **Live compilation off the main thread.** Slider drags update uniforms directly with no recompile.
