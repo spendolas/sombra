@@ -46,7 +46,7 @@ npm run verify:image-crop-ui                  # Image node: SVG upload, crop edi
 npm run verify:image-effects:gpu              # Displace, Glitch, crop, Hue / Saturation, Trig phase, fractal Noise, Shape, Dither shapes: pixels on both backends (Chrome)
 npm run verify:node-previews-ui               # node previews show their own node, current state: edit mid-compile, deleted node, late frame, rejected draw, deep chains (Chrome)
 npm run verify:graph-clipboard                # duplicate / paste: fresh ids, incoming wires kept, one Output node, one undo step, untrusted clipboard text
-npm run verify:edit-shortcuts-ui              # Cmd+D, Cmd+C / Cmd+V, Up / Down in number fields (Shift = x10), Shift+1 / 2 / 0 zoom — live editor (Chrome)
+npm run verify:edit-shortcuts-ui              # Cmd+D, Cmd+C / Cmd+V, Up / Down in number fields (Shift = x10), Shift+1 / 2 / 0 zoom, Cmd+E / Cmd+Shift+E / Cmd+Shift+S — live editor (Chrome)
 npm run verify:modal-shell-ui                 # every modal shares one look and closes the same way: scrim, Esc, not on a drag out (Chrome)
 npm run verify:math-node                      # Math node: A / B sliders on both backends; graphs saved before them load and render the same
 npm run verify:noise-node                     # Noise node: Fractal None = the old shader, the modes = FBM, retired FBM still loads but is not offered
@@ -173,7 +173,7 @@ Each node is one file in `src/nodes/<category>/`, registered in `src/nodes/index
 
 - Zustand stores: `graphStore` (nodes/edges/undo-redo, persisted), `compilerStore` (shader output/errors), `settingsStore` (layout/preview mode, persisted), `previewStore` (per-node ImageBitmaps).
 - **Preview modes:** docked (vertical/horizontal split), floating (PiP), fullwindow (Esc returns to previous mode). A single `<canvas>` is reparented between target refs via `useEffect` — the effect must depend on both `previewMode` and `splitDirection`. FlowCanvas always stays mounted at the same JSX tree position to prevent viewport jumps.
-- Layout: react-resizable-panels — palette (12%) | center | properties (12%); split sizes persisted per direction. Resize handles invisible (`bg-transparent hover:bg-border`). Note: `react-resizable-panels` v4 API differs from shadcn's v3 wrapper — see `resizable.tsx` patch.
+- Layout: react-resizable-panels — palette (12%) | center | properties (12%); split sizes persisted per direction. Resize handles invisible (`bg-transparent hover:bg-edge-card`), wrapped in `ui/resizable.tsx`.
 - `Cmd+K` command palette for node search.
 
 ### Dev bridge (`window.__sombra`)
@@ -238,7 +238,7 @@ Figma ──(REST API)──► tokens/sombra.ds.json ──(npm run tokens)─�
 | `border-edge-card` | `rgba(255,255,255,0.1)` | Node card border |
 | `bg-indigo` / `bg-indigo-hover` / `bg-indigo-active` | `#6366f1` / `#818cf8` / `#4f46e5` | Accent states |
 
-All tokens work with any prefix (`bg-`, `text-`, `border-`, `ring-`). **shadcn tokens** (`--background`, `--foreground`, oklch) are separate — used only by shadcn/ui primitives; don't remap between the two systems.
+All tokens work with any prefix (`bg-`, `text-`, `border-`, `ring-`). There is no second token system: shadcn is gone, and Radix is used only for the Select's behaviour (`ui/select.tsx`).
 
 ## System-Wide Change Checklist
 
