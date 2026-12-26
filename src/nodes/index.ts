@@ -168,6 +168,10 @@ export async function bindNodeComponents(): Promise<void> {
   const random = nodeRegistry.get('random')
   if (random) random.component = RandomDisplay
 
+  const { TrigWave } = await import('@/components/TrigWave')
+  const trig = nodeRegistry.get('trig')
+  if (trig) trig.component = TrigWave
+
   const { ImageUploader } = await import('@/components/ImageUploader')
   const image = nodeRegistry.get('image')
   if (image) image.component = ImageUploader

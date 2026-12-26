@@ -1,9 +1,11 @@
 /**
- * Trig node - unified sin/cos/tan/abs with connectable frequency and amplitude
+ * Trig node - unified sin/cos/tan/abs with connectable frequency, amplitude and phase
  */
 
 import type { NodeDefinition } from '../types'
-import { variable, binary, call, declare } from '../../compiler/ir/types'
+import { variable, binary, call, declare, literal } from '../../compiler/ir/types'
+import type { IRContext, IRStmt } from '../../compiler/ir/types'
+import { lowerNodeOutputToGLSL } from '../../compiler/ir/glsl-backend'
 
 const FUNCTIONS = [
   { value: 'sin', label: 'Sin' },
@@ -17,6 +19,22 @@ const GLSL_FN: Record<string, string> = {
   cos: 'cos',
   tan: 'tan',
   abs: 'abs',
+}
+
+/** Radians per percent of phase: 100% is one full turn (one cycle of sin and cos). */
+export const PHASE_RADIANS = (2 * Math.PI) / 100
+
+/** The one source both backends lower: fn(value · frequency + phase) · amplitude. */
+function build(ctx: Pick<IRContext, 'inputs' | 'outputs' | 'params'>): IRStmt[] {
+  const func = (ctx.params.func as string) || 'sin'
+  const fn = GLSL_FN[func] || 'sin'
+  const scaled = binary('*', variable(ctx.inputs.value), variable(ctx.inputs.frequency), 'float')
+  const arg = fn === 'abs' ? scaled : binary('+', scaled,
+    binary('*', variable(ctx.inputs.phase), literal('float', PHASE_RADIANS), 'float'), 'float')
+  return [
+    declare(ctx.outputs.result, 'float',
+      binary('*', call(fn, [arg], 'float'), variable(ctx.inputs.amplitude), 'float')),
+  ]
 }
 
 export const trigNode: NodeDefinition = {
@@ -65,36 +83,23 @@ export const trigNode: NodeDefinition = {
       connectable: true,
       updateMode: 'uniform',
     },
+    {
+      // Percent of one full cycle. Abs has no cycle to shift along.
+      id: 'phase',
+      label: 'Phase %',
+      type: 'float',
+      default: 0,
+      min: -100,
+      max: 100,
+      step: 1,
+      connectable: true,
+      showWhen: { func: ['sin', 'cos', 'tan'] },
+      updateMode: 'uniform',
+    },
   ],
 
-  glsl: (ctx) => {
-    const { inputs, outputs, params } = ctx
-    const func = (params.func as string) || 'sin'
-    const glslFn = GLSL_FN[func] || 'sin'
-    const freq = inputs.frequency
-    const amp = inputs.amplitude
+  glsl: (ctx) =>
+    lowerNodeOutputToGLSL({ statements: build(ctx), uniforms: [], standardUniforms: new Set() }).join('\n  '),
 
-    return `float ${outputs.result} = ${glslFn}(${inputs.value} * ${freq}) * ${amp};`
-  },
-
-  ir: (ctx) => {
-    const func = (ctx.params.func as string) || 'sin'
-    const fn = GLSL_FN[func] || 'sin'
-
-    return {
-      statements: [
-        declare(ctx.outputs.result, 'float',
-          binary('*',
-            call(fn, [
-              binary('*', variable(ctx.inputs.value), variable(ctx.inputs.frequency), 'float'),
-            ], 'float'),
-            variable(ctx.inputs.amplitude),
-            'float',
-          ),
-        ),
-      ],
-      uniforms: [],
-      standardUniforms: new Set(),
-    }
-  },
+  ir: (ctx) => ({ statements: build(ctx), uniforms: [], standardUniforms: new Set() }),
 }
