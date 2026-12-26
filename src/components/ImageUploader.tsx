@@ -12,12 +12,16 @@ import { useGraphStore } from '@/stores/graphStore'
 import { usePreviewStore } from '@/stores/previewStore'
 import { ds } from '@/generated/ds'
 import { svgCursor, moveCursor } from '@/utils/cursors'
+import { CROP_PARAMS, DEFAULT_CROP, type ImageCrop } from '@/nodes/input/image'
+import { ImageCropEditor } from '@/components/ImageCropEditor'
 import { ACCEPTED_IMAGE_TYPES, processImageFile } from '@/utils/process-image'
 import { REFERENCE_SIZE } from '@/renderer/constants'
 
 const CORNER_ZONE = 8
 const EDGE_ZONE = 6
 const ROTATE_ZONE = 20
+
+const TEXT_BUTTON = 'text-body text-fg-muted hover:text-fg transition-colors cursor-pointer shrink-0'
 
 type GestureMode = 'offset' | 'scale' | 'rotate'
 
@@ -294,7 +298,15 @@ export function ImageUploader({ nodeId, data }: {
   const imageData = data.imageData as string | undefined
   const imageName = data.imageName as string | undefined
   const fitMode = (data.fitMode as string) || 'contain'
-  const imageAspect = (data.imageAspect as number) || 1
+  const sourceAspect = (data.imageAspect as number) || 1
+  const crop = Object.fromEntries(CROP_PARAMS.map((id) => {
+    const v = data[id]
+    return [id, typeof v === 'number' && Number.isFinite(v) ? v : DEFAULT_CROP[id]]
+  })) as ImageCrop
+  const isCropped = CROP_PARAMS.some((id) => crop[id] !== DEFAULT_CROP[id])
+  // Everything below places the CROPPED picture, exactly as the shader does.
+  const imageAspect = (sourceAspect * crop.cropW) / crop.cropH
+  const [cropping, setCropping] = useState(false)
   const imageWidth = (data.imageWidth as number) || 1920
   const imageHeight = (data.imageHeight as number) || 1080
   const scale = (data.srt_scale as number) || 1
@@ -313,7 +325,7 @@ export function ImageUploader({ nodeId, data }: {
     })
     observer.observe(el)
     return () => observer.disconnect()
-  }, [imageData])
+  }, [imageData, cropping])
 
   const tw = thumbSize[0], th = thumbSize[1]
 
@@ -491,7 +503,7 @@ export function ImageUploader({ nodeId, data }: {
         const { dataUrl, width, height, aspect } = await processImageFile(file)
         updateNodeData(nodeId, {
           params: {
-            ...data, imageData: dataUrl, imageName: file.name,
+            ...data, ...DEFAULT_CROP, imageData: dataUrl, imageName: file.name,
             imageAspect: aspect, imageWidth: width, imageHeight: height,
           },
         })
@@ -508,9 +520,10 @@ export function ImageUploader({ nodeId, data }: {
 
   const handleClear = useCallback(() => {
     updateNodeData(nodeId, {
-      params: { ...data, imageData: '', imageName: '', imageAspect: 1, imageWidth: 0, imageHeight: 0 },
+      params: { ...data, ...DEFAULT_CROP, imageData: '', imageName: '', imageAspect: 1, imageWidth: 0, imageHeight: 0 },
     })
     if (fileInputRef.current) fileInputRef.current.value = ''
+    setCropping(false)
   }, [nodeId, data, updateNodeData])
 
   return (
@@ -519,6 +532,9 @@ export function ImageUploader({ nodeId, data }: {
 
       {imageData ? (
         <>
+          {cropping ? (
+            <ImageCropEditor nodeId={nodeId} data={data} crop={crop} src={imageData} aspect={sourceAspect} />
+          ) : (
           <div
             ref={thumbRef}
             className={ds.imageViewportOverlay.root}
@@ -530,18 +546,27 @@ export function ImageUploader({ nodeId, data }: {
             {/* Model B: the fixed viewport IS this box (canvas aspect); the image
                 is placed inside it by the affine matrix, exactly as the shader
                 renders — so rotation stays clean and it tracks the live output. */}
-            <img
-              src={imageData}
-              alt={imageName || 'Uploaded image'}
-              draggable={false}
-              className="absolute top-0 left-0 select-none"
+            <div
+              className="absolute top-0 left-0 overflow-hidden"
               style={{
                 width: tw, height: th,
                 transformOrigin: '0 0',
                 transform: `matrix(${imageMatrix.join(',')})`,
                 pointerEvents: 'none',
               }}
-            />
+            >
+              {/* The frame is the crop; the picture hangs out of it and is clipped. */}
+              <img
+                src={imageData}
+                alt={imageName || 'Uploaded image'}
+                draggable={false}
+                className="absolute max-w-none select-none"
+                style={{
+                  width: tw / crop.cropW, height: th / crop.cropH,
+                  left: (-crop.cropX * tw) / crop.cropW, top: (-crop.cropY * th) / crop.cropH,
+                }}
+              />
+            </div>
             <svg
               ref={svgRef}
               className="absolute inset-0 w-full h-full overflow-hidden touch-none"
@@ -577,17 +602,28 @@ export function ImageUploader({ nodeId, data }: {
               />
             </svg>
           </div>
+          )}
 
           <div className="flex flex-row items-center gap-sm min-w-0">
             <span className="text-body text-fg-dim truncate flex-1 min-w-0" title={imageName}>
               {imageName || 'Image'}
             </span>
-            <button
-              onClick={handleClear}
-              className="text-body text-fg-muted hover:text-fg transition-colors cursor-pointer shrink-0"
-            >
-              Clear
+            {cropping && isCropped && (
+              <button
+                onClick={() => updateNodeData(nodeId, { params: { ...data, ...DEFAULT_CROP } })}
+                className={TEXT_BUTTON}
+              >
+                Reset
+              </button>
+            )}
+            <button onClick={() => setCropping((on) => !on)} className={TEXT_BUTTON}>
+              {cropping ? 'Done' : 'Crop'}
             </button>
+            {!cropping && (
+              <button onClick={handleClear} className={TEXT_BUTTON}>
+                Clear
+              </button>
+            )}
           </div>
         </>
       ) : (

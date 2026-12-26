@@ -5,31 +5,36 @@
  * The image is stored as base64 in params.imageData and bound as a uniform sampler2D.
  */
 
-import type { NodeDefinition, GLSLContext, SpatialConfig } from '../types'
+import type { NodeDefinition, NodeParameter, GLSLContext, SpatialConfig } from '../types'
 import { getSpatialParams } from '../types'
 import type { IRContext, IRNodeOutput, IRStmt } from '../../compiler/ir/types'
-import { declare, assign, construct, literal, raw, call, variable, binary, ternary, textureSample } from '../../compiler/ir/types'
+import { declare, assign, construct, literal, raw, variable, binary, ternary, textureSample } from '../../compiler/ir/types'
 
 /** Compute the sampler uniform name for an image node. */
 export function imageSamplerName(nodeId: string): string {
   return `u_${nodeId.replace(/-/g, '_')}_image`
 }
 
+export const CROP_PARAMS = ['cropX', 'cropY', 'cropW', 'cropH'] as const
+export type ImageCrop = Record<(typeof CROP_PARAMS)[number], number>
+/** The whole picture. */
+export const DEFAULT_CROP: ImageCrop = { cropX: 0, cropY: 0, cropW: 1, cropH: 1 }
+
+/** Aspect of the cropped part, as a shader expression. */
+const croppedAspect = (inputs: Record<string, string>) =>
+  `(${inputs.imageAspect} * ${inputs.cropW} / ${inputs.cropH})`
+
+/**
+ * Position inside the crop (0..1, y-up) → position on the source texture (y-up).
+ * One text for both backends: the mechanical translation covers it.
+ */
+const cropToTexture = (fitUV: string, inputs: Record<string, string>) =>
+  `${fitUV} = clamp(${fitUV}, vec2(0.0), vec2(1.0)) * vec2(${inputs.cropW}, ${inputs.cropH}) + vec2(${inputs.cropX}, 1.0 - ${inputs.cropY} - ${inputs.cropH});`
+
 const FIT_MODE_OPTIONS = [
   { value: 'contain', label: 'Fit' },
   { value: 'cover', label: 'Fill' },
 ]
-
-/**
- * `clamp(uv, vec2(0), vec2(1))` as IR. The VECTOR form is valid in both GLSL and WGSL;
- * GLSL's `clamp(vec2, float, float)` overload does not exist in WGSL, and relying on it is
- * what forced these sites to carry a hand-written WGSL arm.
- */
-const clampUV = (uv: string) => call('clamp', [
-  variable(uv),
-  construct('vec2', [literal('float', 0.0)]),
-  construct('vec2', [literal('float', 1.0)]),
-], 'vec2')
 
 export const imageNode: NodeDefinition = {
   type: 'image',
@@ -62,6 +67,13 @@ export const imageNode: NodeDefinition = {
       id: 'imageAspect', label: 'Image Aspect', type: 'float', default: 1,
       hidden: true, updateMode: 'uniform',
     },
+    // Crop: the part of the picture the node uses, in fractions of the source with the
+    // origin TOP-left. Fit / Fill and the transform then treat it as the whole picture.
+    // The source itself is never cut, so a crop can always be changed or reset.
+    ...CROP_PARAMS.map((id): NodeParameter => ({
+      id, label: id, type: 'float', default: DEFAULT_CROP[id],
+      hidden: true, updateMode: 'uniform',
+    })),
     {
       id: 'fitMode', label: 'Mode', type: 'enum', default: 'contain',
       options: FIT_MODE_OPTIONS, updateMode: 'recompile',
@@ -82,6 +94,7 @@ export const imageNode: NodeDefinition = {
     }
 
     const lines: string[] = []
+    const aspect = croppedAspect(inputs)
 
     if (hasImage) {
       const fitUV = `img_uv_${sanitizedId}`
@@ -94,7 +107,7 @@ export const imageNode: NodeDefinition = {
         // edit. Mirrors gradient.ts's isPreview branch. Preview is square, so the
         // fit ratio is just imageAspect. (v_uv.y-0.5) keeps it upright — same
         // orientation the main branch produces (auto_uv.y ≈ 1 - v_uv.y).
-        lines.push(`float ${ratio} = ${inputs.imageAspect};`)
+        lines.push(`float ${ratio} = ${aspect};`)
         lines.push(`vec2 ${fitUV} = v_uv;`)
         if (fitMode === 'contain') {
           lines.push(`if (${ratio} > 1.0) { ${fitUV}.y = (v_uv.y - 0.5) * ${ratio} + 0.5; } else { ${fitUV}.x = (v_uv.x - 0.5) / ${ratio} + 0.5; }`)
@@ -116,11 +129,11 @@ export const imageNode: NodeDefinition = {
         const ac = `img_ac_${sanitizedId}`, dh = `img_dh_${sanitizedId}`, dw = `img_dw_${sanitizedId}`
         lines.push(`float ${ac} = u_resolution.x / u_resolution.y;`)
         if (fitMode === 'contain') {
-          lines.push(`float ${dh} = (${inputs.imageAspect} > ${ac}) ? (u_resolution.x / ${inputs.imageAspect}) : u_resolution.y;`)
+          lines.push(`float ${dh} = (${aspect} > ${ac}) ? (u_resolution.x / ${aspect}) : u_resolution.y;`)
         } else {
-          lines.push(`float ${dh} = (${inputs.imageAspect} > ${ac}) ? u_resolution.y : (u_resolution.x / ${inputs.imageAspect});`)
+          lines.push(`float ${dh} = (${aspect} > ${ac}) ? u_resolution.y : (u_resolution.x / ${aspect});`)
         }
-        lines.push(`float ${dw} = ${dh} * ${inputs.imageAspect};`)
+        lines.push(`float ${dw} = ${dh} * ${aspect};`)
         lines.push(`vec2 ${fitUV} = vec2(0.0);`)
         lines.push(`${fitUV}.x = (${inputs.coords}.x - u_anchor.x) * (u_frame_scale * u_ref_size) / ${dw} + 0.5;`)
         lines.push(`${fitUV}.y = -(${inputs.coords}.y - u_anchor.y) * (u_frame_scale * u_ref_size) / ${dh} + 0.5;`)
@@ -131,11 +144,13 @@ export const imageNode: NodeDefinition = {
         // Clamp to image bounds — black outside
         lines.push(`vec4 ${sampleVar} = vec4(0.0);`)
         lines.push(`if (${fitUV}.x >= 0.0 && ${fitUV}.x <= 1.0 && ${fitUV}.y >= 0.0 && ${fitUV}.y <= 1.0) {`)
+        lines.push(`  ${cropToTexture(fitUV, inputs)}`)
         lines.push(`  ${sampleVar} = texture(${samplerName}, ${fitUV});`)
         lines.push(`}`)
       } else {
         // Cover: always sample (texture wraps/clamps at edges)
-        lines.push(`vec4 ${sampleVar} = texture(${samplerName}, clamp(${fitUV}, 0.0, 1.0));`)
+        lines.push(cropToTexture(fitUV, inputs))
+        lines.push(`vec4 ${sampleVar} = texture(${samplerName}, ${fitUV});`)
       }
       lines.push(`vec4 ${outputs.color} = vec4(${sampleVar}.rgb, ${sampleVar}.a);`)
       lines.push(`float ${outputs.alpha} = ${sampleVar}.a;`)
@@ -170,7 +185,7 @@ export const imageNode: NodeDefinition = {
       const ratio = `img_ratio_${sanitizedId}`
       const sampleVar = `node_${sanitizedId}_sample`
       const insideVar = `img_inside_${sanitizedId}`
-      const aspect = ctx.inputs.imageAspect
+      const aspect = croppedAspect(ctx.inputs)
 
       // Single-arg raw() is mechanically translated to WGSL (wgsl-backend.ts) —
       // same shape both backends, cannot drift. `v_uv` is a bare identifier so it
@@ -213,8 +228,9 @@ export const imageNode: NodeDefinition = {
           binary('>=', variable(`${fitUV}.${comp}`), literal('float', 0.0), 'bool'),
           binary('<=', variable(`${fitUV}.${comp}`), literal('float', 1.0), 'bool'), 'bool')
         stmts.push(
-          declare(sampleVar, 'vec4', textureSample(samplerName, clampUV(fitUV), 'vec4')),
           declare(insideVar, 'bool', binary('&&', inBounds('x'), inBounds('y'), 'bool')),
+          raw(cropToTexture(fitUV, ctx.inputs)),
+          declare(sampleVar, 'vec4', textureSample(samplerName, variable(fitUV), 'vec4')),
           assign(sampleVar, ternary(
             variable(insideVar),
             variable(sampleVar),
@@ -224,7 +240,8 @@ export const imageNode: NodeDefinition = {
         )
       } else {
         // Cover
-        stmts.push(declare(sampleVar, 'vec4', textureSample(samplerName, clampUV(fitUV), 'vec4')))
+        stmts.push(raw(cropToTexture(fitUV, ctx.inputs)))
+        stmts.push(declare(sampleVar, 'vec4', textureSample(samplerName, variable(fitUV), 'vec4')))
       }
 
       stmts.push(
