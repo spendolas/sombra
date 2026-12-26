@@ -20,6 +20,7 @@ import { previewCanvasSize } from '../utils/preview-canvas-size'
 import { applyStackEdit, type StackEdit } from '../nodes/color/stack-edit'
 import { applyKnobOverride, normalizeKnobOverrides, type KnobOverridePatch } from '../nodes/knob-overrides'
 import { normalizeNodeLabel } from '../nodes/node-label'
+import { convertFbmNodes } from '../utils/convert-fbm'
 import { withSectionCollapsed } from '../nodes/node-ui'
 import {
   editKey, joinsLastStep, pushHistory, restoreEntry, sameGraph, sameValue, type HistoryEntry,
@@ -112,6 +113,8 @@ interface GraphState {
    *  the normalised label is unchanged. Not part of any compile key, so a
    *  rename never recompiles. */
   renameNode: (nodeId: string, label: string | undefined) => void
+  /** Turn every retired FBM node into a Noise node (convert-fbm.ts). One undo step. */
+  convertFbmNodes: () => void
   /** Rename or hide one embed knob (`data.knobs[paramId]`, see knob-overrides.ts).
    *  Same rules as renameNode: normalised, one history entry, never coalesced, a
    *  no-op when nothing changes, and in no compile key (never recompiles). */
@@ -338,6 +341,12 @@ export const useGraphStore = create<GraphState>()(
           edges: result.edges,
           ...step(state),
         })
+      },
+
+      convertFbmNodes: () => {
+        const state = get()
+        const nodes = convertFbmNodes(state.nodes, state.edges)
+        if (nodes !== state.nodes) set({ nodes, ...step(state) })
       },
 
       renameNode: (nodeId, label) => {

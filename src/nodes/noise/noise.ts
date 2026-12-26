@@ -3,7 +3,9 @@
  * standard FBM, turbulence or ridged). Outputs: value (float, sampled).
  *
  * Fractal "None" is the default and adds nothing to the shader, so a graph saved
- * before the setting existed compiles to exactly what it did then.
+ * before the setting existed compiles to exactly what it did then. With Fractal on
+ * it samples as the retired FBM node did, so an old FBM node converts to it without
+ * a visible change (src/utils/convert-fbm.ts).
  */
 
 import type { NodeDefinition, NodeParameter, SpatialConfig } from '../types'
@@ -75,13 +77,14 @@ export const noiseNode: NodeDefinition = {
     const seedLine = `vec2 ${seedOff} = fract(vec2(${inputs.seed}) * vec2(12.9898, 78.233)) * 1000.0;`
     const coordsLine = `vec2 ${sc} = ${inputs.coords} + ${seedOff};`
 
-    // Value and box noise use floor(p)/fract(p) — scale 4x to match simplex feature density
-    const needsFreqNorm = noiseType === 'value' || noiseType === 'box'
+    const fractalMode = fractalOf(params)
+    // Value and box noise use floor(p)/fract(p) — scale 4x to match simplex feature density.
+    // Not with Fractal on: FBM never did, and its saved graphs must look the same here.
+    const needsFreqNorm = fractalMode === 'none' && (noiseType === 'value' || noiseType === 'box')
     const coordExpr = needsFreqNorm
       ? `vec3(${sc}, ${inputs.phase}) * 4.0`
       : `vec3(${sc}, ${inputs.phase})`
 
-    const fractalMode = fractalOf(params)
     const sample = fractalMode === 'none'
       ? `${noiseFn}(${coordExpr})`
       : `${registerFractal(ctx, fractalMode, noiseType)}(${coordExpr}, ${inputs.octaves}, ${inputs.lacunarity}, ${inputs.gain})`
@@ -104,8 +107,9 @@ export const noiseNode: NodeDefinition = {
       `vec2 ${sc} = ${ctx.inputs.coords} + ${seedOff};`,
     )
 
-    // Value and box noise use floor(p)/fract(p) — scale 4x to match simplex feature density
-    const needsFreqNorm = noiseType === 'value' || noiseType === 'box'
+    const fractalMode = fractalOf(ctx.params)
+    // Same rule as glsl() above.
+    const needsFreqNorm = fractalMode === 'none' && (noiseType === 'value' || noiseType === 'box')
     const coordExpr = needsFreqNorm
       ? binary('*',
           construct('vec3', [variable(sc), variable(ctx.inputs.phase)]),
@@ -114,7 +118,6 @@ export const noiseNode: NodeDefinition = {
         )
       : construct('vec3', [variable(sc), variable(ctx.inputs.phase)])
 
-    const fractalMode = fractalOf(ctx.params)
     if (fractalMode !== 'none') functions.push(fractalIRFunction(fractalMode, noiseType))
     const sample = fractalMode === 'none'
       ? call(noiseFn, [coordExpr], 'float')

@@ -95,6 +95,8 @@ export function FileDropDialog({
         return
       }
       if (event.key === 'Enter') {
+        // Still held from the dialog before this one: not an answer to this one.
+        if (event.repeat) return
         // If the user has Tabbed onto a button (e.g. Cancel), let it handle its
         // own Enter rather than forcing confirm.
         if (document.activeElement instanceof HTMLButtonElement) return

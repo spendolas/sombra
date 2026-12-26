@@ -38,6 +38,9 @@ interface SettingsState {
   horizontalSplitSwapped: boolean
   previewBackground: { mode: PreviewBackgroundMode; color: string }
 
+  // FBM nodes the user chose to keep, so the saved graph does not ask again (ConvertFbmDialog)
+  keptFbmNodes: string[]
+
   // Node defaults
   defaultNodeWidth: number
   defaultNodeHeight: number
@@ -89,6 +92,7 @@ const DEFAULT_SETTINGS: Omit<SettingsState, keyof SettingsActions> = {
   verticalSplitSwapped: false,
   horizontalSplitSwapped: true,  // preview (shader) on the left, editor on the right
   previewBackground: { mode: 'checker', color: '#1a1a2e' },
+  keptFbmNodes: [],
   defaultNodeWidth: 200,
   defaultNodeHeight: 100,
 }

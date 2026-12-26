@@ -324,7 +324,7 @@ async function main() {
       })
 
       // ---- Noise, with and without Fractal -----------------------------------
-      test(`${b} · noise: Fractal draws what FBM drew, one octave is plain noise, more octaves are not`, async () => {
+      test(`${b} · noise: Fractal draws what FBM drew, one octave of Simplex is plain noise, more octaves are not`, async () => {
         const noise = (type: string, params: Record<string, unknown>) =>
           render(b, { nodes: [{ id: 'fx', type, params: { srt_scale: 0.05, ...params } }], edges: [['fx', 'value', 'out', 'color']] })
         const set = { noiseType: 'simplex', octaves: 5, lacunarity: 2.3, gain: 0.6 }
@@ -335,14 +335,17 @@ async function main() {
         }
         const cells = { ...set, noiseType: 'worley', fractalMode: 'standard' }
         assert(differ(await noise('noise', cells), await noise('fbm', cells), 1) === 0, 'Worley differs from FBM')
-        // Not Worley: its hash is so sensitive to rounding that the two shaders place their cells differently.
+        // Plain Value and Box are drawn 4x finer, the fractal ones as FBM drew them: old graphs convert to these.
         for (const noiseType of ['value', 'box']) {
-          const plain = await noise('noise', { noiseType })
-          const one = await noise('noise', { noiseType, fractalMode: 'standard', octaves: 1 })
-          const five = await noise('noise', { noiseType, fractalMode: 'standard', octaves: 5 })
-          assert(differ(plain, one, 1) === 0, `${noiseType}: one octave differs from the plain noise in ${differ(plain, one, 1)} of the picture`)
-          assert(differ(plain, five) > 0.2, `${noiseType}: five octaves change only ${differ(plain, five)} of the picture`)
+          const own = { ...set, noiseType, fractalMode: 'standard' }
+          assert(differ(await noise('noise', own), await noise('fbm', own), 1) === 0, `${noiseType} differs from FBM`)
+          assert(differ(await noise('noise', { noiseType }), await noise('noise', own)) > 0.2, `${noiseType}: Fractal changes nothing`)
         }
+        const plain = await noise('noise', { noiseType: 'simplex' })
+        const one = await noise('noise', { noiseType: 'simplex', fractalMode: 'standard', octaves: 1 })
+        const five = await noise('noise', { noiseType: 'simplex', fractalMode: 'standard', octaves: 5 })
+        assert(differ(plain, one, 1) === 0, `one octave differs from the plain noise in ${differ(plain, one, 1)} of the picture`)
+        assert(differ(plain, five) > 0.2, `five octaves change only ${differ(plain, five)} of the picture`)
       })
 
       // ---- Shape -------------------------------------------------------------

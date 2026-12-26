@@ -23,6 +23,7 @@ import { canvasCovered } from '@/utils/canvas-covered'
 import { isTextEntry } from '@/utils/text-entry'
 import { ds } from '@/generated/ds'
 import { EmbedModal } from '@/components/EmbedModal'
+import { offerFbmConversion } from '@/stores/fbmOfferStore'
 import { FileDropDialog, type FileDropDialogState } from '@/components/FileDropOverlay'
 
 const ExportModal = lazy(() =>
@@ -63,6 +64,7 @@ export function GraphToolbar() {
       // 67MB source) — the same import processing an uploaded file gets.
       const normalized = await normalizeGraphImages(nodes)
       useGraphStore.getState().loadGraph(normalized, edges)
+      offerFbmConversion()
       setTimeout(() => fitView({ padding: getFitViewPadding(useSettingsStore.getState().nodesPanelOpen), duration: 300 }), 50)
     } catch (err) {
       console.error('[Sombra] Failed to open file:', err)

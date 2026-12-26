@@ -5,8 +5,8 @@
  * still load, render the same pixels and publish the same embed knob keys. It is
  * `retired`, so it is not offered for new graphs.
  *
- * Not turned into a Noise node on load on purpose: Noise samples Value and Box
- * four times finer than this node does, and the knob keys come from the name.
+ * Never changed silently on load: opening a graph that holds it offers to convert
+ * (src/utils/convert-fbm.ts).
  */
 
 import type { NodeDefinition, SpatialConfig } from '../types'

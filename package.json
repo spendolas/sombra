@@ -56,6 +56,7 @@
     "verify:node-collapse-ui": "tsx scripts/verify-node-collapse-ui.ts",
     "verify:wire-ends-ui": "tsx scripts/verify-wire-ends-ui.ts",
     "verify:gradient-transform-ui": "tsx scripts/verify-gradient-transform-ui.ts",
+    "verify:convert-fbm-ui": "tsx scripts/verify-convert-fbm-ui.ts",
     "verify:floating-preview-ui": "tsx scripts/verify-floating-preview-ui.ts",
     "verify:rewire": "tsx scripts/verify-rewire.ts",
     "verify:canvas-editing-ui": "tsx scripts/verify-canvas-editing-ui.ts",
