@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { icons } from '@/components/icons'
 import { ds } from '@/generated/ds'
 
 export interface SourceInfo {
@@ -147,8 +148,15 @@ interface AnchorGridProps {
   onChange: (value: string) => void
 }
 
+/** Cell icons in the same row-major order as the options; the middle cell keeps a dot. */
+const ANCHOR_ICONS = [
+  icons.arrowUpLeft, icons.arrowUp, icons.arrowUpRight,
+  icons.arrowLeft, null, icons.arrowRight,
+  icons.arrowDownLeft, icons.arrowDown, icons.arrowDownRight,
+]
+
 /**
- * 3×3 pin-position toggle grid for anchor-style enum params
+ * Full-width 3×3 pin-position toggle grid for anchor-style enum params
  * (param.control === 'anchor-grid'; options in row-major order tl..br).
  */
 export function AnchorGrid({ param, value, onChange }: AnchorGridProps) {
@@ -156,18 +164,22 @@ export function AnchorGrid({ param, value, onChange }: AnchorGridProps) {
     <div className={ds.anchorGrid.root}>
       <Label className={ds.anchorGrid.label}>{param.label}</Label>
       <div className={`${ds.anchorGrid.grid} nodrag`}>
-        {param.options!.map((opt) => {
+        {param.options!.map((opt, i) => {
           const active = opt.value === value
+          const Icon = ANCHOR_ICONS[i]
           return (
             <button
               key={opt.value}
               type="button"
               title={opt.label}
+              aria-label={opt.label}
               aria-pressed={active}
               className={active ? ds.anchorGrid.cellActive : ds.anchorGrid.cell}
               onClick={() => onChange(opt.value)}
             >
-              <span className={active ? ds.anchorGrid.dotActive : ds.anchorGrid.dot} />
+              {Icon
+                ? <Icon className={active ? ds.anchorGrid.iconActive : ds.anchorGrid.icon} aria-hidden />
+                : <span className={active ? ds.anchorGrid.dotActive : ds.anchorGrid.dot} />}
             </button>
           )
         })}

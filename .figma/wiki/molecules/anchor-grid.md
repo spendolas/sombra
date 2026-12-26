@@ -22,8 +22,13 @@ row-major order (`tl tc tr / cl center cr / bl bc br`).
 
 ## Figma Screenshot
 
-"Anchor" label above a bordered 3×3 grid of dot cells; the active cell is an
-indigo square with a bright dot, inactive cells show muted dots.
+"Anchor" label above a bordered, full-width 3×3 grid. Each outer cell shows an
+arrow pointing at its position, the middle cell a dot; the active cell is
+filled indigo with a bright icon.
+
+> **Figma pending:** the Figma component still shows the old compact dot grid.
+> Update it (full width, arrow icons, `fg/subtle` icons) and add the eight
+> `arrow*` icons to the icon set.
 
 ## Properties
 
@@ -37,19 +42,20 @@ indigo square with a bright dot, inactive cells show muted dots.
 | Cell active bg | `#6366f1` | indigo/default (`106:13`) | `bg-indigo` | ✅ |
 | Cell hover bg | — (code-only state) | interactive/highlight (`576:987`) | `hover:bg-highlight` | ✅ |
 | Cell active hover | — (code-only state) | indigo/hover (`106:14`) | `hover:bg-indigo-hover` | ✅ |
-| Dot (inactive) | `#5a5a6e` | fg/muted (`106:10`) | `bg-fg-muted` | ✅ |
-| Dot (active) | `#e8e8f0` | fg/default (`106:7`) | `bg-fg` | ✅ |
+| Arrow / dot (inactive) | `#88889a` | fg/subtle (`106:9`) | `text-fg-subtle` / `bg-fg-subtle` | pending |
+| Arrow / dot (active) | `#e8e8f0` | fg/default (`106:7`) | `text-fg` / `bg-fg` | pending |
 
 ### Dimensions & Spacing
 
 | Property | Figma | Figma Variable | Code | Match |
 |---|---|---|---|---|
-| Cell size | 20×20 | size/icon-md (`106:41`) | `w-icon-md h-icon-md` | ✅ |
+| Cell size | ⅓ of the width × 20 | size/icon-md (`106:41`) | `w-full h-icon-md` | pending |
 | Cell radius | 2px | radius/xs (`336:7`) | `rounded-xs` | ✅ |
 | Grid gap + padding | 2px | spacing/2xs (`216:1079`) | `gap-2xs p-2xs` | ✅ |
 | Grid radius | 4px | radius/sm (`106:34`) | `rounded-sm` | ✅ |
 | Root gap (label↔grid) | 6px | spacing/sm (`106:28`) | `gap-sm` | ✅ |
-| Dot size | 6×6 | — (raw, via `extra`) | `size-1.5` | ✅ |
+| Arrow size | 14×14 | — (raw, via `extra`) | `size-3.5` | pending |
+| Dot size (center cell) | 6×6 | — (raw, via `extra`) | `size-1.5` | ✅ |
 | Label text style | 13px/1.5, fg/dim | body/handle style | `text-handle` | ✅ |
 
 ## Structural notes
@@ -59,5 +65,5 @@ indigo square with a bright dot, inactive cells show muted dots.
   identical, structurally different by design.
 - Hover states exist only in code (DB `hover` fields); Figma has no hover
   variant on `Anchor Cell` — add one if interaction specs are needed.
-- Accessibility: cells are `<button aria-pressed>` with the option arrow
-  glyph as `title`.
+- Accessibility: cells are `<button aria-pressed>` with the option label
+  ("Top left") as `title` and `aria-label`.

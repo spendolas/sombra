@@ -2000,7 +2000,7 @@
           "radius": "sm",
           "padding": "2xs",
           "gap": "2xs",
-          "extra": "grid grid-cols-3 w-fit",
+          "extra": "grid grid-cols-3 w-full",
           "auditIgnore": [
             "layout",
             "overflow"
@@ -2008,7 +2008,6 @@
         },
         "cell": {
           "figmaNodeId": "717:8",
-          "width": "icon-md",
           "height": "icon-md",
           "radius": "xs",
           "cursor": "pointer",
@@ -2018,11 +2017,14 @@
           },
           "layout": "horizontal",
           "justify": "center",
-          "align": "center"
+          "align": "center",
+          "extra": "w-full",
+          "auditIgnore": [
+            "width"
+          ]
         },
         "cellActive": {
           "figmaNodeId": "717:11",
-          "width": "icon-md",
           "height": "icon-md",
           "radius": "xs",
           "cursor": "pointer",
@@ -2033,17 +2035,31 @@
           },
           "layout": "horizontal",
           "justify": "center",
-          "align": "center"
+          "align": "center",
+          "extra": "w-full",
+          "auditIgnore": [
+            "width"
+          ]
         },
         "dot": {
           "figmaNodeId": "717:10",
-          "fill": "fg/muted",
+          "fill": "fg/subtle",
           "extra": "size-1.5 rounded-full"
         },
         "dotActive": {
           "figmaNodeId": "717:13",
           "fill": "fg/default",
           "extra": "size-1.5 rounded-full"
+        },
+        "icon": {
+          "figmaNodeId": "717:10",
+          "textColor": "fg-subtle",
+          "extra": "size-3.5"
+        },
+        "iconActive": {
+          "figmaNodeId": "717:13",
+          "textColor": "fg",
+          "extra": "size-3.5"
         }
       }
     },

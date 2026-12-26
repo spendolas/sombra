@@ -181,11 +181,13 @@ export const ds = {
   anchorGrid: {
     root: "flex flex-col gap-sm",
     label: "text-handle text-fg-dim",
-    grid: "bg-surface-raised rounded-sm border border-edge p-2xs gap-2xs grid grid-cols-3 w-fit",
-    cell: "flex flex-row items-center justify-center rounded-xs cursor-pointer transition-colors w-icon-md h-icon-md hover:bg-highlight",
-    cellActive: "flex flex-row items-center justify-center bg-indigo rounded-xs cursor-pointer transition-colors w-icon-md h-icon-md hover:bg-indigo-hover",
-    dot: "bg-fg-muted size-1.5 rounded-full",
+    grid: "bg-surface-raised rounded-sm border border-edge p-2xs gap-2xs grid grid-cols-3 w-full",
+    cell: "flex flex-row items-center justify-center rounded-xs cursor-pointer transition-colors h-icon-md hover:bg-highlight w-full",
+    cellActive: "flex flex-row items-center justify-center bg-indigo rounded-xs cursor-pointer transition-colors h-icon-md hover:bg-indigo-hover w-full",
+    dot: "bg-fg-subtle size-1.5 rounded-full",
     dotActive: "bg-fg size-1.5 rounded-full",
+    icon: "text-fg-subtle size-3.5",
+    iconActive: "text-fg size-3.5",
   },
   boolCheckbox: {
     root: "flex flex-row items-center gap-sm cursor-pointer nodrag",

@@ -1,4 +1,12 @@
 {
+  "arrowDown": "arrow-down",
+  "arrowDownLeft": "arrow-down-left",
+  "arrowDownRight": "arrow-down-right",
+  "arrowLeft": "arrow-left",
+  "arrowRight": "arrow-right",
+  "arrowUp": "arrow-up",
+  "arrowUpLeft": "arrow-up-left",
+  "arrowUpRight": "arrow-up-right",
   "box": "box",
   "check": "check",
   "chessKnight": "chess-knight",

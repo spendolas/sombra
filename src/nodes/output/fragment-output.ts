@@ -105,9 +105,9 @@ export const fragmentOutputNode: NodeDefinition = {
       control: 'anchor-grid',
       default: 'center',
       options: [
-        { value: 'tl', label: '↖' }, { value: 'tc', label: '↑' }, { value: 'tr', label: '↗' },
-        { value: 'cl', label: '←' }, { value: 'center', label: '·' }, { value: 'cr', label: '→' },
-        { value: 'bl', label: '↙' }, { value: 'bc', label: '↓' }, { value: 'br', label: '↘' },
+        { value: 'tl', label: 'Top left' }, { value: 'tc', label: 'Top' }, { value: 'tr', label: 'Top right' },
+        { value: 'cl', label: 'Left' }, { value: 'center', label: 'Center' }, { value: 'cr', label: 'Right' },
+        { value: 'bl', label: 'Bottom left' }, { value: 'bc', label: 'Bottom' }, { value: 'br', label: 'Bottom right' },
       ],
       updateMode: 'renderer',
     },

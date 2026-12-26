@@ -8,6 +8,14 @@ import { createIcon, type IconProps } from '@/icons/create-icon'
 import * as nodes from '@/generated/icon-nodes'
 
 export const icons = {
+  arrowDown: createIcon('arrowDown', nodes.arrowDown),
+  arrowDownLeft: createIcon('arrowDownLeft', nodes.arrowDownLeft),
+  arrowDownRight: createIcon('arrowDownRight', nodes.arrowDownRight),
+  arrowLeft: createIcon('arrowLeft', nodes.arrowLeft),
+  arrowRight: createIcon('arrowRight', nodes.arrowRight),
+  arrowUp: createIcon('arrowUp', nodes.arrowUp),
+  arrowUpLeft: createIcon('arrowUpLeft', nodes.arrowUpLeft),
+  arrowUpRight: createIcon('arrowUpRight', nodes.arrowUpRight),
   check: createIcon('check', nodes.check),
   chessKnight: createIcon('chessKnight', nodes.chessKnight),
   chevronDown: createIcon('chevronDown', nodes.chevronDown),
