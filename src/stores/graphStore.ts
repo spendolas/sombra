@@ -99,7 +99,7 @@ interface GraphState {
    *  Wires that ran through a deleted node are joined up again (see rewire.ts). */
   removeElements: (nodeIds: string[], edgeIds: string[]) => void
   updateNodeData: (nodeId: string, data: Partial<NodeData>) => void
-  /** Set the Fragment Output anchor AND compensate pinned gradients' p0/p1 in a
+  /** Set the Output node anchor AND compensate pinned gradients' p0/p1 in a
    *  SINGLE commit, so they hold their on-screen position (no jump) while still
    *  pinning to the anchor on resize. Atomic = one render = no intermediate jump. */
   setOutputAnchor: (nodeId: string, anchor: string) => void

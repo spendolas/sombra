@@ -49,7 +49,7 @@ type Pt = [number, number]
  * (ir/srt.ts `emitSRT` + image.ts px-based fit). auto_uv is isotropic, so the
  * image quad stays a clean rotated rectangle; drawn on the canvas-aspect thumb
  * (a uniform scaling of the canvas) it displays clean. u_anchor is the default
- * (0.5); a non-default Fragment Output anchor is not modelled here.
+ * (0.5); a non-default Output node anchor is not modelled here.
  */
 function imageToScreen(
   iuv: Pt,

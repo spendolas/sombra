@@ -75,7 +75,7 @@ export function createDefaultGraph(): {
 }
 
 /**
- * Create a simple test graph: Color → Fragment Output
+ * Create a simple test graph: Color → Output node
  * This tests the minimal viable pipeline
  */
 export function createSimpleTestGraph(): {
@@ -123,7 +123,7 @@ export function createSimpleTestGraph(): {
 }
 
 /**
- * Create UV test graph: UV → Fragment Output
+ * Create UV test graph: UV → Output node
  * Shows UV coordinates as RGB (xy → RG, B = 0)
  */
 export function createUVTestGraph(): {
@@ -258,7 +258,7 @@ export function createSpectraValueFBM(): {
       sourceHandle: 'color', targetHandle: 'color', type: 'typed',
       data: { sourcePort: 'color', targetPort: 'color', sourcePortType: 'color' },
     },
-    // Pixel Grid → Fragment Output
+    // Pixel Grid → Output node
     {
       id: 'sp-e6', source: 'sp-pixel', target: 'sp-output',
       sourceHandle: 'result', targetHandle: 'color', type: 'typed',
@@ -370,7 +370,7 @@ export function createSpectraSimplexFBM(): {
       sourceHandle: 'color', targetHandle: 'color', type: 'typed',
       data: { sourcePort: 'color', targetPort: 'color', sourcePortType: 'color' },
     },
-    // Pixel Grid → Fragment Output
+    // Pixel Grid → Output node
     {
       id: 'sp2-e6', source: 'sp2-pixel', target: 'sp2-output',
       sourceHandle: 'result', targetHandle: 'color', type: 'typed',
@@ -401,7 +401,7 @@ export function createSpectraWorleyRidged(): {
 } {
   const nodes: Node<NodeData>[] = [
     // === Main chain — cascading Y for horizontal output→input wires ===
-    // Traced backward from Fragment Output: each node's output aligns with target's input
+    // Traced backward from Output node: each node's output aligns with target's input
     {
       id: 'sp3-quv',
       type: 'shaderNode',
@@ -541,7 +541,7 @@ export function createSpectraWorleyRidged(): {
       sourceHandle: 'color', targetHandle: 'color', type: 'typed',
       data: { sourcePort: 'color', targetPort: 'color', sourcePortType: 'color' },
     },
-    // Pixel Grid → Fragment Output
+    // Pixel Grid → Output node
     {
       id: 'sp3-e6', source: 'sp3-pixel', target: 'sp3-output',
       sourceHandle: 'result', targetHandle: 'color', type: 'typed',
@@ -716,7 +716,7 @@ export function createSpectraBoxNone(): {
       sourceHandle: 'color', targetHandle: 'color', type: 'typed',
       data: { sourcePort: 'color', targetPort: 'color', sourcePortType: 'color' },
     },
-    // Pixel Grid → Fragment Output
+    // Pixel Grid → Output node
     {
       id: 'sp4-e6', source: 'sp4-pixel', target: 'sp4-output',
       sourceHandle: 'result', targetHandle: 'color', type: 'typed',
@@ -729,7 +729,7 @@ export function createSpectraBoxNone(): {
 
 /**
  * Create animated noise test graph:
- * Time → Simplex Noise (phase) → Fragment Output
+ * Time → Simplex Noise (phase) → Output node
  * Noise uses auto_uv for coordinates when unconnected.
  */
 export function createNoiseTestGraph(): {

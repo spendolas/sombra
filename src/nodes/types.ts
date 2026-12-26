@@ -287,6 +287,12 @@ export interface NodeDefinition {
   type: string                             // Node type identifier (e.g., "simplex_noise")
   label: string                            // Display name (e.g., "Simplex Noise")
   category: string                         // Category for organization (e.g., "Noise", "Math")
+  /**
+   * Name an unlabelled instance publishes its embed knobs under, when it must
+   * differ from `label`. Set it to the old label when renaming a node: knob keys
+   * are derived from the name, and host pages address knobs by key.
+   */
+  knobNodeName?: string
 
   inputs: PortDefinition[]                 // Input ports
   outputs: PortDefinition[]                // Output ports

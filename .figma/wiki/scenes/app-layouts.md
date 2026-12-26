@@ -13,12 +13,12 @@
 
 **Figma URL:** [Open in Figma](https://www.figma.com/design/rkjKvEFljv5OkNzmAIHKVa/Sombra?node-id=40:17910)
 
-Default test graph: Time → Noise → Color Ramp → Fragment Output. Demonstrates the basic node wiring pattern. Uses auto-layout via `layoutGraph()`.
+Default test graph: Time → Noise → Color Ramp → Output node. Demonstrates the basic node wiring pattern. Uses auto-layout via `layoutGraph()`.
 
 | Property | Value |
 |---|---|
-| Nodes | Time, Noise, Color Ramp, Fragment Output |
-| Edges | 3 (Time→Phase, Noise.value→Color Ramp.value, Color Ramp.color→Fragment Output.color) |
+| Nodes | Time, Noise, Color Ramp, Output node |
+| Edges | 3 (Time→Phase, Noise.value→Color Ramp.value, Color Ramp.color→Output node.color) |
 | Edge colors | float (#d4d4d8), float (#d4d4d8), vec3 (#60a5fa) |
 
 ---

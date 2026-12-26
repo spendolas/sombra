@@ -37,7 +37,7 @@
 | Stack | `987:2111` | Color | 1 per layer (`layer_<id>`, color; drawn by the layer list) | 1 (color) | 2 per layer (opacity, mask; drawn by the layer list) | 1 (Blend space, segmented) | StackLayerList (`portsRenderedByComponent`) |
 | Dither | `123:1825` | Effect | 1 (color) | 1 (result) | 2 (pixelSize, dither) | 1 (shape) | — |
 | Quantize UV | `123:1827` | Transform | 0 | 1 (uv) | 1 (pixelSize) | 0 | — |
-| Fragment Output | `123:1835` | Output | 1 (color) | 0 | 0 | 0 | — |
+| Output | `123:1835` | Output | 1 (color) | 0 | 0 | 0 | — |
 
 ## Representative Screenshots
 

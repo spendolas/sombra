@@ -83,7 +83,7 @@ function computeAspectGeometry(
  * of `auto_uv`, `anchor + (0.5 - anchor) * (REFERENCE_SIZE / cssSize)` (dpr
  * cancels). At the reference size this is 0.5 for any anchor; as the canvas
  * diverges it slides toward `outputAnchor` — matching the gradient's on-resize
- * pinning to the Fragment Output anchor. px offsets add straight in CSS px.
+ * pinning to the Output node anchor. px offsets add straight in CSS px.
  */
 function pxOriginFrac(rect: Rect, outputAnchor: [number, number]): [number, number] {
   const mx = rect.width > 0 ? REFERENCE_SIZE / rect.width : 1
@@ -176,7 +176,7 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
     return gizmo.outline.filter((o) => matchesShowWhen(o.showWhen, currentParams, allParams))
   }, [gizmo, currentParams, allParams])
 
-  // The Fragment Output anchor (as an [x,y] fraction) — the shader's px-space
+  // The Output node anchor (as an [x,y] fraction) — the shader's px-space
   // origin (grad_center) slides toward it as the canvas diverges from
   // REFERENCE_SIZE, so the px gizmo must follow. Read from the fragment_output node.
   const outputAnchor = useMemo<[number, number]>(() => {

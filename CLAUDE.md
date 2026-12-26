@@ -43,7 +43,7 @@ npm run verify:node-sections                  # section collapse state: no histo
 npm run verify:node-sections-ui               # Transform gathered wires, open-on-drag (mouse+touch), persistence, inline rename — live editor (Chrome)
 npm run verify:image-on-load-ui               # saved image shows after a reload without touching the canvas, both backends (Chrome)
 npm run verify:node-previews-ui               # node previews show their own node, current state: edit mid-compile, deleted node, late frame, rejected draw, deep chains (Chrome)
-npm run verify:graph-clipboard                # duplicate / paste: fresh ids, incoming wires kept, one Fragment Output, one undo step, untrusted clipboard text
+npm run verify:graph-clipboard                # duplicate / paste: fresh ids, incoming wires kept, one Output node, one undo step, untrusted clipboard text
 npm run verify:edit-shortcuts-ui              # Cmd+D, Cmd+C / Cmd+V, Up / Down in number fields (Shift = x10), Shift+1 / 2 / 0 zoom — live editor (Chrome)
 npm run verify:modal-shell-ui                 # every modal shares one look and closes the same way: scrim, Esc, not on a drag out (Chrome)
 npm run verify:math-node                      # Math node: A / B sliders on both backends; graphs saved before them load and render the same
@@ -157,7 +157,7 @@ Each node is one file in `src/nodes/<category>/`, registered in `src/nodes/index
 
 - Fullscreen quad (2 triangles), all work in the fragment shader.
 - Built-in uniforms: `u_time`, `u_resolution`, `u_mouse`, `u_ref_size`, `u_frame_scale`, `u_dpr`, `u_viewport`.
-- **Fixed reference sizing:** `u_ref_size` is a constant (`REFERENCE_SIZE = 512`, shared in `src/renderer/constants.ts`), NOT captured per-canvas. `auto_uv` = `(fragXY - u_resolution*u_anchor) / (u_frame_scale * u_ref_size) + u_anchor` is anchor-relative, so resizing reveals/hides edges (no zoom/distortion) and pins content to the Fragment Output anchor. Nodes placing px-space content relative to this (e.g. gradient Pinned `grad_center = vec2(0.5)`) pin to the anchor on resize.
+- **Fixed reference sizing:** `u_ref_size` is a constant (`REFERENCE_SIZE = 512`, shared in `src/renderer/constants.ts`), NOT captured per-canvas. `auto_uv` = `(fragXY - u_resolution*u_anchor) / (u_frame_scale * u_ref_size) + u_anchor` is anchor-relative, so resizing reveals/hides edges (no zoom/distortion) and pins content to the Output node anchor. Nodes placing px-space content relative to this (e.g. gradient Pinned `grad_center = vec2(0.5)`) pin to the anchor on resize.
 - **`u_frame_scale` vs `u_dpr` (split):** `u_frame_scale` is the reference-px↔device-px ratio for **layout/composition** — every scene-locked feature (auto_uv, dither/pixelate cells, pattern periods, reeded geometry, blur reach) divides/multiplies by it, so feature size in reference units is invariant across resolution and export framing. `u_dpr` is a **pure device-density** knob. On the LIVE renderers both equal `min(devicePixelRatio,2)×dprScale`. On EXPORT, `computeFraming` sets `u_frame_scale` = the framing scale (Fit/Fill/Reveal) and `u_dpr` = 1 (a future supersample pass may raise `u_dpr` without moving the framing). Gate: `npm run verify:frame-scale-invariance`.
 
 ### State + UI
@@ -252,4 +252,4 @@ Non-trivial changes propagate across layers. Check what applies:
 
 ## Status
 
-Phases 0–5 complete: editor, compiler, 46 nodes, save/load `.sombra` files, compact share URLs, per-node mini-previews, Cmd+K palette, design-system pipeline. **WebGPU migration complete** (main + preview renderers; WebGL2 fallback retained). Recent work: **Phase 6 multi-pass composable effects** (`PHASE6-MULTIPASS.md`) — relay passes for fragColor conflicts, ping-pong aliasing fixes for deep pass chains, 9-point anchor pin on Fragment Output. Sprint-by-sprint history lives in `ROADMAP.md`.
+Phases 0–5 complete: editor, compiler, 46 nodes, save/load `.sombra` files, compact share URLs, per-node mini-previews, Cmd+K palette, design-system pipeline. **WebGPU migration complete** (main + preview renderers; WebGL2 fallback retained). Recent work: **Phase 6 multi-pass composable effects** (`PHASE6-MULTIPASS.md`) — relay passes for fragColor conflicts, ping-pong aliasing fixes for deep pass chains, 9-point anchor pin on Output node. Sprint-by-sprint history lives in `ROADMAP.md`.

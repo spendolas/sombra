@@ -2,7 +2,7 @@
  * SrtRendererSandbox — SRT (Offset Space) playground on the REAL renderer.
  * View at /srt-renderer-sandbox.html on the dev server. Not shipped.
  *
- * Compiles a live checkerboard → Fragment Output graph with the real
+ * Compiles a live checkerboard → Output node graph with the real
  * compiler and renders it with the real createShaderRenderer (WebGPU, WebGL2
  * fallback) — the same path viewer.ts uses. The Transform controls (real
  * FloatSlider + SegmentedControl) drive srt_* params; every change recompiles
@@ -151,7 +151,7 @@ export default function SrtRendererHarness() {
           SRT Offset Space — live renderer
           <span className="ml-2 align-middle text-[10px] tracking-wider uppercase font-bold text-indigo-hover border border-indigo px-1.5 py-0.5 rounded-full">{backend || '…'}</span>
         </h1>
-        <p className="text-fg-subtle mt-1 max-w-[64ch]">A real checkerboard → Fragment Output graph, compiled by the real compiler and drawn by the real renderer. The controls drive <code className="text-fg-dim">srt_*</code> (one world storage; Node view re-interprets the offset sliders along the node’s axes). Not a re-implementation — this is the engine.</p>
+        <p className="text-fg-subtle mt-1 max-w-[64ch]">A real checkerboard → Output node graph, compiled by the real compiler and drawn by the real renderer. The controls drive <code className="text-fg-dim">srt_*</code> (one world storage; Node view re-interprets the offset sliders along the node’s axes). Not a re-implementation — this is the engine.</p>
 
         <div className="grid grid-cols-1 sm:grid-cols-[1fr_300px] gap-2xl mt-2xl items-start">
           <div>

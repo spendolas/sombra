@@ -2000,7 +2000,7 @@
           "radius": "sm",
           "padding": "2xs",
           "gap": "2xs",
-          "extra": "grid grid-cols-3 w-full",
+          "extra": "grid grid-cols-3 grid-rows-3 w-full aspect-video",
           "auditIgnore": [
             "layout",
             "overflow"
@@ -2008,7 +2008,6 @@
         },
         "cell": {
           "figmaNodeId": "717:8",
-          "height": "icon-md",
           "radius": "xs",
           "cursor": "pointer",
           "transition": "colors",
@@ -2018,14 +2017,14 @@
           "layout": "horizontal",
           "justify": "center",
           "align": "center",
-          "extra": "w-full",
+          "extra": "w-full h-full",
           "auditIgnore": [
-            "width"
+            "width",
+            "height"
           ]
         },
         "cellActive": {
           "figmaNodeId": "717:11",
-          "height": "icon-md",
           "radius": "xs",
           "cursor": "pointer",
           "transition": "colors",
@@ -2036,9 +2035,10 @@
           "layout": "horizontal",
           "justify": "center",
           "align": "center",
-          "extra": "w-full",
+          "extra": "w-full h-full",
           "auditIgnore": [
-            "width"
+            "width",
+            "height"
           ]
         },
         "dot": {

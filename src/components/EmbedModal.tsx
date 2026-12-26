@@ -27,7 +27,7 @@ const knobSignature = (nodes: { id: string; data: { knobs?: unknown } }[]) =>
 
 /**
  * Manifest → table rows, in manifest (graph) order; the table lists named rows
- * first. Fragment Output's knobs ride with the named ones (board 993:3778: "it
+ * first. Output node's knobs ride with the named ones (board 993:3778: "it
  * is always public" — its key never depends on the rest of the graph). Keys of
  * a node numbered by a name clash carry the clash mark.
  */

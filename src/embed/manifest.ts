@@ -31,7 +31,7 @@ const nameSlug = (name: string) => slugify(name) || 'node'
  * custom labels that slugify the same are de-duplicated " 2", " 3" in graph
  * order (the Embed modal is meant to warn about that clash).
  *
- * Unlabelled nodes then get the type label ("Noise"), or the raw type, with
+ * Unlabelled nodes then get the type label ("Noise"; `knobNodeName` if set), or the raw type, with
  * " 2"/" 3" in uniform order — exactly the rule from before labels existed,
  * except that a name whose slug a custom label already owns is skipped. In a
  * graph with no custom labels nothing is claimed, so names (and therefore the
@@ -68,7 +68,7 @@ function buildNodeNames(
     const node = byId.get(id)
     const type = node?.data.type
     const def = type ? nodeRegistry.get(type) : undefined
-    const base = def?.label || type || 'node'
+    const base = def?.knobNodeName || def?.label || type || 'node'
     let n = usedBase.get(base) ?? 0
     let name = n > 0 ? `${base} ${n + 1}` : base
     while (claimed.has(nameSlug(name))) { n++; name = `${base} ${n + 1}` }

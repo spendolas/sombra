@@ -1,5 +1,5 @@
 /**
- * Fragment Output node - master output node (only one per graph)
+ * Output node - master output node (only one per graph)
  */
 
 import type { NodeDefinition } from '../types'
@@ -40,7 +40,9 @@ export function alphaCombineExpr(d: string, a: string, op: string): string {
 
 export const fragmentOutputNode: NodeDefinition = {
   type: 'fragment_output',
-  label: 'Fragment Output',
+  label: 'Output',
+  // Its name before the rename: published control names (fragment-output-alpha) must not move.
+  knobNodeName: 'Fragment Output',
   category: 'Output',
   description: 'Final color output (master node - only one per graph)',
   hidePreview: true,

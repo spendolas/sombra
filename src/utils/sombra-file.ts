@@ -539,7 +539,7 @@ export function encodeCompactHash(
   nodes: Node<NodeData>[],
   edges: Edge<EdgeData>[],
 ): string {
-  // Strip disconnected nodes — they don't affect the output. Fragment Output
+  // Strip disconnected nodes — they don't affect the output. Output node
   // is always kept: dropping it when unwired turned the share link into a
   // confusing viewer compile error, and it carries renderer settings
   // (anchor/quality) besides.

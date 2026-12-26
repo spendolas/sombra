@@ -248,7 +248,7 @@ export const gradientNode: NodeDefinition = {
     } else if (drawMode === 'pinned') {
       // Pinned: P0/P1 are CSS px offsets from `grad_center` = vec2(0.5). Because
       // `auto_uv` (coords) is anchor-relative, holding grad_center constant pins
-      // the gradient to the Fragment Output anchor on resize. On anchor SWITCH the
+      // the gradient to the Output node anchor on resize. On anchor SWITCH the
       // app compensates p0/p1 (graphStore.setOutputAnchor) so it holds position
       // (survives) — the node thumbnail stays stable regardless because it renders
       // the isPreview canonical branch above, not p0/p1. Y flipped (px Y-down).
@@ -477,7 +477,7 @@ export const gradientNode: NodeDefinition = {
       standardUniforms.add('u_ref_size')
 
       // grad_center = vec2(0.5) (see GLSL comment): fixed coords → pins to the
-      // Fragment Output anchor on resize via anchor-relative auto_uv; the app
+      // Output node anchor on resize via anchor-relative auto_uv; the app
       // compensates p0/p1 on anchor switch (setOutputAnchor) so it survives.
       const center = `grad_center_${id}`
       statements.push(declare(center, 'vec2',

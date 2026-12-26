@@ -155,7 +155,7 @@ export function useLiveCompiler(
         return
       }
 
-      // Check if Fragment Output has any upstream connection
+      // Check if Output node has any upstream connection
       const outputNode = nodesRef.current.find(n => n.data.type === 'fragment_output')
       const outputConnected = outputNode && edgesRef.current.some(e => e.target === outputNode.id)
 

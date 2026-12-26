@@ -232,7 +232,7 @@ no extra pass; a 3-tuple is padded to alpha 1 as for any colour knob. Positions
 and the interpolation mode stay **baked** (they decide the sort order and the
 step/smoothstep shape), so a host can recolour and dissolve stops but not move
 them. Interpolation between stops is **straight** RGBA and premultiplication
-happens only at Fragment Output: with smooth/linear interpolation a stop at
+happens only at the Output node: with smooth/linear interpolation a stop at
 alpha 0 still pulls its neighbours' RGB toward its own RGB before its alpha
 weights it; hard-edged (`constant`) ramps are unaffected. Stop uniforms are
 named from internal stop ids (`u_<node>_stop_<id>`) — address stops by key or
@@ -251,7 +251,7 @@ interface ImageAsset {
 ```
 
 **Reachable-only baking.** `collectImages` bakes an image node's data URL only if
-the node is reachable from the Fragment Output (same topo-sorted set the shader
+the node is reachable from the Output node (same topo-sorted set the shader
 and manifest use). A dead-ended / disconnected image node contributes **zero**
 bytes — no orphan blob the shader never samples. Shader source and the knob
 manifest are already reachable-only for the same reason.
@@ -656,7 +656,7 @@ real Embed modal from the toolbar on graphs built through `window.__sombra` —
 the site-base fixture, the same after a rename (rows must follow the graph), two
 nodes sharing a label, a labelled translucent colour, and a scene with no knobs —
 and checks the table against `publishScene` run in the page: keys in order,
-named first (Fragment Output's knobs with them), defaults/ranges/swatch alpha, the
+named first (Output node's knobs with them), defaults/ranges/swatch alpha, the
 clash notice and mark only where a clash exists, the table inside the JavaScript
 section, a real click copying exactly the key, body and modal scrolling, nothing
 overflowing sideways at 1280 and 640 px windows, and no console errors.
@@ -680,7 +680,7 @@ plain TS, reusable editor-side, and must never be imported by the player
 The reference scene (built in code and no longer stored or hosted on the Sombra side:
 neither a `.sombra` nor an `.ombra` of it is committed): Value-FBM field → Pixelate 64
 (block UV) → Dither 8 (Bayer, Square) → Color Ramp (Constant, 4 RGBA stops
-`#160709` off, three "on" colours) → Fragment Output (Render Quality High).
+`#160709` off, three "on" colours) → Output node (Render Quality High).
 Author labels: `site.clock`, `site.seed`, `site.balance`, `site.dots`,
 `site.palette`, so the manifest carries `site-clock-speed`, `site-seed-value`,
 `site-balance-value`, `site-dots-pixel-size`, `site-dots-dither`,

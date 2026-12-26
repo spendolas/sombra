@@ -146,7 +146,7 @@ re-checked against source):
    max, `named`. KnobTable sorts named first. The rows are rebuilt on every open
    (the modal re-publishes on open), so a rename between opens shows up.
 2. **`named`.** Comes from `KnobDescriptor.named` (SR-1); the local `named?` in
-   `KnobTableItem` is gone. **Fragment Output's knobs are listed with the named
+   `KnobTableItem` is gone. **Output node's knobs are listed with the named
    ones** in the modal (`nodeType === 'fragment_output'`), as the board shows
    ("it is always public"); the manifest does not mark them — that would change
    published bytes.

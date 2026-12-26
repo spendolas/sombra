@@ -60,7 +60,7 @@ function rgbaToCssColor([r, g, b, a]: Rgba): string {
 /**
  * Preview background modes (checker / solid+color / none). Reads and writes the
  * single `previewBackground` setting, so every instance stays in lockstep — the
- * preview overlay control and the mirrored copy on the Fragment Output node are
+ * preview overlay control and the mirrored copy on the Output node are
  * the same state. Order is ergonomic: the color swatch sits directly after the
  * Solid button it configures, with None last.
  */

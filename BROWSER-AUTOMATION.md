@@ -355,7 +355,7 @@ are documented in [`docs/file-drop-formats.md`](docs/file-drop-formats.md).
 
 | Type | Label | Inputs | Outputs | Params |
 |---|---|---|---|---|
-| `fragment_output` | Fragment Output | `color` (vec4, default `[0,0,0,1]`) | — | `alpha` (connectable; default 1.0), `alphaOp` (enum: replace/multiply/max/add/subtract/min/difference; default multiply), `quality` (enum: adaptive/low/medium/high), `anchor` (enum: tl/tc/tr/cl/center/cr/bl/bc/br; anchor-grid) |
+| `fragment_output` | Output | `color` (vec4, default `[0,0,0,1]`) | — | `alpha` (connectable; default 1.0), `alphaOp` (enum: replace/multiply/max/add/subtract/min/difference; default multiply), `quality` (enum: adaptive/low/medium/high), `anchor` (enum: tl/tc/tr/cl/center/cr/bl/bc/br; anchor-grid) |
 
 ### Pattern
 
@@ -419,7 +419,7 @@ details in `NODE_AUTHORING_GUIDE.md`) exposing draggable control-point
 handles over the live preview. When exactly one node with a `gizmo` is
 selected on the canvas, `PreviewGizmoOverlay` renders its visible points
 (subject to `showWhen`) as draggable handles — positioned in CSS px relative
-to the Fragment Output's `anchor`, Y-up — and dragging a handle writes
+to the Output node's `anchor`, Y-up — and dragging a handle writes
 straight to its bound `xParam`/`yParam` params (a uniform update, no
 recompile). A `GizmoConfig` can also declare `aspectHandles` (a perpendicular
 drag handle that writes a scalar `aspectParam`) and `outline` (an array of
@@ -491,7 +491,7 @@ sombra.setParams(stackId, { opacity_l2: 0.6 })                  // uniform fast 
 
 An empty list (or every layer hidden) outputs transparent and shows no thumbnail.
 
-### Fragment Output: Color, Alpha & Premultiplication
+### Output node: Color, Alpha & Premultiplication
 
 The `color` input is `vec4`. A `vec3` source coerces with alpha `1.0`; a `vec4` or `color` source's real alpha passes through unchanged. The connectable `alpha` input (default `1.0`) is combined with that color-derived alpha via the `alphaOp` param (`replace/multiply/max/add/subtract/min/difference`, default `multiply`) to produce the final alpha `a`. The node's actual write is premultiplied: `vec4(rgb * a, a)`. Graphs that never touch alpha (`a = 1`) render pixel-identical to before — output stays opaque.
 

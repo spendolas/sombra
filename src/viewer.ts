@@ -66,13 +66,13 @@ async function main() {
   }
 
   // Friendly message instead of a raw compile error when there is nothing
-  // to render (no Fragment Output, or one with nothing wired into it)
+  // to render (no Output node, or one with nothing wired into it)
   const outputNode = nodes.find((n) => n.data.type === 'fragment_output')
   const outputWired = outputNode && edges.some((e) => e.target === outputNode.id)
   if (!outputWired) {
     showError(
-      'Nothing to render: the shared graph has no connected Fragment Output.\n\n' +
-      'Wire a node into Fragment Output in the editor and share again.'
+      'Nothing to render: the shared graph has no connected Output node.\n\n' +
+      'Wire a node into the Output node in the editor and share again.'
     )
     return
   }
@@ -120,7 +120,7 @@ async function main() {
       renderer.updateUniforms(seedUniforms.map((u) => ({ name: u.name, value: Math.random() })))
     }
 
-    // Anchor from the Fragment Output node (editor parity — applyCompileResult)
+    // Anchor from the Output node (editor parity — applyCompileResult)
     const outputNode = nodes.find((n) => n.data.type === 'fragment_output')
     renderer.setAnchor(anchorToVec2((outputNode?.data.params?.anchor as string) ?? 'center'))
 

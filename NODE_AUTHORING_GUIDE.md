@@ -224,7 +224,7 @@ gizmo: {
   read via `ctx.inputs.<id>` in `glsl()`/`ir()` exactly as with any
   connectable param. `id` is the point's own identifier (used by
   `connectors`/`aspectHandles`/`outline`), not a param id.
-- Point values are **CSS px relative to the Fragment Output's anchor**,
+- Point values are **CSS px relative to the Output node's anchor**,
   **Y-up** — the same convention as the framework SRT `srt_translateX`/
   `srt_translateY` params. `src/utils/gizmo-coords.ts` (`pointPxToScreen`/
   `screenToPointPx`, exact inverses of each other) converts between that px
@@ -653,7 +653,7 @@ Key variable collections (full IDs in Claude memory file `figma-ds.md`):
 | `color_ramp` | Color Ramp | Color | `color/color-ramp.ts` | enum, hidden param, dynamicParams (per-stop colour uniforms), custom component (ColorRampEditor), presets |
 | `dither` | Dither | Effect | `postprocess/pixel-grid.ts` | connectable (pixelSize, threshold, dither), enum (shape: square/circle/diamond/triangle), addFunction (bayer + SDF), gl_FragCoord, showWhen |
 | `quantize_uv` | Quantize UV | Effect | `postprocess/quantize-uv.ts` | connectable (pixelSize), gl_FragCoord, frozen-ref UV output |
-| `fragment_output` | Fragment Output | Output | `output/fragment-output.ts` | master output (one per graph) |
+| `fragment_output` | Output | Output | `output/fragment-output.ts` | master output (one per graph) |
 
 All files are under `src/nodes/`. Use the closest match as a starting template for new nodes.
 

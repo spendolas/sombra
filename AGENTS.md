@@ -136,7 +136,7 @@ npm run verify:node-sections    # section collapse state: no history, no compile
 npm run verify:node-sections-ui # Transform gathered wires, open-on-drag (mouse+touch), persistence, inline rename — live editor (Chrome)
 npm run verify:image-on-load-ui # saved image shows after a reload without touching the canvas, both backends (Chrome)
 npm run verify:node-previews-ui               # node previews show their own node, current state: edit mid-compile, deleted node, late frame, rejected draw, deep chains (Chrome)
-npm run verify:graph-clipboard                # duplicate / paste: fresh ids, incoming wires kept, one Fragment Output, one undo step, untrusted clipboard text
+npm run verify:graph-clipboard                # duplicate / paste: fresh ids, incoming wires kept, one Output node, one undo step, untrusted clipboard text
 npm run verify:edit-shortcuts-ui              # Cmd+D, Cmd+C / Cmd+V, Up / Down in number fields (Shift = x10), Shift+1 / 2 / 0 zoom — live editor (Chrome)
 npm run verify:modal-shell-ui                 # every modal shares one look and closes the same way: scrim, Esc, not on a drag out (Chrome)
 npm run verify:math-node                      # Math node: A / B sliders on both backends; graphs saved before them load and render the same
@@ -154,7 +154,7 @@ npm run verify:ramp-knobs:gpu # one stop's alpha → 0 clears exactly its band, 
 - **Fullscreen quad**: 2 triangles covering clip space (-1 to 1), vertex shader passes through, fragment shader does all the work
 - **Shader compilation**: Graph nodes → topological sort → GLSL code generation → WebGL program compilation
 - **Uniforms**: Built-in `u_time`, `u_resolution`, `u_mouse`, `u_ref_size`, `u_frame_scale`, `u_dpr`, `u_viewport`; user-defined uniforms from node parameters
-- **Fixed reference sizing**: `u_ref_size` is a constant (`REFERENCE_SIZE = 512`, shared in `src/renderer/constants.ts`), NOT captured per-canvas. `auto_uv` = `(fragXY - u_resolution*u_anchor) / (u_frame_scale * u_ref_size) + u_anchor` is anchor-relative — resizing reveals/hides edges without zoom/distortion and pins content to the Fragment Output anchor
+- **Fixed reference sizing**: `u_ref_size` is a constant (`REFERENCE_SIZE = 512`, shared in `src/renderer/constants.ts`), NOT captured per-canvas. `auto_uv` = `(fragXY - u_resolution*u_anchor) / (u_frame_scale * u_ref_size) + u_anchor` is anchor-relative — resizing reveals/hides edges without zoom/distortion and pins content to the Output node anchor
 - **`u_frame_scale` vs `u_dpr`**: `u_frame_scale` is the reference↔device ratio for layout/composition (auto_uv + all scene-locked features scale by it, so feature size in reference units is resolution/framing-invariant); `u_dpr` is a pure device-density knob. Live: both = `min(devicePixelRatio,2)×dprScale`. Export: `computeFraming` sets `u_frame_scale` = framing scale, `u_dpr` = 1. Gate: `npm run verify:frame-scale-invariance`
 - **Preview rendering**: Single offscreen WebGL context captures frames to `<img>` for per-node previews
 

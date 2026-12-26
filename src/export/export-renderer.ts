@@ -45,7 +45,7 @@ export interface ExportFrameUniforms {
    * supersample hook raises it without moving the framing.
    */
   uDpr: number
-  /** Fragment Output anchor, default [0.5, 0.5]. Drives `u_anchor`. */
+  /** Output node anchor, default [0.5, 0.5]. Drives `u_anchor`. */
   anchor: [number, number]
 }
 

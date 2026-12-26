@@ -32,7 +32,7 @@ interface CompilerState {
   hasErrors: boolean
 
   /**
-   * Whether the master output (Fragment Output) has alpha < 1 anywhere — probed
+   * Whether the master output (Output node) has alpha < 1 anywhere — probed
    * by the renderer after each compile / on settled uniform changes. Runtime-only
    * (never persisted). Anything that cares about transparency polls this: the
    * background switcher hides entirely when the output is fully opaque, since

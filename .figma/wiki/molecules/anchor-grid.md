@@ -16,18 +16,19 @@
 ## Purpose
 
 3×3 pin-position toggle grid replacing the dropdown for anchor-style enum
-params (Fragment Output → Anchor). Activated per-param via
+params (Output node → Anchor). Activated per-param via
 `NodeParameter.control: 'anchor-grid'` — requires exactly 9 options in
 row-major order (`tl tc tr / cl center cr / bl bc br`).
 
 ## Figma Screenshot
 
-"Anchor" label above a bordered, full-width 3×3 grid. Each outer cell shows an
+"Anchor" label above a bordered, full-width 16:9 3×3 grid (the shape of a
+screen). Each outer cell shows an
 arrow pointing at its position, the middle cell a dot; the active cell is
 filled indigo with a bright icon.
 
 > **Figma pending:** the Figma component still shows the old compact dot grid.
-> Update it (full width, arrow icons, `fg/subtle` icons) and add the eight
+> Update it (full width at 16:9, arrow icons, `fg/subtle` icons) and add the eight
 > `arrow*` icons to the icon set.
 
 ## Properties
@@ -49,7 +50,8 @@ filled indigo with a bright icon.
 
 | Property | Figma | Figma Variable | Code | Match |
 |---|---|---|---|---|
-| Cell size | ⅓ of the width × 20 | size/icon-md (`106:41`) | `w-full h-icon-md` | pending |
+| Grid shape | 16:9, full width | — | `w-full aspect-video` | pending |
+| Cell size | ⅓ × ⅓ of the grid | — | `w-full h-full` | pending |
 | Cell radius | 2px | radius/xs (`336:7`) | `rounded-xs` | ✅ |
 | Grid gap + padding | 2px | spacing/2xs (`216:1079`) | `gap-2xs p-2xs` | ✅ |
 | Grid radius | 4px | radius/sm (`106:34`) | `rounded-sm` | ✅ |

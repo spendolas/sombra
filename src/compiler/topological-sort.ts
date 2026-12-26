@@ -1,6 +1,6 @@
 /**
  * Topological sort for shader node graphs
- * Orders nodes from Fragment Output backward to ensure dependencies are met
+ * Orders nodes from Output node backward to ensure dependencies are met
  */
 
 import type { Node, Edge } from '@xyflow/react'
@@ -8,11 +8,11 @@ import type { NodeData, EdgeData } from '../nodes/types'
 
 /**
  * Perform topological sort on the node graph
- * Starts from Fragment Output and works backward through dependencies
+ * Starts from Output node and works backward through dependencies
  *
  * @param nodes All nodes in the graph
  * @param edges All edges in the graph
- * @returns Ordered array of node IDs (Fragment Output is last)
+ * @returns Ordered array of node IDs (Output node is last)
  * @throws Error if graph has cycles or multiple output nodes
  */
 export function topologicalSort(
@@ -28,15 +28,15 @@ export function topologicalSort(
     if (!node) throw new Error(`Start node "${startNodeId}" not found.`)
     startId = node.id
   } else {
-    // Find the Fragment Output node (should be exactly one)
+    // Find the Output node (should be exactly one)
     const outputNodes = nodes.filter((node) => node.data.type === 'fragment_output')
 
     if (outputNodes.length === 0) {
-      throw new Error('No Fragment Output node found. Add one to complete the graph.')
+      throw new Error('No Output node found. Add one to complete the graph.')
     }
 
     if (outputNodes.length > 1) {
-      throw new Error('Multiple Fragment Output nodes found. Only one is allowed.')
+      throw new Error('Multiple Output nodes found. Only one is allowed.')
     }
 
     startId = outputNodes[0].id

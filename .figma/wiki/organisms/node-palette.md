@@ -47,9 +47,9 @@ Vertical list of all 23 node types organized by 7 categories: COLOR, INPUT, MATH
 | Math | 7 | Math, Trig, Mix, Smoothstep, Remap, Turbulence, Ridged |
 | Noise | 3 | Noise, FBM, Domain Warp |
 | Post-process | 3 | Pixel Grid, Bayer Dither, Quantize UV |
-| Output | 1 | Fragment Output |
+| Output | 1 | Output |
 
-**Total:** 24 items (23 node types + Fragment Output)
+**Total:** 24 items (23 node types + Output node)
 
 Each item is:
 - 1x Category Header atom (per category)

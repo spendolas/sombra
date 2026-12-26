@@ -32,7 +32,7 @@ const CASES: Case[] = [
     messages: [
       "Noise: parameter 'scale' has no connection and no default",
       'Blur: source must be connected for a multi-pass effect',
-      'Fragment Output: color input is required',
+      'Output: color input is required',
       'Stack: layer_2 is wired but never read',
     ],
   },
