@@ -107,14 +107,16 @@ async function suite(browser: Browser, url: string, backend: 'webgl2' | 'webgpu'
   step('edit during compile')
   // --- 1. an edit made while the preview is compiling -------------------------
   {
-    const id = await add('color_constant', 100, 100, { color: RED })
+    // One flat colour. (The Color node itself has no preview.)
+    const flat = (c: number[]) => ({ colorA: c, colorB: c })
+    const id = await add('checkerboard', 100, 100, flat(RED))
     await settle()
     const before = await preview(page, id)
     await set(page, '__workerDelay', 500)
-    await call(page, 'setParams', id, { color: GREEN })
+    await call(page, 'setParams', id, flat(GREEN))
     await page.waitForTimeout(200)
     const pending = await inFlight(page)
-    await call(page, 'setParams', id, { color: BLUE })
+    await call(page, 'setParams', id, flat(BLUE))
     await settle(2500)
     await set(page, '__workerDelay', 0)
     const after = await preview(page, id)
@@ -126,7 +128,7 @@ async function suite(browser: Browser, url: string, backend: 'webgl2' | 'webgpu'
 
     // --- 2. node deleted while compiling: no ghost under its id ---------------
     await set(page, '__workerDelay', 500)
-    await call(page, 'setParams', id, { color: GREEN })
+    await call(page, 'setParams', id, flat(GREEN))
     await page.waitForTimeout(200)
     const pendingDelete = await inFlight(page)
     await call(page, 'removeNode', id)

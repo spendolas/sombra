@@ -86,10 +86,21 @@ async function main() {
     const same = (a: Crop, b: Crop, what: string, tol = 0.02) => a.forEach((v, i) => assertClose(v, b[i], tol, `${what} [${a}]`))
 
     const editor = node.locator('[data-crop-editor]')
+    /** Fit the nodes in view: the starting zoom follows whatever graph the app opened with. */
+    const fit = async () => {
+      await page.mouse.click(1400, 60)
+      await page.keyboard.press('Shift+Digit1')
+      await page.waitForTimeout(600)
+    }
     /** Drag from one place in the picture to another, both in fractions of it. */
     const drag = async (from: [number, number], to: [number, number]) => {
       const r = (await editor.boundingBox())!
       const p = ([x, y]: [number, number]) => [r.x + x * r.width, r.y + y * r.height] as const
+      const hit = await page.evaluate(([x, y]) => {
+        const el = document.elementFromPoint(x, y)
+        return { inEditor: !!el?.closest('[data-crop-editor]'), el: el?.outerHTML.slice(0, 120) ?? 'nothing: off screen', zoom: document.querySelector<HTMLElement>('.react-flow__viewport')!.style.transform }
+      }, p(from))
+      assert(hit.inEditor, `the drag from ${from} would start on ${hit.el} at ${p(from)}, view ${hit.zoom}, editor ${JSON.stringify(r)}`)
       await page.mouse.move(...p(from))
       await page.mouse.down()
       await page.mouse.move(...p([(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]))
@@ -115,6 +126,7 @@ async function main() {
     })
     test('Crop opens the editor on the whole picture', async () => {
       await node.getByRole('button', { name: 'Crop' }).click()
+      await fit()
       const r = (await editor.boundingBox())!
       assertClose(r.width / r.height, 2, 0.05, 'editor proportions')
       assert((await node.getByRole('button', { name: 'Reset' }).count()) === 0, 'Reset is offered with nothing to reset')
