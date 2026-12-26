@@ -26,7 +26,7 @@ import { IconButton } from '@/components/IconButton'
 import { RgbaColorPicker, type Rgba } from '@/components/RgbaColorPicker'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { WiredParamRow, type WiredValue } from '@/components/WiredParamRow'
-import { resolveConstantSource, formatterForStep } from '../utils/wired-source'
+import { resolveConstantSource, formatterFor } from '../utils/wired-source'
 import { NODE_BODIES } from '@/components/node-bodies'
 import { cn } from '@/lib/utils'
 import { ds } from '@/generated/ds'
@@ -350,7 +350,7 @@ export const ShaderNode = memo(({ id, data }: NodeProps) => {
         source={{ node: info.label, output: info.output }}
         value={value}
         range={[param.min ?? 0, param.max ?? 1]}
-        formatValue={formatterForStep(param.step)}
+        formatValue={formatterFor(param)}
         handle={handle}
         className="nodrag"
       />

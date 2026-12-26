@@ -9,6 +9,7 @@
  */
 
 import { hashNodeId } from '@/nodes/input/random'
+import type { NodeParameter } from '@/nodes/types'
 
 export type WiredRgbaValue = [number, number, number, number]
 
@@ -64,8 +65,9 @@ export function resolveConstantSource(
   }
 }
 
-/** Number formatting for a param row: as many decimals as its step needs, at least two. */
-export function formatterForStep(step: number | undefined): (v: number) => string {
+/** Number formatting for a param row: as many decimals as its step needs, at least two; percent as the slider shows it. */
+export function formatterFor({ step, display }: Pick<NodeParameter, 'step' | 'display'>): (v: number) => string {
+  if (display === 'percent') return (v) => `${Math.round(v * 100)}%`
   const s = step && step > 0 ? step : 0.01
   const d = s >= 1 ? 0 : Math.min(4, Math.max(2, Math.ceil(-Math.log10(s) - 1e-9)))
   return (v) => v.toFixed(d)

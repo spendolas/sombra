@@ -18,6 +18,7 @@ import { icons, type IconName } from '@/components/icons'
 import { ColorSwatch } from '@/components/ColorSwatch'
 import { IconButton } from '@/components/IconButton'
 import { arrowSteps } from '@/utils/arrow-step'
+import { evalMath } from '@/utils/eval-math'
 
 export type Rgba = [number, number, number, number]
 type View = 'hex' | 'rgb' | 'hsb' | 'hsl'
@@ -153,6 +154,34 @@ interface Props {
   className?: string
   /** optional icon overlaid on the popover trigger swatch (e.g. 'pipette' for the export matte) */
   triggerIcon?: IconName
+}
+
+/** One channel's number. A plain number applies as it is typed, a sum on Enter or leaving the field. */
+function ChannelField({ label, value, max, onChange }: { label: string; value: number; max: number; onChange: (n: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const finish = () => {
+    const n = draft === null ? null : evalMath(draft, value)
+    if (n !== null && n !== value) onChange(n)
+    setDraft(null)
+  }
+  return (
+    <input type="text" inputMode="decimal" spellCheck={false} aria-label={label} value={draft ?? value}
+      onChange={(e) => {
+        const text = e.target.value
+        setDraft(text)
+        if (/^\d+(\.\d*)?$/.test(text)) onChange(Number(text))
+      }}
+      onBlur={finish}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') finish()
+        const steps = arrowSteps(e)
+        if (steps === 0) return
+        e.preventDefault()
+        onChange(Math.min(max, Math.max(0, (draft === null ? value : evalMath(draft, value) ?? value) + steps)))
+        setDraft(null)
+      }}
+      className={ds.colorPicker.channelValue} />
+  )
 }
 
 export function RgbaColorPicker({ value, onChange, mode = 'popover', showAlpha = true, label, className, triggerIcon }: Props) {
@@ -320,18 +349,8 @@ export function RgbaColorPicker({ value, onChange, mode = 'popover', showAlpha =
           <div key={key} className={ds.colorPicker.channelRow}>
             <div className={ds.colorPicker.channelHead}>
               <span className={ds.colorPicker.channelLabel}>{spec.label}</span>
-              <input type="number" min={0} max={spec.max} value={disp} aria-label={spec.label}
-                onChange={(e) => { const n = parseFloat(e.target.value); if (isNaN(n)) return; const f = clamp01(n / spec.max); if (spec.alpha) commit(hsv, f); else commit(spec.set(f)) }}
-                onKeyDown={(e) => {
-                  // The browser's own arrow step ignores Shift
-                  const steps = arrowSteps(e)
-                  if (steps === 0) return
-                  e.preventDefault()
-                  const f = clamp01((disp + steps) / spec.max)
-                  if (spec.alpha) commit(hsv, f)
-                  else commit(spec.set(f))
-                }}
-                className={ds.colorPicker.channelValue} />
+              <ChannelField label={spec.label} value={disp} max={spec.max}
+                onChange={(n) => { const f = clamp01(n / spec.max); if (spec.alpha) commit(hsv, f); else commit(spec.set(f)) }} />
             </div>
             <TrackSlider ariaLabel={spec.label} value={frac} onChange={(f) => { if (spec.alpha) commit(hsv, f); else commit(spec.set(f)) }} style={style} handleColor={spec.alpha ? alphaHandleFill(r, g, b, a) : rgbaCss(r, g, b, 1)} />
           </div>

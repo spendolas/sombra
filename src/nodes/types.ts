@@ -53,6 +53,8 @@ export interface NodeParameter {
   min?: number                  // For numeric types
   max?: number                  // For numeric types
   step?: number                 // Step increment for sliders
+  /** How the number is shown and typed. 'percent': 1 reads "100%". The stored value is unchanged. */
+  display?: 'percent'
   options?: Array<{ value: string; label: string }>  // For enum type
   /**
    * Alternate UI control for an enum param. 'anchor-grid' renders a 3×3
@@ -141,7 +143,7 @@ export function getSpatialParams(spatial: SpatialConfig): NodeParameter[] {
       case 'scale':
         params.push({
           id: 'srt_scale', label: 'Scale', type: 'float', default: 1.0,
-          min: 0.05, max: 5, step: 0.01,
+          min: 0.05, max: 5, step: 0.01, display: 'percent',
           connectable: true, updateMode: 'uniform',
         })
         break
@@ -149,12 +151,12 @@ export function getSpatialParams(spatial: SpatialConfig): NodeParameter[] {
         params.push(
           {
             id: 'srt_scaleX', label: 'Scale X', type: 'float', default: 1.0,
-            min: 0.05, max: 5, step: 0.01,
+            min: 0.05, max: 5, step: 0.01, display: 'percent',
             connectable: true, updateMode: 'uniform',
           },
           {
             id: 'srt_scaleY', label: 'Scale Y', type: 'float', default: 1.0,
-            min: 0.05, max: 5, step: 0.01,
+            min: 0.05, max: 5, step: 0.01, display: 'percent',
             connectable: true, updateMode: 'uniform',
           },
         )

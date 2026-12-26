@@ -5,6 +5,7 @@
  * - Blender-style label scrub (drag anywhere on label row)
  * - Shift+drag fine control (10x smaller step) — shift can be pressed anytime during drag
  * - Double-click to reset to default
+ * - Sums while editing a value (eval-math.ts): "3*1.5", or "*2" for twice as much
  * - Up / Down while editing a value: one step, Shift for ten; Esc restores
  * - Filled track with no visible thumb
  * - Dual-thumb range mode for [min, max] pairs
@@ -17,6 +18,7 @@ import { useRef, useState, useCallback, useEffect } from 'react'
 import { cn } from '@/lib/utils'
 import { ds } from '@/generated/ds'
 import { arrowSteps } from '@/utils/arrow-step'
+import { evalMath } from '@/utils/eval-math'
 
 interface SombraSliderProps {
   label: string | [string, string]
@@ -25,6 +27,8 @@ interface SombraSliderProps {
   min?: number
   max?: number
   step?: number
+  /** Show and type the value as a percentage: 1 is "100%". */
+  percent?: boolean
   defaultValue?: number | [number, number]
   disabled?: boolean
   className?: string
@@ -63,6 +67,7 @@ function SombraSlider({
   min = 0,
   max = 1,
   step = 0.01,
+  percent = false,
   defaultValue,
   disabled = false,
   className,
@@ -75,6 +80,20 @@ function SombraSlider({
   const [editText, setEditText] = useState('')
   /** Value before the first arrow-key step of this edit, for Esc; null = not stepped. */
   const preStepValue = useRef<number | [number, number] | null>(null)
+
+  // The value as its field shows it, and back. A percentage is typed with or without the %.
+  const fieldText = useCallback(
+    (v: number) => (percent ? formatValue(v * 100, step * 100) : formatValue(v, step)),
+    [percent, step]
+  )
+  const shownText = (v: number) => fieldText(v) + (percent ? '%' : '')
+  const readField = useCallback(
+    (text: string, current: number) => {
+      const n = percent ? evalMath(text.replace(/%/g, ''), current * 100) : evalMath(text, current)
+      return n === null ? null : percent ? n / 100 : n
+    },
+    [percent]
+  )
 
   // Refs for latest values (accessed in window listeners without stale closures)
   const valueRef = useRef(value)
@@ -263,10 +282,10 @@ function SombraSlider({
         ? (which === 'lo' ? (value as [number, number])[0] : (value as [number, number])[1])
         : (value as number)
       preStepValue.current = null
-      setEditText(formatValue(v, step))
+      setEditText(fieldText(v))
       setEditingField(which)
     },
-    [disabled, isRange, value, step]
+    [disabled, isRange, value, fieldText]
   )
 
   /** Store `v` in the edited field, keeping lo <= hi. Returns what was stored. */
@@ -287,14 +306,14 @@ function SombraSlider({
   const commitEdit = useCallback(
     (which: 'single' | 'lo' | 'hi') => {
       const current = isRange ? (value as [number, number])[which === 'lo' ? 0 : 1] : (value as number)
-      const parsed = parseFloat(editText)
+      const parsed = readField(editText, current)
       // Untouched text (or text the arrow keys already applied) is not an edit.
-      if (!isNaN(parsed) && editText !== formatValue(current, step)) {
+      if (parsed !== null && editText !== fieldText(current)) {
         applyEdit(which, snap(parsed, step, min))
       }
       setEditingField(null)
     },
-    [editText, min, step, isRange, value, applyEdit]
+    [editText, min, step, isRange, value, applyEdit, fieldText, readField]
   )
 
   const handleEditKeyDown = useCallback(
@@ -309,12 +328,12 @@ function SombraSlider({
       e.preventDefault() // the caret jumping to the start / end
       const current = isRange ? (value as [number, number])[which === 'lo' ? 0 : 1] : (value as number)
       // Step from the exact value unless the text was changed: it shows fewer digits.
-      const typed = parseFloat(editText)
-      const from = isNaN(typed) || editText === formatValue(current, step) ? current : typed
+      const typed = readField(editText, current)
+      const from = typed === null || editText === fieldText(current) ? current : typed
       preStepValue.current ??= value
-      setEditText(formatValue(applyEdit(which, snap(from + steps * step, step, min)), step))
+      setEditText(fieldText(applyEdit(which, snap(from + steps * step, step, min))))
     },
-    [commitEdit, applyEdit, editText, isRange, value, onChange, step, min]
+    [commitEdit, applyEdit, editText, isRange, value, onChange, step, min, fieldText, readField]
   )
 
   // Sync dragging cursor style on body
@@ -333,7 +352,7 @@ function SombraSlider({
   const under = sides.includes('under')
   const valueClass = (i: number) => (sides[i] ? ds.floatSlider.valueOut : ds.floatSlider.value)
   const rangeHint = over || under
-    ? `Outside the slider's range (${formatValue(min, step)} to ${formatValue(max, step)})`
+    ? `Outside the slider's range (${shownText(min)} to ${shownText(max)})`
     : undefined
 
   return (
@@ -376,7 +395,7 @@ function SombraSlider({
                   className={valueClass(0)}
                   onClick={(e) => handleValueClick(e, 'lo')}
                 >
-                  {formatValue(vals[0], step)}
+                  {shownText(vals[0])}
                 </span>
               )}
             </div>
@@ -401,7 +420,7 @@ function SombraSlider({
                   className={valueClass(1)}
                   onClick={(e) => handleValueClick(e, 'hi')}
                 >
-                  {formatValue(vals[isRange ? 1 : 0], step)}
+                  {shownText(vals[isRange ? 1 : 0])}
                 </span>
               )}
               <span className={ds.floatSlider.label}>{labels[1] || labels[0]}</span>
@@ -428,7 +447,7 @@ function SombraSlider({
                 className={valueClass(0)}
                 onClick={(e) => handleValueClick(e, 'single')}
               >
-                {formatValue(vals[0], step)}
+                {shownText(vals[0])}
               </span>
             )}
           </div>

@@ -130,6 +130,7 @@ export function FloatSlider({ param, value, onChange, disabled }: FloatSliderPro
       min={param.min ?? 0}
       max={param.max ?? 1}
       step={param.step ?? 0.01}
+      percent={param.display === 'percent'}
       defaultValue={param.default as number}
       disabled={disabled}
     />

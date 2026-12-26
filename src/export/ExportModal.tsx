@@ -26,6 +26,7 @@ import { actionButtonClass } from '@/components/action-button-class'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { icons } from '@/components/icons'
 import { arrowSteps } from '@/utils/arrow-step'
+import { evalMath } from '@/utils/eval-math'
 import { previewCanvasSize } from '@/utils/preview-canvas-size'
 import { useCompilerStore } from '@/stores/compilerStore'
 import { useSettingsStore } from '@/stores/settingsStore'
@@ -228,66 +229,8 @@ function formatDur(s: number): string {
 const clampInt = (v: number, min: number, max: number, fallback: number) =>
   Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : fallback
 
-// Evaluate a basic arithmetic expression (+ − × ÷ and parentheses) so the size
-// fields accept things like "1920/2" or "1080*2". Hand-rolled recursive descent
-// — never eval()/Function() (CSP-safe). Returns null on any malformed input.
-function evalMath(input: string): number | null {
-  const s = input.trim()
-  if (s === '' || !/^[\d+\-*/(). ]+$/.test(s)) return null
-  let i = 0
-  const skip = () => {
-    while (s[i] === ' ') i++
-  }
-  const factor = (): number => {
-    skip()
-    if (s[i] === '(') {
-      i++
-      const v = expr()
-      skip()
-      if (s[i] === ')') i++
-      return v
-    }
-    if (s[i] === '-') {
-      i++
-      return -factor()
-    }
-    if (s[i] === '+') {
-      i++
-      return factor()
-    }
-    let num = ''
-    while (i < s.length && /[\d.]/.test(s[i])) num += s[i++]
-    return num === '' ? NaN : parseFloat(num)
-  }
-  const term = (): number => {
-    let v = factor()
-    skip()
-    while (s[i] === '*' || s[i] === '/') {
-      const op = s[i++]
-      const r = factor()
-      v = op === '*' ? v * r : v / r
-      skip()
-    }
-    return v
-  }
-  function expr(): number {
-    let v = term()
-    skip()
-    while (s[i] === '+' || s[i] === '-') {
-      const op = s[i++]
-      const r = term()
-      v = op === '+' ? v + r : v - r
-      skip()
-    }
-    return v
-  }
-  const result = expr()
-  skip()
-  return i === s.length && Number.isFinite(result) ? result : null
-}
-
 // A number field that never fights the typist: it shows raw text while focused
-// and only validates (round + clamp) on blur / Enter. type=text + inputMode
+// and only validates (sums, round + clamp) on blur / Enter. type=text + inputMode
 // avoids the native spin arrows entirely.
 function NumberField({
   value,
@@ -296,7 +239,6 @@ function NumberField({
   min,
   max,
   className,
-  allowMath,
 }: {
   value: number
   onCommit: (n: number) => void
@@ -304,13 +246,11 @@ function NumberField({
   min: number
   max: number
   className?: string
-  /** Accept arithmetic expressions ("1920/2") — evaluated on commit. */
-  allowMath?: boolean
 }) {
   const [text, setText] = useState<string | null>(null)
   const commit = () => {
     if (text === null) return
-    const parsed = allowMath ? evalMath(text) : Number(text)
+    const parsed = evalMath(text, value)
     onCommit(clampInt(parsed ?? NaN, min, max, value))
     setText(null)
   }
@@ -332,7 +272,7 @@ function NumberField({
         const steps = arrowSteps(e)
         if (steps !== 0) {
           e.preventDefault()
-          const typed = allowMath ? evalMath(text ?? '') : Number(text)
+          const typed = evalMath(text ?? '', value)
           setText(String(clampInt((typed ?? value) + steps, min, max, value)))
         }
       }}
@@ -351,7 +291,7 @@ function DurationField({ value, onChange }: { value: number; onChange: (n: numbe
   }
   const commit = () => {
     if (text === null) return
-    onChange(clampInt(Number(text), 1, 3600, value))
+    onChange(clampInt(evalMath(text, value) ?? NaN, 1, 3600, value))
     setText(null)
   }
   const stepBtn =
@@ -376,7 +316,7 @@ function DurationField({ value, onChange }: { value: number; onChange: (n: numbe
           const steps = arrowSteps(e)
           if (steps !== 0) {
             e.preventDefault()
-            setText(String(clampInt(Number(text) + steps, 1, 3600, value)))
+            setText(String(clampInt((evalMath(text ?? '', value) ?? value) + steps, 1, 3600, value)))
           }
         }}
         className="min-w-0 flex-1 bg-transparent text-center text-mono-value text-fg outline-none"
@@ -1154,7 +1094,6 @@ export function ExportModal({ open, onClose }: { open: boolean; onClose: () => v
                       ariaLabel="Width"
                       min={16}
                       max={7680}
-                      allowMath
                       value={outW}
                       onCommit={(n) => {
                         if (sizeSrc !== 'custom') setCustomH(outH)
@@ -1168,7 +1107,6 @@ export function ExportModal({ open, onClose }: { open: boolean; onClose: () => v
                       ariaLabel="Height"
                       min={16}
                       max={7680}
-                      allowMath
                       value={outH}
                       onCommit={(n) => {
                         if (sizeSrc !== 'custom') setCustomW(outW)
