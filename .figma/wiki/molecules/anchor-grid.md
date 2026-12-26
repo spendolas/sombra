@@ -22,9 +22,8 @@ row-major order (`tl tc tr / cl center cr / bl bc br`).
 
 ## Figma Screenshot
 
-"Anchor" label above a bordered, full-width 16:9 3×3 grid (the shape of a
-screen). Each outer cell shows an
-arrow pointing at its position, the middle cell a dot; the active cell is
+"Anchor" label above a bordered, full-width square 3×3 grid. Each outer cell
+shows an arrow pointing at its position, the middle cell a dot; the active cell is
 filled indigo with a bright icon.
 
 ## Properties
@@ -46,7 +45,7 @@ filled indigo with a bright icon.
 
 | Property | Figma | Figma Variable | Code | Match |
 |---|---|---|---|---|
-| Grid shape | 16:9, full width | — | `w-full aspect-video` | ✅ |
+| Grid shape | square, full width | — | `w-full aspect-square` | ✅ |
 | Cell size | ⅓ × ⅓ of the grid | — | `w-full h-full` | ✅ |
 | Cell radius | 2px | radius/xs (`336:7`) | `rounded-xs` | ✅ |
 | Grid gap + padding | 2px | spacing/2xs (`216:1079`) | `gap-2xs p-2xs` | ✅ |
