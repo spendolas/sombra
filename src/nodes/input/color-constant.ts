@@ -10,6 +10,8 @@ export const colorConstantNode: NodeDefinition = {
   label: 'Color',
   category: 'Input',
   description: 'Constant RGBA color value',
+  // The swatch already shows the colour; a thumbnail of it adds nothing.
+  hidePreview: true,
 
   inputs: [],
 
