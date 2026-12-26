@@ -34,7 +34,7 @@ No visible thumb — the fill edge IS the thumb.
 - **Click value to edit** — inline text input for precise entry
 - **Dual-thumb range mode** — `[number, number]` value renders two fill edges with highlighted range between
 - **Track shows param range** — scrub/text entry allow values beyond visible range
-- **Out-of-range mark** — a value past an end is kept as is; its number turns `warning` (`floatSlider.valueOut`) and a 10px `warning` cap shows at the end it passed (`sliderTrack.capOver` / `capUnder`), with a hover hint naming the range. A value exactly on an end is not marked. The Wired Param Row marks a constant the same way (`tickOut`, `valueOut`). These parts are not drawn in Figma yet (`figmaNodeId: null`).
+- **Out-of-range mark** — a value past an end is kept as is; its number turns `warning` (`floatSlider.valueOut`) and a 10px `warning` cap shows at the end it passed (`sliderTrack.capOver` / `capUnder`), with a hover hint naming the range. A value exactly on an end is not marked. The Wired Param Row marks a constant the same way (`tickOut`, `valueOut`). In Figma: [Above range](https://www.figma.com/design/rkjKvEFljv5OkNzmAIHKVa/Sombra?node-id=1035-7442), [Below range](https://www.figma.com/design/rkjKvEFljv5OkNzmAIHKVa/Sombra?node-id=1035-7455), [wired](https://www.figma.com/design/rkjKvEFljv5OkNzmAIHKVa/Sombra?node-id=1035-7467).
 - **nodrag nowheel** — prevents React Flow canvas interference
 
 ## Properties

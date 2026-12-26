@@ -1369,16 +1369,24 @@
           ]
         },
         "capOver": {
-          "figmaNodeId": null,
+          "figmaNodeId": "1035:7441",
           "fill": "warning",
           "width": "[10px]",
-          "extra": "absolute top-0 bottom-0 right-0 box-content border-l-2 border-surface-raised"
+          "extra": "absolute top-0 bottom-0 right-0 box-content border-l-2 border-surface-raised",
+          "auditIgnore": [
+            "height.mode",
+            "height.px"
+          ]
         },
         "capUnder": {
-          "figmaNodeId": null,
+          "figmaNodeId": "1035:7454",
           "fill": "warning",
           "width": "[10px]",
-          "extra": "absolute top-0 bottom-0 left-0 box-content border-r-2 border-surface-raised"
+          "extra": "absolute top-0 bottom-0 left-0 box-content border-r-2 border-surface-raised",
+          "auditIgnore": [
+            "height.mode",
+            "height.px"
+          ]
         }
       }
     },
@@ -1466,7 +1474,7 @@
           "extra": "bg-transparent text-right outline-none border-b border-indigo nodrag"
         },
         "valueOut": {
-          "figmaNodeId": null,
+          "figmaNodeId": "1035:7445",
           "textStyle": "text-mono-value",
           "textColor": "warning",
           "cursor": "text",
@@ -3883,7 +3891,7 @@
           "textColor": "fg-subtle"
         },
         "tickOut": {
-          "figmaNodeId": null,
+          "figmaNodeId": "1035:7477",
           "position": "absolute",
           "fill": "warning",
           "radius": "xs",
@@ -3892,7 +3900,7 @@
           "extra": "top-1/2 -translate-x-1/2 -translate-y-1/2"
         },
         "valueOut": {
-          "figmaNodeId": null,
+          "figmaNodeId": "1035:7474",
           "textStyle": "text-mono-value",
           "textColor": "warning",
           "extra": "whitespace-nowrap"
