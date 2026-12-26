@@ -435,7 +435,7 @@ function verify(
 {
   const [g, i] = ctx({
     nodeId: 'trig-bbb222',
-    inputs: { value: 'node_time_xyz_time', frequency: 'u_trig_bbb222_frequency', amplitude: 'u_trig_bbb222_amplitude' },
+    inputs: { value: 'node_time_xyz_time', frequency: 'u_trig_bbb222_frequency', amplitude: 'u_trig_bbb222_amplitude', phase: 'u_trig_bbb222_phase' },
     outputs: { result: 'node_trig_bbb222_result' },
     params: { func: 'sin', frequency: 1.0, amplitude: 1.0 },
   })
@@ -664,7 +664,7 @@ function verify(
 {
   const [g, i] = ctx({
     nodeId: 'hue-lll222',
-    inputs: { color: 'node_noise_xyz_color', shift: 'u_hue_lll222_shift' },
+    inputs: { color: 'node_noise_xyz_color', shift: 'u_hue_lll222_shift', saturation: 'u_hue_lll222_saturation', lightness: 'u_hue_lll222_lightness' },
     outputs: { result: 'node_hue_lll222_result' },
     params: { shift: 45 },
   })

@@ -80,6 +80,13 @@ test('a slider value reaches both backends, survives file and link, and does not
   for (const { nodes } of [file, link]) assert(nodes.find((x) => x.id === 'm')!.data.params.in_1 === 1, 'value lost')
 })
 
+test('16 values all reach both backends, and no more than 16', () => {
+  for (const [asked, got] of [[16, 16], [40, 16]]) {
+    const { nodes, edges } = oldGraph('add', asked)
+    same(Object.keys(uniformsOf(nodes, edges)).length, got - 1, `${asked} asked, one wired`)
+  }
+})
+
 test('a non-number value from a crafted file falls back to the default', () => {
   const g = oldGraph('multiply')
   g.nodes[1].data.params.in_1 = 'x'

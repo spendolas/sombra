@@ -8,14 +8,15 @@ before the user releases the files.
 
 | Format | Detection | Multiplicity | Operation |
 |---|---|---:|---|
-| Image | PNG, JPEG, WebP, or GIF MIME/extension | Many | Append one Image node per successfully processed file |
+| Image | PNG, JPEG, WebP, GIF, or SVG MIME/extension | Many | Append one Image node per successfully processed file |
 | Sombra project | `.sombra` extension or `application/x-sombra` MIME | One | Decode and validate, confirm replacement, then load the project |
 
 Image drops use the same `processImageFile()` path as the Image node picker. Files
 are processed sequentially to cap peak bitmap memory; every successful result gets
 its own node and the whole batch is one undo step. Project drops use the packaged
 and legacy `.sombra` reader. Cancellation, invalid input, or failed confirmation
-leaves the current graph untouched.
+leaves the current graph untouched. SVG files are drawn to pixels on import (longest
+edge 2048), in their own proportions; scripts inside them never run.
 
 Project confirmation and import errors use the in-app `FileDropDialog`. It
 composes the generated Full Window Overlay, Node Info, button, typography, icon,

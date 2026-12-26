@@ -153,13 +153,14 @@ export const ShaderNode = memo(({ id, data }: NodeProps) => {
 
   // Dynamic input +/- handlers (must be before early return)
   const inputCount = Number(currentValues.inputCount) || 2
+  const maxInputCount = definition?.params?.find((p) => p.id === 'inputCount')?.max ?? 8
 
   const handleAddInput = useCallback(() => {
-    if (inputCount >= 8) return
+    if (inputCount >= maxInputCount) return
     updateNodeData(id, {
       params: { ...currentValues, inputCount: inputCount + 1 },
     })
-  }, [id, currentValues, inputCount, updateNodeData])
+  }, [id, currentValues, inputCount, maxInputCount, updateNodeData])
 
   const handleRemoveInput = useCallback(() => {
     if (inputCount <= 2) return
@@ -721,8 +722,8 @@ export const ShaderNode = memo(({ id, data }: NodeProps) => {
             <IconButton
               icon="plus"
               onClick={handleAddInput}
-              disabled={inputCount >= 8}
-              className={inputCount >= 8
+              disabled={inputCount >= maxInputCount}
+              className={inputCount >= maxInputCount
                 ? ds.button.solidDisabled
                 : ds.button.solid}
             />
