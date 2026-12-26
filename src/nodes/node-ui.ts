@@ -1,6 +1,7 @@
 /**
  * Editor view state stored on a node (`NodeData.ui`) — today, which collapsible
- * sections of its body the user left open or closed.
+ * sections of its body the user left open or closed, and whether the whole node
+ * is folded down to its header.
  *
  * Owner decision: a collapse is deliberate and must stay as the user left it,
  * across reloads (localStorage) and `.sombra` files. It is view state, not
@@ -15,6 +16,9 @@ import type { NodeData } from './types'
 
 /** The framework SRT section every spatial node carries. */
 export const TRANSFORM_SECTION = 'transform'
+
+/** The whole node, folded down to its header. Open by default. */
+export const NODE_SECTION = 'node'
 
 /** Default collapsed state per section id. Unknown sections default to open. */
 const SECTION_DEFAULT_COLLAPSED: Record<string, boolean> = {

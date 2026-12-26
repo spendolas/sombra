@@ -20,6 +20,7 @@ import { useSettingsStore } from '@/stores/settingsStore'
 import { TypedEdge } from './TypedEdge'
 import { useGraphClipboard } from './use-graph-clipboard'
 import { SNAP_GRID, useSnapDrag } from './use-snap-drag'
+import { useShiftSelect } from './use-shift-select'
 import { ds } from '@/generated/ds'
 import {
   FileDropDialog,
@@ -123,6 +124,7 @@ export function FlowCanvas({
   useGraphClipboard(wrapperRef)
   useZoomShortcuts()
   const onSnapPointerDown = useSnapDrag()
+  const shiftSelect = useShiftSelect()
   const prevSize = useRef<{ w: number; h: number } | null>(null)
   const initialFitStarted = useRef(false)
   const initialFitComplete = useRef(false)
@@ -419,7 +421,8 @@ export function FlowCanvas({
     <div
       ref={wrapperRef}
       className="relative w-full h-full"
-      onPointerDownCapture={onSnapPointerDown}
+      onPointerDownCapture={(e) => { onSnapPointerDown(e); shiftSelect.onPointerDown(e) }}
+      onClickCapture={shiftSelect.onClick}
       onDragEnterCapture={onFileDragEnter}
       onDragOverCapture={onFileDragOver}
       onDragLeaveCapture={onFileDragLeave}

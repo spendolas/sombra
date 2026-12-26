@@ -53,6 +53,8 @@
     "verify:modal-shell-ui": "tsx scripts/verify-modal-shell-ui.ts",
     "verify:undo-ui": "tsx scripts/verify-undo-ui.ts",
     "verify:number-fields-ui": "tsx scripts/verify-number-fields-ui.ts",
+    "verify:node-collapse-ui": "tsx scripts/verify-node-collapse-ui.ts",
+    "verify:floating-preview-ui": "tsx scripts/verify-floating-preview-ui.ts",
     "verify:rewire": "tsx scripts/verify-rewire.ts",
     "verify:canvas-editing-ui": "tsx scripts/verify-canvas-editing-ui.ts",
     "verify:edit-shortcuts-ui": "tsx scripts/verify-edit-shortcuts-ui.ts",

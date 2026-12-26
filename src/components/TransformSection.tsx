@@ -26,6 +26,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { Position, useConnection, useUpdateNodeInternals } from '@xyflow/react'
 import { SectionHeader } from '@/components/SectionHeader'
 import { BaseHandle } from '@/components/base-handle'
+import { useConnectionOver } from '@/components/use-connection-over'
 
 export interface TransformWire {
   /** The param id — and so the handle id the saved edge names. */
@@ -58,20 +59,7 @@ export function TransformSection({ nodeId, open, onToggle, wired, children }: Tr
   useEffect(() => { updateNodeInternals(nodeId) }, [layout, nodeId, updateNodeInternals])
 
   const connecting = useConnection((c) => c.inProgress)
-  // Selector returns a boolean, so the node re-renders only when the drag
-  // enters or leaves the header — not on every pointer move.
-  const dragOverHeader = useConnection((c) => {
-    if (!c.inProgress || open || !c.pointer) return false
-    const el = headerRef.current
-    if (!el) return false
-    // `pointer` is the raw drag position in px relative to the React Flow
-    // container (not flow units, and never snapped to a nearby handle as `to` is).
-    const pane = el.closest('.react-flow')?.getBoundingClientRect()
-    if (!pane) return false
-    const x = pane.left + c.pointer.x, y = pane.top + c.pointer.y
-    const r = el.getBoundingClientRect()
-    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
-  })
+  const dragOverHeader = useConnectionOver(headerRef, !open)
 
   const bodyId = `transform-${nodeId}`
   return (

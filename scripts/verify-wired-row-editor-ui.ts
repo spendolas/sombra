@@ -76,7 +76,7 @@ async function main() {
     // Open the Transform section if it is collapsed, so its rows are mounted (before AND after wiring).
     await page.evaluate((dots) => {
       const n = document.querySelector(`.react-flow__node[data-id="${dots}"]`)!
-      const b = n.querySelector('button[aria-expanded="false"]') as HTMLElement | null
+      const b = n.querySelector('button[aria-controls][aria-expanded="false"]') as HTMLElement | null
       b?.click()
     }, ids.dots)
     await page.waitForTimeout(500)
@@ -145,7 +145,7 @@ async function main() {
       assert(colr.value === '#FF000080', `hex ${colr.value}`)
     })
     test('Number → Transform scale: the same row inside the Transform section', () => {
-      assert(scale.isRow && scale.value === '1.50', `scale row: ${JSON.stringify(scale)}`)
+      assert(scale.isRow && scale.value === '150%', `scale row: ${JSON.stringify(scale)}`)
     })
     test('honesty: Time → Aspect keeps the plain "← Source" header, no row, no invented value', () => {
       assert(time.hasHandle, 'Aspect handle missing')

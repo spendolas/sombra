@@ -705,6 +705,15 @@
           },
           "align": "center",
           "overflow": "hidden"
+        },
+        "headerCollapsed": {
+          "figmaNodeId": null,
+          "radius": "md",
+          "extra": "border-b-0"
+        },
+        "headerDropTarget": {
+          "figmaNodeId": null,
+          "fill": "interactive/highlight"
         }
       }
     },
@@ -3148,17 +3157,26 @@
           "cursor": "pointer",
           "extra": "shrink-0"
         },
-        "help": {
+        "typeTag": {
+          "figmaNodeId": "993:3899",
+          "textStyle": "text-param",
+          "textColor": "fg-subtle",
+          "userSelect": "none",
+          "extra": "shrink-0 max-w-1/2 truncate cursor-default"
+        },
+        "collapse": {
           "figmaNodeId": null,
           "layout": "vertical",
           "align": "center",
           "justify": "center",
           "radius": "sm",
-          "textColor": "fg-dim",
+          "textColor": "fg-subtle",
+          "cursor": "pointer",
           "hover": {
-            "fill": "interactive/hover"
+            "fill": "interactive/hover",
+            "textColor": "fg-dim"
           },
-          "extra": "shrink-0 size-btn-md cursor-help"
+          "extra": "shrink-0"
         }
       }
     },

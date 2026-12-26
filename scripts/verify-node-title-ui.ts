@@ -251,7 +251,7 @@ test('Backspace/Delete in the field never reach the canvas delete handler or del
   await page.keyboard.press('Escape')
 })
 
-test('dragging inside the field or on the pencil does not move the node (nodrag)', async () => {
+test('dragging inside the field does not move the node (nodrag); dragging the pencil moves it and does not rename', async () => {
   await load('custom')
   // Control: a drag on the node body DOES move it.
   const before = await nodeTransform()
@@ -268,13 +268,15 @@ test('dragging inside the field or on the pencil does not move the node (nodrag)
   const pc = await center(sel('node-title-pencil'))
   await page.mouse.move(pc.x, pc.y)
   await page.mouse.down(); await page.mouse.move(pc.x - 50, pc.y + 30, { steps: 8 }); await page.mouse.up()
-  assert((await nodeTransform()) === start, `dragging the pencil moved the node: ${start} → ${await nodeTransform()}`)
-  // Field (the pencil press may have entered edit; make sure we're editing)
-  if (!(await field()).exists) await dblclickName()
+  // The pencil is part of the header, which drags the node; only a still click renames.
+  const dragged = await nodeTransform()
+  assert(dragged !== start, 'dragging the pencil did not move the node')
+  assert(!(await field()).exists, 'dragging the pencil opened the field')
+  await dblclickName()
   const ic = await center(sel('node-title-input'))
   await page.mouse.move(ic.x, ic.y)
   await page.mouse.down(); await page.mouse.move(ic.x + 60, ic.y + 30, { steps: 8 }); await page.mouse.up()
-  assert((await nodeTransform()) === start, `dragging in the field moved the node: ${start} → ${await nodeTransform()}`)
+  assert((await nodeTransform()) === dragged, `dragging in the field moved the node: ${dragged} → ${await nodeTransform()}`)
   assert((await field()).focused, 'field lost focus during the drag')
   await page.keyboard.press('Escape')
 })
@@ -298,7 +300,7 @@ test('a 63-character name truncates with an ellipsis, keeps the node 212 wide, f
   await load('long')
   const r = await page.evaluate((s) => {
     const el = document.querySelector(s) as HTMLElement
-    const tag = el.parentElement!.querySelector('[data-slot="node-title-type"]') as HTMLElement
+    const tag = el.closest('header')!.querySelector('[data-slot="node-title-type"]') as HTMLElement
     const node = document.querySelector('[data-testid="live-node"]')!.getBoundingClientRect()
     return { text: el.textContent, title: el.title, sw: el.scrollWidth, cw: el.clientWidth, overflow: getComputedStyle(el).textOverflow, tagFits: tag.scrollWidth <= tag.clientWidth, nodeW: node.width }
   }, sel('node-title-name'))
@@ -319,11 +321,14 @@ test('duplicate shows the amber warning (with its explanation) before the type t
     if (!el) return null
     const tag = document.querySelector(`${C} [data-slot="node-title-type"]`)!.getBoundingClientRect()
     const b = el.getBoundingClientRect()
-    return { title: el.title, svg: !!el.querySelector('svg'), w: b.width, h: b.height, color: getComputedStyle(el).color, before: b.right <= tag.left }
+    return { label: el.getAttribute('aria-label'), svg: !!el.querySelector('svg'), w: b.width, h: b.height, color: getComputedStyle(el).color, before: b.right <= tag.left }
   }, C)
   assert(w, 'no warning icon')
-  assert(w!.svg && w!.w === 16 && w!.h === 16, `warning icon box ${w!.w}×${w!.h}, svg ${w!.svg}`)
-  assert(w!.title === DUP_MSG, `tooltip "${w!.title}"`)
+  assert(w!.svg && w!.w === 24 && w!.h === 24, `warning icon box ${w!.w}×${w!.h}, svg ${w!.svg}`)
+  assert(w!.label === DUP_MSG, `label "${w!.label}"`)
+  await page.locator(sel('node-title-warning')).hover()
+  await page.waitForTimeout(600)
+  assert((await page.locator('[data-slot="tooltip"]').innerText()).includes(DUP_MSG), 'the tooltip does not explain the warning')
   assert(w!.color === 'rgb(251, 191, 36)', `warning colour ${w!.color}, expected amber`)
   assert(w!.before, 'warning is not beside (before) the type tag')
 })

@@ -3,7 +3,7 @@
  */
 
 import { memo, useCallback, useMemo, useRef, useEffect } from 'react'
-import { Position, useEdges, type NodeProps } from '@xyflow/react'
+import { Position, useEdges, useUpdateNodeInternals, type NodeProps } from '@xyflow/react'
 import { matchesShowWhen, type NodeData, type NodeParameter } from '../nodes/types'
 import { nodeRegistry } from '../nodes/registry'
 import { resolveParams } from '../nodes/resolve-dynamic'
@@ -18,7 +18,10 @@ import { useCompilerStore } from '../stores/compilerStore'
 import { BaseNode, BaseNodeHeader, BaseNodeContent } from '@/components/base-node'
 import { NodeTitle } from '@/components/NodeTitle'
 import { TransformSection, type TransformWire } from '@/components/TransformSection'
-import { isSectionCollapsed, TRANSFORM_SECTION } from '../nodes/node-ui'
+import { CollapsedNodeWires, type CollapsedWire } from '@/components/CollapsedNodeWires'
+import { useConnectionOver } from '@/components/use-connection-over'
+import { Tooltip } from '@/components/Tooltip'
+import { isSectionCollapsed, NODE_SECTION, TRANSFORM_SECTION } from '../nodes/node-ui'
 import { hasDuplicateLabel } from '../nodes/node-label'
 import { LabeledHandle } from '@/components/labeled-handle'
 import { BaseHandle } from '@/components/base-handle'
@@ -80,7 +83,7 @@ const NodePreview = memo(({ nodeId }: { nodeId: string }) => {
   }, [nodeId])
 
   return (
-    // The canvas is absolutely positioned inside a half-width square box so its
+    // The canvas is absolutely positioned inside a full-width square box so its
     // raster size (width/height attrs) never feeds the node's intrinsic width —
     // otherwise every node grows to the raster edge.
     <div className={ds.nodePreview.root}>
@@ -183,6 +186,21 @@ export const ShaderNode = memo(({ id, data }: NodeProps) => {
     [id, setSectionCollapsed]
   )
 
+  // The whole node folded down to its header. Same rules as a section: view
+  // state on the node, and a wire held over the header for a moment opens it.
+  const collapsed = isSectionCollapsed(nodeData, NODE_SECTION)
+  const setCollapsed = useCallback(
+    (next: boolean) => setSectionCollapsed(id, NODE_SECTION, next),
+    [id, setSectionCollapsed]
+  )
+  const headerRef = useRef<HTMLElement>(null)
+  const wireOverHeader = useConnectionOver(headerRef, collapsed)
+  useEffect(() => {
+    if (!wireOverHeader) return
+    const t = window.setTimeout(() => setCollapsed(false), 400)
+    return () => window.clearTimeout(t)
+  }, [wireOverHeader, setCollapsed])
+
   // Rename: one undo step, never a recompile (the label is in no compile key).
   const renameNode = useGraphStore((state) => state.renameNode)
   const onRename = useCallback((name: string | undefined) => renameNode(id, name), [id, renameNode])
@@ -229,18 +247,30 @@ export const ShaderNode = memo(({ id, data }: NodeProps) => {
     return false
   })())
 
+  const baseNodeRef = useRef<HTMLDivElement>(null)
+  const animatedPreview = !!definition?.conditionalPreview && !definition.hidePreview
   const previewWrapperRef = useRef<HTMLDivElement>(null)
   const animRef = useRef<number>(0)
   const mountedRef = useRef(false)
 
   // Animate preview expand/collapse — JS-driven for perfect sync
   useEffect(() => {
+    const baseNode = baseNodeRef.current
+    if (!baseNode || !animatedPreview) return
+    cancelAnimationFrame(animRef.current)
+
+    // An open preview pushes the header up by its own (square) height. Folded,
+    // the header stays at that spot, so the node does not jump from the pointer.
+    // `top`, not the margin: a negative margin would leave the node 0 px tall,
+    // which React Flow treats as not measured yet.
+    baseNode.style.top = collapsed && showPreview ? `-${baseNode.clientWidth}px` : ''
+    if (collapsed) {
+      baseNode.style.marginTop = '0px'
+      mountedRef.current = false // the preview snaps into place when it returns
+      return
+    }
     const wrapper = previewWrapperRef.current
     if (!wrapper) return
-    const baseNode = wrapper.parentElement
-    if (!baseNode) return
-
-    cancelAnimationFrame(animRef.current)
 
     const runAnimation = (from: number, to: number) => {
       let start = 0
@@ -303,7 +333,14 @@ export const ShaderNode = memo(({ id, data }: NodeProps) => {
     }
 
     return () => cancelAnimationFrame(animRef.current)
-  }, [showPreview])
+  }, [showPreview, collapsed, animatedPreview])
+
+  // Folding moves every handle, and so does a wire that comes or goes while folded.
+  const updateNodeInternals = useUpdateNodeInternals()
+  const foldedLayout = collapsed
+    ? `${showPreview}|${edges.filter((e) => e.source === id || e.target === id).map((e) => e.id).join()}`
+    : ''
+  useEffect(() => { updateNodeInternals(id) }, [foldedLayout, id, updateNodeInternals])
 
   if (!definition) {
     return (
@@ -457,11 +494,33 @@ export const ShaderNode = memo(({ id, data }: NodeProps) => {
       }
     })
 
+  /** Folded node: one entry per wired port on this side, with what is at the other end. */
+  const foldedWires = (side: 'in' | 'out'): CollapsedWire[] => {
+    const wires = new Map<string, CollapsedWire>()
+    for (const e of edges) {
+      const own = side === 'in' ? e.targetHandle : e.sourceHandle
+      if ((side === 'in' ? e.target : e.source) !== id || !own) continue
+      const other = allNodes.find((n) => n.id === (side === 'in' ? e.source : e.target))
+      const otherPort = side === 'in' ? e.sourceHandle : e.targetHandle
+      const end = `${(other && nodeRegistry.get(other.data.type)?.label) ?? ''}.${otherPort ?? ''}`
+      const known = wires.get(own)
+      if (known) { known.ends.push(end); continue }
+      const port = side === 'in'
+        ? resolvedInputs.find((p) => p.id === own) ?? allParams.find((p) => p.id === own)
+        : definition.outputs.find((p) => p.id === own)
+      wires.set(own, { id: own, label: port?.label ?? own, ends: [end], color: getPortColor(port?.type ?? 'default') })
+    }
+    return [...wires.values()]
+  }
+
   return (
-    <BaseNode className={cn('min-w-node', nodeErrors.length > 0 && 'ring-2 ring-error')}>
+    <BaseNode ref={baseNodeRef} data-collapsed={collapsed || undefined} className={cn('min-w-node', nodeErrors.length > 0 && 'ring-2 ring-error')}>
       {/* A duplicate-name warning is the header's first item: its 24 px slot sits flush (pl-xs).
           group/title: hovering anywhere on the header reveals the rename pencil. */}
-      <BaseNodeHeader className={cn('group/title', duplicateName && 'pl-xs!')}>
+      <BaseNodeHeader
+        ref={headerRef}
+        className={cn('group/title', duplicateName && 'pl-xs!', collapsed && ds.nodeCard.headerCollapsed, wireOverHeader && ds.nodeCard.headerDropTarget)}
+      >
         <NodeTitle
           title={definition.label}
           customName={nodeData.label}
@@ -476,7 +535,22 @@ export const ShaderNode = memo(({ id, data }: NodeProps) => {
             ⚠︎
           </span>
         )}
+        <Tooltip content={{ message: collapsed ? 'Expand' : 'Collapse' }} align="end">
+          <IconButton
+            icon="chevronDown"
+            data-slot="node-collapse"
+            aria-label={collapsed ? 'Expand node' : 'Collapse node'}
+            aria-expanded={!collapsed}
+            className={cn(ds.nodeTitle.collapse, 'nodrag')}
+            iconClassName={cn('transition-transform motion-reduce:transition-none', collapsed && ds.sectionHeader.chevronCollapsed)}
+            onClick={() => setCollapsed(!collapsed)}
+            onDoubleClick={(e) => e.stopPropagation()}
+          />
+        </Tooltip>
       </BaseNodeHeader>
+      {collapsed ? (
+        <CollapsedNodeWires inputs={foldedWires('in')} outputs={foldedWires('out')} onOpen={() => setCollapsed(false)} />
+      ) : (<>
       {/* Preview: conditional nodes get animated wrapper, others render directly */}
       {!definition.hidePreview && (definition.conditionalPreview ? (
         <div
@@ -765,6 +839,7 @@ export const ShaderNode = memo(({ id, data }: NodeProps) => {
         )}
 
       </BaseNodeContent>
+      </>)}
     </BaseNode>
   )
 })

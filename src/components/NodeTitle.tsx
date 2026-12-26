@@ -7,9 +7,9 @@
  * (993:3781), component set "Inline Text Field" (993:3749).
  *
  * - No custom name: shows the type label, exactly as before.
- * - Custom name: shows the name; a "?" at the header's far right reveals the
- *   node's type label on hover (it replaces the old inline type tag). A long
- *   name truncates with an ellipsis (full name in the tooltip).
+ * - Custom name: shows the name, with the node's type as small dim text on the
+ *   right. A long name truncates with an ellipsis (full name in the tooltip);
+ *   the type never takes more than half the header.
  * - The pencil button follows the title text (hover/focus reveals it; its
  *   24 px slot is always laid out so nothing shifts).
  * - Pencil click OR double-click on the title → an inline field in the same
@@ -19,7 +19,7 @@
  *   tooltip. No tint, no red. (The caller drops the header's left padding to
  *   xs so the 24 px warning slot sits flush.)
  *
- * Renders the title group AND the "?" slot, so it must be a direct child of
+ * Renders the title group AND the type text, so it must be a direct child of
  * the header (a flex row with justify-between).
  *
  * Pure: no store access. Editing state is internal; the caller owns the name.
@@ -90,25 +90,11 @@ export function NodeTitle({ title, customName, duplicate = false, onRename, clas
     if (next !== name) onRename(next)
   }
 
-  const Help = icons.questionMark
-  // Always laid out (24 px) so a rename never shifts the header; only shown for a
-  // renamed node, where it reveals the node's type on hover/focus.
-  const helpSlot = name ? (
+  // A renamed node keeps its type in view, so it can still be recognised.
+  const typeTag = name && (
     <Tooltip content={{ message: title, hint: 'Node type' }} align="end">
-      <span
-        data-slot="node-title-help"
-        role="img"
-        aria-label={`Node type: ${title}`}
-        tabIndex={0}
-        className={ds.nodeTitle.help}
-      >
-        <Help className="size-icon-sm" />
-      </span>
+      <span data-slot="node-title-type" className={ds.nodeTitle.typeTag}>{title}</span>
     </Tooltip>
-  ) : (
-    <span data-slot="node-title-help" aria-hidden className={cn(ds.nodeTitle.help, 'invisible pointer-events-none')}>
-      <Help className="size-icon-sm" />
-    </span>
   )
 
   if (editing) {
@@ -142,7 +128,7 @@ export function NodeTitle({ title, customName, duplicate = false, onRename, clas
           onDoubleClick={(e) => e.stopPropagation()}
         />
       </div>
-      {helpSlot}
+      {typeTag}
       </>
     )
   }
@@ -202,7 +188,7 @@ export function NodeTitle({ title, customName, duplicate = false, onRename, clas
         />
       </Tooltip>
     </div>
-    {helpSlot}
+    {typeTag}
     </>
   )
 }

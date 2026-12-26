@@ -8,6 +8,8 @@ export const ds = {
     title: "text-node-title text-fg select-none flex-1",
     content: "flex flex-col p-lg gap-y-md",
     footer: "flex flex-col items-center border-t border-edge px-lg pt-md pb-lg gap-y-md overflow-hidden",
+    headerCollapsed: "rounded-md border-b-0",
+    headerDropTarget: "bg-highlight",
   },
   floatingPreview: {
     root: "flex flex-col bg-overlay-scrim rounded-md border border-edge fixed z-40 overflow-hidden shadow-[0_8px_24px_0px_rgba(0,0,0,0.5)]",
@@ -306,7 +308,8 @@ export const ds = {
     name: "text-node-title text-fg select-none min-w-0 truncate",
     warning: "flex flex-col items-center justify-center rounded-sm text-warning shrink-0 size-btn-md",
     pencil: "flex flex-col items-center justify-center rounded-sm text-fg-subtle cursor-pointer shrink-0",
-    help: "flex flex-col items-center justify-center rounded-sm text-fg-dim hover:bg-hover shrink-0 size-btn-md cursor-help",
+    typeTag: "text-param text-fg-subtle select-none shrink-0 max-w-1/2 truncate cursor-default",
+    collapse: "flex flex-col items-center justify-center rounded-sm text-fg-subtle cursor-pointer hover:bg-hover hover:text-fg-dim shrink-0",
   },
   tableHeader: {
     root: "flex flex-row items-center bg-surface-raised border-b border-edge-subtle px-lg py-sm gap-lg shrink-0 overflow-y-hidden [scrollbar-gutter:stable]",

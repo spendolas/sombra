@@ -115,7 +115,7 @@ async function main() {
     const nodeSel = (id: string) => `.react-flow__node[data-id="${id}"]`
     const headerState = () => page.evaluate((sel) => {
       const n = document.querySelector(sel)!
-      const btn = n.querySelector('button[aria-expanded]') as HTMLElement | null
+      const btn = n.querySelector('button[aria-controls][aria-expanded]') as HTMLElement | null
       return {
         open: btn?.getAttribute('aria-expanded') === 'true',
         count: n.querySelector('[data-count]')?.getAttribute('data-count') ?? null,
@@ -265,7 +265,7 @@ async function main() {
     })
 
     // ── 3. Open on drag ──────────────────────────────────────────────────────
-    const toggleBtn = `${nodeSel(ids.st)} button[aria-expanded]`
+    const toggleBtn = `${nodeSel(ids.st)} button[aria-controls][aria-expanded]`
     const tb = await centre(toggleBtn)
     if (tb) await page.mouse.click(tb.x, tb.y)       // collapse again (real click)
     await page.mouse.move(5, 5)
@@ -431,7 +431,7 @@ async function main() {
       const gone = !document.querySelector(`.react-flow__node[data-id="${st}"]`)
       s.importGraph(f.decodeSombraPackage(bytes))
       await new Promise((r) => setTimeout(r, 600))
-      const btn = document.querySelector(`.react-flow__node[data-id="${st}"] button[aria-expanded]`)
+      const btn = document.querySelector(`.react-flow__node[data-id="${st}"] button[aria-controls][aria-expanded]`)
       return { gone, open: btn?.getAttribute('aria-expanded') === 'true', bytes: bytes.length }
     }, ids.st)
     test('.sombra export → import: the open section is still open', () => {

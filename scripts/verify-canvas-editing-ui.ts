@@ -8,7 +8,8 @@
  *     mid-drag; without Shift nothing snaps; several nodes keep their layout.
  *     Shift-drag on bare canvas still draws the selection box, and Shift+arrow
  *     still moves a node by its usual step.
- *  3. Backspace on a node joins the wires on either side; one undo restores it.
+ *  3. Shift+click adds a node to the selection or takes it out.
+ *  4. Backspace on a node joins the wires on either side; one undo restores it.
  *
  * Screenshots: CANVAS_EDITING_SHOTS=<dir> npm run verify:canvas-editing-ui
  * Run: npm run verify:canvas-editing-ui   (needs Chrome)
@@ -95,7 +96,7 @@ async function main() {
       return ring
     }
 
-    test('double-click renames in the same type style, and the "?" keeps the type', async () => {
+    test('double-click renames in the same type style, and the type stays in the header', async () => {
       const style = (sel: string) => node(ids.inv).locator(sel).evaluate((el) => {
         const c = getComputedStyle(el)
         return [c.fontFamily, c.fontSize, c.fontWeight, c.letterSpacing].join('|')
@@ -110,9 +111,7 @@ async function main() {
       await page.keyboard.press('Enter')
       assert((await at(ids.inv) as Any).label === 'Negative', 'the name was not saved')
       assert(await node(ids.inv).locator('[data-slot="node-title-name"]').textContent() === 'Negative', 'the title does not show the name')
-      await node(ids.inv).locator('[data-slot="node-title-help"]').hover()
-      await page.waitForTimeout(600)
-      assert(await node(ids.inv).getByRole('img', { name: 'Node type: Invert' }).isVisible(), 'the type is not shown')
+      assert(await node(ids.inv).locator('[data-slot="node-title-type"]').textContent() === 'Invert', 'the type is not shown')
       await shot('2-renamed')
     })
 
@@ -164,6 +163,36 @@ async function main() {
       assert(moved[0][0] !== 0, 'the group did not move')
       assert(moved.every((m: number[]) => Math.abs(m[0] - moved[0][0]) <= 1 && Math.abs(m[1] - moved[0][1]) <= 1), `moved by ${JSON.stringify(moved)}`)
       assert(b.nodes.some((n: Any) => Math.abs(n.x / 32 - Math.round(n.x / 32)) < 0.05 && Math.abs(n.y / 32 - Math.round(n.y / 32)) < 0.05), 'no node is on the grid')
+    })
+
+    test('Shift+click adds a node to the selection and takes it out; Shift-drag does not', async () => {
+      const selected = async () => (await graph()).nodes.filter((n: Any) => n.sel).map((n: Any) => n.id).sort().join()
+      const bare = await page.evaluate(() => {
+        for (let y = 980; y > 100; y -= 20) for (let x = 300; x < 1200; x += 20) if (document.elementFromPoint(x, y)?.classList.contains('react-flow__pane')) return { x, y }
+        return null
+      })
+      // First with the box selection of the previous test still covering the nodes.
+      assert(await page.locator('.react-flow__nodesselection').count() === 1, 'setup: no group handle to click through')
+      const past = (await graph()).past
+      const shiftClick = async (id: string) => {
+        const p = await grip(id)
+        await page.keyboard.down('Shift'); await page.mouse.click(p.x, p.y); await page.keyboard.up('Shift')
+      }
+      await shiftClick(ids.inv)
+      assert(await selected() === [ids.g, ids.out].sort().join(), `under the group handle: ${await selected()}`)
+      await page.mouse.click(bare!.x, bare!.y)
+      assert(await selected() === '', 'setup: the selection was not cleared')
+      await shiftClick(ids.g)
+      assert(await selected() === ids.g, `one: ${await selected()}`)
+      await shiftClick(ids.inv)
+      assert(await selected() === [ids.g, ids.inv].sort().join(), `two: ${await selected()}`)
+      await shot('6-shift-selected')
+      await shiftClick(ids.g)
+      assert(await selected() === ids.inv, `taken out: ${await selected()}`)
+      assert((await graph()).past === past, 'selecting made an undo step')
+      const before = await at(ids.inv)
+      await drag(ids.inv, 70, 40, 'before')
+      assert((await at(ids.inv)).x !== before.x && await selected() === ids.inv, `Shift-drag: ${await selected()}`)
     })
 
     test('Shift+arrow still moves by its own step, not the grid', async () => {
