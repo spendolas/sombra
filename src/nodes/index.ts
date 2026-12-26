@@ -30,6 +30,7 @@ import { ridgedNode } from './math/ridged'
 import { warpNode } from './distort/warp'
 import { polarCoordsNode } from './distort/polar-coords'
 import { tileNode } from './distort/tile'
+import { displaceNode } from './distort/displace'
 
 // Noise nodes
 import { noiseNode } from './noise/noise'
@@ -40,6 +41,7 @@ import { pixelateNode } from './distort/pixelate'
 import { blurNode } from './effect/blur'
 import { pyramidBlurNode } from './effect/pyramid-blur'
 import { kawaseBlurNode } from './effect/kawase-blur'
+import { glitchNode } from './effect/glitch'
 import { reededGlassNode } from './transform/reeded-glass'
 
 // Color nodes
@@ -100,6 +102,7 @@ export const ALL_NODES = [
   warpNode,
   polarCoordsNode,
   tileNode,
+  displaceNode,
 
   // Noise
   noiseNode,
@@ -111,6 +114,7 @@ export const ALL_NODES = [
   pyramidBlurNode,
   kawaseBlurNode,
   reededGlassNode,
+  glitchNode,
 
   // Color
   hsvToRgbNode,
