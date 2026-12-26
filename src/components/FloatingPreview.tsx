@@ -249,11 +249,30 @@ export function FloatingPreview({ targetRef }: FloatingPreviewProps) {
     document.addEventListener('mouseup', onUp)
   }, [pos, floatingSize, setFloatingSize, setFloatingPosition])
 
-  // Persist sentinel → real position on mount
+  // On mount: store the default position, or bring a preview that was saved
+  // outside this window (a bigger screen, a smaller window now) back into it.
   useEffect(() => {
     if (floatingPosition.x === -1 && floatingPosition.y === -1) {
       setFloatingPosition(pos)
+      return
     }
+    const vw = window.innerWidth, vh = window.innerHeight
+    const width = Math.max(MIN_W, Math.min(floatingSize.width, vw - 2 * MARGIN))
+    const height = Math.max(MIN_H, Math.min(floatingSize.height, vh - 2 * MARGIN))
+    const inside = pos.x >= 0 && pos.y >= 0 && pos.x + floatingSize.width <= vw && pos.y + floatingSize.height <= vh
+    if (inside) return
+    const x = Math.max(MARGIN, Math.min(pos.x, vw - width - MARGIN))
+    const y = Math.max(MARGIN, Math.min(pos.y, vh - height - MARGIN))
+    setFloatingSize({ width, height })
+    setFloatingPosition({ x, y })
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    // Slide in from the side it was lost on, starting no further out than the window's edge.
+    const dx = Math.max(-width, Math.min(pos.x, vw)) - x
+    const dy = Math.max(-height, Math.min(pos.y, vh)) - y
+    panelRef.current?.animate(
+      [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
+      { duration: 450, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+    )
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Re-clamp when browser window resizes
