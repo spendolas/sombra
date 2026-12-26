@@ -44,7 +44,7 @@ Vertical list of all 23 node types organized by 7 categories: COLOR, INPUT, MATH
 |---|---|---|
 | Color | 3 | Brightness/Contrast, HSV to RGB, Color Ramp |
 | Input | 7 | UV Transform, Color, Number, Vec2, Time, Resolution, Random |
-| Math | 7 | Arithmetic, Trig, Mix, Smoothstep, Remap, Turbulence, Ridged |
+| Math | 7 | Math, Trig, Mix, Smoothstep, Remap, Turbulence, Ridged |
 | Noise | 3 | Noise, FBM, Domain Warp |
 | Post-process | 3 | Pixel Grid, Bayer Dither, Quantize UV |
 | Output | 1 | Fragment Output |

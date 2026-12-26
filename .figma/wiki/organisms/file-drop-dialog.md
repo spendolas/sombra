@@ -23,7 +23,7 @@ project replacement cancellable and import errors dismissible.
 
 - Full-window scrim, centered in both axes. Scrim, panel surface, radius and shadow come
   from the shared modal shell (`src/components/ModalShell.tsx`), the same as Embed, Export
-  and node search. Figma still draws the older solid scrim and raised panel.
+  and node search.
 - Raised panel with title, detail, and right-aligned actions.
 - Actions compose the shared Action Button atom.
 - Cancel is optional; confirmation uses Open project and notices use Dismiss.
@@ -50,7 +50,7 @@ root behavior to cover the current browser viewport.
 - Clicking inside the panel does not dismiss it.
 - `aria-modal`, labelled-by, and described-by relationships are present.
 
-## Parity: ⚠️ Panel and scrim differ from Figma until the board is updated
+## Parity: ✅ Match
 
 Figma node IDs are registered in `tokens/sombra.ds.json`, generated through
 `npm run tokens`, and consumed by the React component without duplicated visual

@@ -20,7 +20,7 @@
 | Time | `123:1822` | Input | 0 | 1 (float) | 0 | 0 | — |
 | Resolution | `123:1823` | Input | 0 | 1 (vec2) | 0 | 0 | — |
 | Random | `123:1828` | Input | 0 | 1 (float) | 1 (seed) | 0 | — |
-| Arithmetic | `123:1824` | Math | 2+ (dynamic) | 1 (float) | 0 | 1 (operation) | +/- buttons |
+| Math | `123:1815` | Math | 0 | 1 (float) | 2+ (A, B, …) | 1 (operation) | +/- buttons |
 | Trig | `123:1829` | Math | 1 (x) | 1 (result) | 2 (freq, amp) | 1 (function) | — |
 | Mix | `123:1830` | Math | 2 (a, b) | 1 (result) | 1 (factor) | 0 | — |
 | Remap | `123:1831` | Math | 1 (x) | 1 (result) | 4 (inMin, inMax, outMin, outMax) | 0 | — |

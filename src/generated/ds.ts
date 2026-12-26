@@ -21,8 +21,8 @@ export const ds = {
     primaryDisabled: "flex flex-row items-center justify-center bg-surface-raised rounded-sm px-lg py-xs text-action text-fg-muted cursor-not-allowed",
   },
   fileDropDialog: {
-    root: "flex flex-col items-center justify-center bg-overlay-scrim fixed z-50 overflow-hidden inset-0",
-    panel: "flex flex-row bg-surface-raised rounded-md p-lg gap-lg overflow-hidden",
+    root: "flex flex-col items-center justify-center bg-overlay-scrim/70 fixed z-50 overflow-hidden inset-0",
+    panel: "flex flex-row bg-surface-alt rounded-lg p-xl gap-xl overflow-hidden shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)]",
     preview: "flex flex-row bg-surface rounded-sm overflow-hidden",
     content: "flex flex-col justify-between gap-md",
     textGroup: "flex flex-col gap-sm",

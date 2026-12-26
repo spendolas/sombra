@@ -827,6 +827,7 @@
           "figmaNodeId": "901:2118",
           "layout": "vertical",
           "fill": "overlay/scrim",
+          "fillOpacity": 70,
           "align": "center",
           "justify": "center",
           "position": "fixed",
@@ -843,11 +844,17 @@
         "panel": {
           "figmaNodeId": "901:2119",
           "layout": "horizontal",
-          "fill": "surface/raised",
-          "radius": "md",
-          "padding": "lg",
-          "gap": "lg",
-          "overflow": "hidden"
+          "fill": "surface/alt",
+          "radius": "lg",
+          "padding": "xl",
+          "gap": "xl",
+          "overflow": "hidden",
+          "effects": [
+            {
+              "type": "shadow",
+              "class": "shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)]"
+            }
+          ]
         },
         "preview": {
           "figmaNodeId": "904:306",
@@ -3980,7 +3987,7 @@
       "nodeFile": "src/nodes/math/smoothstep.ts"
     },
     "123:1815": {
-      "name": "Arithmetic",
+      "name": "Math",
       "category": "Math",
       "nodeFile": "src/nodes/math/arithmetic.ts"
     },
