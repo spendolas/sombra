@@ -24,8 +24,25 @@ function registerBayer(ctx: import('../types').GLSLContext) {
 }`)
 }
 
+/**
+ * Shape bodies valid in GLSL and, through the mechanical translation, WGSL: one text
+ * for both paths. All are mirror-symmetric, so they look the same whichever way the
+ * backend's framebuffer Y runs. Distances are in cell units (a cell is 1 wide).
+ */
+const SHARED_SHAPES: Record<string, string> = {
+  hexagon: `vec2 q = abs(p);
+  return max(q.x * 0.866025 + q.y * 0.5, q.y) - 0.42;`,
+  plus: `vec2 q = abs(p);
+  return max(max(q.x, q.y) - 0.45, min(q.x, q.y) - 0.16);`,
+  ring: `return abs(length(p) - 0.32) - 0.11;`,
+}
+
 /** Register shape SDF functions (keyed by shape name for multi-instance safety) */
 function registerShapeSDF(ctx: import('../types').GLSLContext, shape: string): string {
+  if (SHARED_SHAPES[shape]) {
+    addFunction(ctx, `sdf_${shape}`, `float sdf_${shape}(vec2 p) {\n  ${SHARED_SHAPES[shape]}\n}`)
+    return `sdf_${shape}`
+  }
   if (shape === 'diamond') {
     addFunction(ctx, 'sdf_diamond', `float sdf_diamond(vec2 p) {
   return (abs(p.x) + abs(p.y)) - 0.63;
@@ -106,6 +123,9 @@ export const ditherNode: NodeDefinition = {
         { value: 'circle', label: 'Circle' },
         { value: 'diamond', label: 'Diamond' },
         { value: 'triangle', label: 'Triangle' },
+        { value: 'hexagon', label: 'Hexagon' },
+        { value: 'plus', label: 'Plus' },
+        { value: 'ring', label: 'Ring' },
       ],
       updateMode: 'recompile',
     },
@@ -131,7 +151,7 @@ export const ditherNode: NodeDefinition = {
       connectable: true,
       // Every SDF shape dithers its edge; only Square (no SDF) ignores this.
       // verify:dither-visibility pins this list to the shapes the shader reads it for.
-      showWhen: { shape: ['circle', 'diamond', 'triangle'] },
+      showWhen: { shape: ['circle', 'diamond', 'triangle', 'hexagon', 'plus', 'ring'] },
       updateMode: 'uniform',
     },
   ],
@@ -251,7 +271,16 @@ export const ditherNode: NodeDefinition = {
     // Shape SDF functions (only for non-square shapes)
     let sdfFnName: string | null = null
     if (!isSquare) {
-      if (shape === 'diamond') {
+      if (SHARED_SHAPES[shape]) {
+        sdfFnName = `sdf_${shape}`
+        functions.push({
+          key: sdfFnName,
+          name: sdfFnName,
+          params: [{ name: 'p', type: 'vec2' }],
+          returnType: 'float',
+          body: [raw(SHARED_SHAPES[shape])],
+        })
+      } else if (shape === 'diamond') {
         sdfFnName = 'sdf_diamond'
         functions.push({
           key: 'sdf_diamond',
