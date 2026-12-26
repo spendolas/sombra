@@ -271,10 +271,10 @@ function shareGraph(): string {
 }
 
 /**
- * List all available node type IDs with their labels and categories.
+ * List the node type IDs a new graph can use (retired ones left out), with labels and categories.
  */
 function listNodeTypes(): Array<{ type: string; label: string; category: string }> {
-  return nodeRegistry.getAll().map(d => ({
+  return nodeRegistry.getOffered().map(d => ({
     type: d.type,
     label: d.label,
     category: d.category,

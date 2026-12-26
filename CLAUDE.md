@@ -49,6 +49,7 @@ npm run verify:graph-clipboard                # duplicate / paste: fresh ids, in
 npm run verify:edit-shortcuts-ui              # Cmd+D, Cmd+C / Cmd+V, Up / Down in number fields (Shift = x10), Shift+1 / 2 / 0 zoom — live editor (Chrome)
 npm run verify:modal-shell-ui                 # every modal shares one look and closes the same way: scrim, Esc, not on a drag out (Chrome)
 npm run verify:math-node                      # Math node: A / B sliders on both backends; graphs saved before them load and render the same
+npm run verify:noise-node                     # Noise node: Fractal None = the old shader, the modes = FBM, retired FBM still loads but is not offered
 npm run verify:undo-ui                        # undo / redo: one step per press or drag, selection kept, buttons, picture follows — live editor (Chrome)
 npm run verify:number-fields-ui           # sums in number fields, Scale as a percentage — live editor (Chrome)
 npm run verify:node-collapse-ui            # a node folded to its header: wires gather, open on drag, saved, no recompile — live editor (Chrome)
@@ -149,7 +150,7 @@ Publish a compiled shader and drop it on any third-party site. **Two halves with
 - **Editor half (runs in the app, not the bundle):** `manifest.ts` (`buildManifest`, `buildManifestWithClashes`), `publish.ts` (`publishScene` → `PublishResult.clashes` beside the manifest, never in the artifact; `buildSnippets`), `EmbedModal.tsx` (renders `KnobTable` from the result) — these MAY import compiler/nodes/xyflow.
 - **Build target:** `npm run build:embed` (via `vite.embed.config.ts`) emits a self-contained version-pinned UMD to `dist/embed/`, chained into `npm run build` so it ships to Pages at `/sombra/embed/`. The player owns a byte-identical copy of the compiler's vertex shader (`vertex.ts`); the round-trip test enforces they stay in sync.
 
-### Node system (48 nodes)
+### Node system (48 nodes, FBM among them retired: loads, not offered)
 
 Each node is one file in `src/nodes/<category>/`, registered in `src/nodes/index.ts` `ALL_NODES`. A `NodeDefinition` has typed ports (float, vec2, vec3, vec4, color, sampler2D), params, and **both** a `glsl(ctx)` and an `ir(ctx)` generator — new nodes need both so they work on both backends. Key mechanics (full detail in `NODE_AUTHORING_GUIDE.md`):
 

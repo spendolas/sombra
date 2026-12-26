@@ -4014,9 +4014,9 @@
       "nodeFile": "src/nodes/distort/warp.ts"
     },
     "123:1813": {
-      "name": "FBM",
+      "name": "Noise (Fractal on)",
       "category": "Noise",
-      "nodeFile": "src/nodes/noise/fbm.ts"
+      "nodeFile": "src/nodes/noise/noise.ts"
     },
     "123:1820": {
       "name": "Turbulence",

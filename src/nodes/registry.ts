@@ -47,21 +47,29 @@ class NodeRegistry {
   }
 
   /**
-   * Get all node definitions in a specific category
+   * The nodes a new graph can use: everything but the retired ones, which are
+   * registered only so saved graphs keep working.
+   */
+  getOffered(): NodeDefinition[] {
+    return this.getAll().filter((node) => !node.retired)
+  }
+
+  /**
+   * Get the offered node definitions in a specific category
    * @param category Category name (e.g., "Noise", "Math")
    * @returns Array of matching node definitions
    */
   getByCategory(category: string): NodeDefinition[] {
-    return this.getAll().filter((node) => node.category === category)
+    return this.getOffered().filter((node) => node.category === category)
   }
 
   /**
-   * Get all unique categories
+   * Get the unique categories of the offered nodes
    * @returns Array of category names
    */
   getCategories(): string[] {
     const categories = new Set<string>()
-    this.nodes.forEach((node) => categories.add(node.category))
+    this.getOffered().forEach((node) => categories.add(node.category))
     return Array.from(categories).sort()
   }
 

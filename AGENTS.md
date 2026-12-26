@@ -142,6 +142,7 @@ npm run verify:graph-clipboard                # duplicate / paste: fresh ids, in
 npm run verify:edit-shortcuts-ui              # Cmd+D, Cmd+C / Cmd+V, Up / Down in number fields (Shift = x10), Shift+1 / 2 / 0 zoom — live editor (Chrome)
 npm run verify:modal-shell-ui                 # every modal shares one look and closes the same way: scrim, Esc, not on a drag out (Chrome)
 npm run verify:math-node                      # Math node: A / B sliders on both backends; graphs saved before them load and render the same
+npm run verify:noise-node                     # Noise node: Fractal None = the old shader, the modes = FBM, retired FBM still loads but is not offered
 npm run verify:undo-ui                        # undo / redo: one step per press or drag, selection kept, buttons, picture follows — live editor (Chrome)
 npm run verify:number-fields-ui           # sums in number fields, Scale as a percentage — live editor (Chrome)
 npm run verify:node-collapse-ui            # a node folded to its header: wires gather, open on drag, saved, no recompile — live editor (Chrome)

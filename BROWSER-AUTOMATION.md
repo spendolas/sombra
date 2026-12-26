@@ -132,7 +132,7 @@ Returns a JSON description of the current graph:
 Returns the full definition of a node type: inputs, outputs, params with their ranges and defaults.
 
 ```js
-sombra.describeNode('fbm')
+sombra.describeNode('noise')
 // → { type, label, category, inputs: [...], outputs: [...], params: [...], ... }
 ```
 
@@ -314,8 +314,8 @@ are documented in [`docs/file-drop-formats.md`](docs/file-drop-formats.md).
 
 | Type | Label | Inputs | Outputs | Params |
 |---|---|---|---|---|
-| `noise` | Noise | `coords` (vec2, auto_uv), `phase` (float) | `value` (float) | `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable), `noiseType` (enum: simplex/value/worley/worley_fast/worley2d/box), `seed` (connectable) |
-| `fbm` | FBM | `coords` (vec2, auto_uv), `phase` (float) | `value` (float) | `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable), `noiseType` (enum: simplex/value/worley/worley_fast/worley2d/box), `fractalMode` (enum: standard/turbulence/ridged), `octaves` (connectable), `lacunarity` (connectable), `gain` (connectable), `seed` (connectable) |
+| `noise` | Noise | `coords` (vec2, auto_uv), `phase` (float) | `value` (float) | `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable), `noiseType` (enum: simplex/value/worley/worley_fast/worley2d/box), `fractalMode` (enum: none/standard/turbulence/ridged), `seed` (connectable); with a fractal mode on also `octaves`, `lacunarity`, `gain` (connectable) |
+| `fbm` | FBM (retired: only for graphs saved with it, not in the panel, search or `listNodeTypes()`; use `noise` with a `fractalMode`) | `coords` (vec2, auto_uv), `phase` (float) | `value` (float) | `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable), `noiseType` (enum: simplex/value/worley/worley_fast/worley2d/box), `fractalMode` (enum: standard/turbulence/ridged), `octaves` (connectable), `lacunarity` (connectable), `gain` (connectable), `seed` (connectable) |
 
 ### Color
 
@@ -565,7 +565,7 @@ s.clearGraph()
 // Create nodes
 const time   = s.createNode('time',            {x: 0,   y: 0},   {speed: 0.3})
 const noise  = s.createNode('noise',           {x: 250, y: 0},   {scale: 6, noiseType: 'simplex'})
-const fbm    = s.createNode('fbm',             {x: 500, y: 0},   {octaves: 4, lacunarity: 2.0, gain: 0.5})
+const fbm    = s.createNode('noise',           {x: 500, y: 0},   {fractalMode: 'standard', octaves: 4, lacunarity: 2.0, gain: 0.5})
 const ramp   = s.createNode('color_ramp',      {x: 750, y: 0})
 const output = s.createNode('fragment_output',  {x: 1000, y: 0})
 
@@ -619,11 +619,11 @@ const s = window.__sombra
 // What node types are available?
 console.table(s.listNodeTypes())
 
-// What does the FBM node accept?
-const fbm = s.describeNode('fbm')
-console.log('Inputs:', fbm.inputs)
+// What does the Noise node accept?
+const noise = s.describeNode('noise')
+console.log('Inputs:', noise.inputs)
 // → [{id:'coords', type:'vec2'}, {id:'phase', type:'float'}]
-console.log('Params:', fbm.params)
+console.log('Params:', noise.params)
 // → [{id:'scale', connectable:true, min:0.1, max:50, default:5}, ...]
 ```
 

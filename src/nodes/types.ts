@@ -296,6 +296,12 @@ export interface NodeDefinition {
    */
   knobNodeName?: string
 
+  /**
+   * Replaced by another node: saved graphs that hold it still load and render,
+   * but the nodes panel and Cmd+K no longer offer it.
+   */
+  retired?: boolean
+
   inputs: PortDefinition[]                 // Input ports
   outputs: PortDefinition[]                // Output ports
   params?: NodeParameter[]                 // Tweakable parameters

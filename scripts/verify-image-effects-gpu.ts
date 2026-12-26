@@ -1,6 +1,6 @@
 /**
- * Do Displace, Glitch, the Image crop, Hue / Saturation, the Trig phase and the newer
- * Dither shapes put the right pixels on the canvas, on BOTH backends?
+ * Do Displace, Glitch, the Image crop, Hue / Saturation, the Trig phase, fractal Noise and
+ * the newer Dither shapes put the right pixels on the canvas, on BOTH backends?
  *
  * Every case runs a real graph through the real compilers and renderers and compares
  * canvas pixels with an expectation worked out here, not with the shader's own maths.
@@ -302,6 +302,28 @@ async function main() {
         assertClose(await v({ func: 'cos', phase: -100 }), 255, 1, 'cos, back a whole cycle')
       })
 
+      // ---- Noise, with and without Fractal -----------------------------------
+      test(`${b} · noise: Fractal draws what FBM drew, one octave is plain noise, more octaves are not`, async () => {
+        const noise = (type: string, params: Record<string, unknown>) =>
+          render(b, { nodes: [{ id: 'fx', type, params: { srt_scale: 0.05, ...params } }], edges: [['fx', 'value', 'out', 'color']] })
+        const set = { noiseType: 'simplex', octaves: 5, lacunarity: 2.3, gain: 0.6 }
+        for (const fractalMode of ['standard', 'turbulence', 'ridged']) {
+          const now = await noise('noise', { ...set, fractalMode })
+          assert(differ(now, await noise('fbm', { ...set, fractalMode }), 1) === 0, `${fractalMode} differs from FBM`)
+          keep(`noise ${fractalMode}`, b, now)
+        }
+        const cells = { ...set, noiseType: 'worley', fractalMode: 'standard' }
+        assert(differ(await noise('noise', cells), await noise('fbm', cells), 1) === 0, 'Worley differs from FBM')
+        // Not Worley: its hash is so sensitive to rounding that the two shaders place their cells differently.
+        for (const noiseType of ['value', 'box']) {
+          const plain = await noise('noise', { noiseType })
+          const one = await noise('noise', { noiseType, fractalMode: 'standard', octaves: 1 })
+          const five = await noise('noise', { noiseType, fractalMode: 'standard', octaves: 5 })
+          assert(differ(plain, one, 1) === 0, `${noiseType}: one octave differs from the plain noise in ${differ(plain, one, 1)} of the picture`)
+          assert(differ(plain, five) > 0.2, `${noiseType}: five octaves change only ${differ(plain, five)} of the picture`)
+        }
+      })
+
       // ---- Dither shapes -----------------------------------------------------
       const AREA: Record<string, number> = {
         hexagon: 2 * Math.sqrt(3) * 0.42 ** 2,
@@ -318,13 +340,13 @@ async function main() {
         })
       }
     }
-    test('the two backends draw the same glitch pattern and the same shapes', () => {
+    test('the two backends draw the same glitch pattern, shapes and noise', () => {
       for (const [key, f] of Object.entries(kept)) {
         assert(f.webgpu && f.webgl2, `${key}: a backend is missing`)
         const d = differ(f.webgpu, f.webgl2)
         assert(d < 0.01, `${key}: ${(d * 100).toFixed(1)}% of pixels differ`)
       }
-      assert(Object.keys(kept).length === 4, `only ${Object.keys(kept)} compared`)
+      assert(Object.keys(kept).length === 7, `only ${Object.keys(kept)} compared`)
     })
 
     if (SHOTS) process.on('exit', () => writeFileSync(resolve(SHOTS, 'image-effects.html'), `<style>body{display:flex;flex-wrap:wrap;font:10px sans-serif}figure{width:160px;margin:4px}</style>${sheet.join('')}`))

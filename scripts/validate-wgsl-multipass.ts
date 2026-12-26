@@ -243,6 +243,19 @@ for (const noiseType of NOISE_TYPES) {
   else { failed++; console.log(`  ✗ ${r.name}`); r.errors.forEach(e => console.log(`    ${e}`)) }
 }
 
+// 2b. Noise with Fractal on — every noise type × every mode
+console.log('\n--- Single-pass fractal Noise ---')
+for (const noiseType of NOISE_TYPES) {
+  for (const fractalMode of ['standard', 'turbulence', 'ridged']) {
+    const graph = singlePassGraph('noise', { noiseType, fractalMode })
+    const r = runTest(`Noise(${noiseType}, ${fractalMode}) single-pass`, graph.nodes, graph.edges)
+    results.push(r)
+    totalTests++
+    if (r.wgslOk) { passed++; console.log(`  ✓ ${r.name}`) }
+    else { failed++; console.log(`  ✗ ${r.name}`); r.errors.forEach(e => console.log(`    ${e}`)) }
+  }
+}
+
 // 3. Multi-pass: every noise type × every texture node
 console.log('\n--- Multi-pass: Noise → TextureNode ---')
 for (const texNode of TEXTURE_NODES) {
