@@ -1,3 +1,5 @@
+<img src="public/favicon.svg" width="64" height="64" alt="">
+
 # Sombra
 
 A browser-based, node-based shader builder. Wire visual nodes together on a canvas to build fragment shaders, with a live preview that updates as you edit.
