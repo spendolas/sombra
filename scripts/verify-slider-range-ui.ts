@@ -9,6 +9,8 @@
  *  4. Dragging the track brings it back in range and the cap goes.
  *  5. Typing past the end is kept, and marked.
  *  6. A wired constant outside the range marks its tick and value.
+ *  7. A two-value slider pins its low side to the left edge and high side to the
+ *     right (sandbox: no node uses it yet).
  *
  * Screenshots: SLIDER_RANGE_SHOTS=<dir> npm run verify:slider-range-ui
  * Run: npm run verify:slider-range-ui   (needs Chrome)
@@ -130,6 +132,18 @@ async function main() {
       await page.keyboard.press('Enter')
       assert((await params(ids.st)).width === 300, 'typed value not kept')
       await is('Width', { over: true, under: false, amber: true })
+    })
+    test('two values: low at the left edge, high at the right', async () => {
+      await page.goto(`${url}sandbox.html?c=float-slider&solo=1`)
+      const cases = page.locator('[data-case^="Two values"]')
+      await cases.first().waitFor()
+      const gaps = await cases.evaluateAll((els) => els.map((el) => {
+        const spans = [...el.querySelectorAll('.touch-none span')]
+        const track = el.querySelector('[data-part^="cap-"]')!.parentElement!.getBoundingClientRect()
+        return { left: spans[0].getBoundingClientRect().left - track.left, right: track.right - spans[spans.length - 1].getBoundingClientRect().right, n: spans.length }
+      }))
+      assert(gaps.length === 2 && gaps.every((g) => g.n === 4 && Math.abs(g.left) < 1 && Math.abs(g.right) < 1), JSON.stringify(gaps))
+      if (SHOTS) await page.screenshot({ path: resolve(SHOTS, '3-two-values.png'), clip: { x: 0, y: 0, width: 560, height: 520 } })
     })
     await run('verify-slider-range-ui')
   } finally {

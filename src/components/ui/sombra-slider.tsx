@@ -349,7 +349,7 @@ function SombraSlider({
     >
       {/* Label + value row */}
       <div
-        className={ds.floatSlider.labelRow}
+        className={cn(ds.floatSlider.labelRow, isRange && 'justify-between')}
         title={rangeHint}
         onDoubleClick={() => handleDoubleClick(isRange ? 'lo' : 'single')}
       >
