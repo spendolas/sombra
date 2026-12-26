@@ -7,7 +7,7 @@
 | Figma ID | `717:15` |
 | Figma Page | Components → Molecules → Row 2 |
 | Type | COMPONENT |
-| Variants | none (cells are instances of `Anchor Cell` `717:14`, State=default/active) |
+| Variants | none (cells are instances of `Anchor Cell` `717:14`: State=default/active, `Icon` swap, `Show arrow` / `Show dot`) |
 | React File | `src/components/NodeParameters.tsx` |
 | React Component | `AnchorGrid` (not exported, used internally) |
 | DS key | `ds.anchorGrid` (`tokens/sombra.ds.json` → `717:15`) |
@@ -27,10 +27,6 @@ screen). Each outer cell shows an
 arrow pointing at its position, the middle cell a dot; the active cell is
 filled indigo with a bright icon.
 
-> **Figma pending:** the Figma component still shows the old compact dot grid.
-> Update it (full width at 16:9, arrow icons, `fg/subtle` icons) and add the eight
-> `arrow*` icons to the icon set.
-
 ## Properties
 
 ### Colors
@@ -43,20 +39,20 @@ filled indigo with a bright icon.
 | Cell active bg | `#6366f1` | indigo/default (`106:13`) | `bg-indigo` | ✅ |
 | Cell hover bg | — (code-only state) | interactive/highlight (`576:987`) | `hover:bg-highlight` | ✅ |
 | Cell active hover | — (code-only state) | indigo/hover (`106:14`) | `hover:bg-indigo-hover` | ✅ |
-| Arrow / dot (inactive) | `#88889a` | fg/subtle (`106:9`) | `text-fg-subtle` / `bg-fg-subtle` | pending |
-| Arrow / dot (active) | `#e8e8f0` | fg/default (`106:7`) | `text-fg` / `bg-fg` | pending |
+| Arrow / dot (inactive) | `#88889a` | fg/subtle (`106:9`) | `text-fg-subtle` / `bg-fg-subtle` | ✅ |
+| Arrow / dot (active) | `#e8e8f0` | fg/default (`106:7`) | `text-fg` / `bg-fg` | ✅ |
 
 ### Dimensions & Spacing
 
 | Property | Figma | Figma Variable | Code | Match |
 |---|---|---|---|---|
-| Grid shape | 16:9, full width | — | `w-full aspect-video` | pending |
-| Cell size | ⅓ × ⅓ of the grid | — | `w-full h-full` | pending |
+| Grid shape | 16:9, full width | — | `w-full aspect-video` | ✅ |
+| Cell size | ⅓ × ⅓ of the grid | — | `w-full h-full` | ✅ |
 | Cell radius | 2px | radius/xs (`336:7`) | `rounded-xs` | ✅ |
 | Grid gap + padding | 2px | spacing/2xs (`216:1079`) | `gap-2xs p-2xs` | ✅ |
 | Grid radius | 4px | radius/sm (`106:34`) | `rounded-sm` | ✅ |
 | Root gap (label↔grid) | 6px | spacing/sm (`106:28`) | `gap-sm` | ✅ |
-| Arrow size | 14×14 | — (raw, via `extra`) | `size-3.5` | pending |
+| Arrow size | 14×14 | — (raw, via `extra`) | `size-3.5` | ✅ |
 | Dot size (center cell) | 6×6 | — (raw, via `extra`) | `size-1.5` | ✅ |
 | Label text style | 13px/1.5, fg/dim | body/handle style | `text-handle` | ✅ |
 

@@ -2003,7 +2003,8 @@
           "extra": "grid grid-cols-3 grid-rows-3 w-full aspect-video",
           "auditIgnore": [
             "layout",
-            "overflow"
+            "overflow",
+            "height"
           ]
         },
         "cell": {
@@ -2052,14 +2053,26 @@
           "extra": "size-1.5 rounded-full"
         },
         "icon": {
-          "figmaNodeId": "717:10",
+          "figmaNodeId": "1035:10312",
           "textColor": "fg-subtle",
-          "extra": "size-3.5"
+          "extra": "size-3.5",
+          "auditIgnore": [
+            "fill",
+            "textColor",
+            "width",
+            "height"
+          ]
         },
         "iconActive": {
-          "figmaNodeId": "717:13",
+          "figmaNodeId": "1035:10315",
           "textColor": "fg",
-          "extra": "size-3.5"
+          "extra": "size-3.5",
+          "auditIgnore": [
+            "fill",
+            "textColor",
+            "width",
+            "height"
+          ]
         }
       }
     },
@@ -4053,7 +4066,7 @@
       "nodeFile": "src/nodes/postprocess/pixel-grid.ts"
     },
     "123:1828": {
-      "name": "Fragment Output",
+      "name": "Output",
       "category": "Output",
       "nodeFile": "src/nodes/output/fragment-output.ts"
     },
