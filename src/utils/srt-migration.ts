@@ -39,7 +39,7 @@ import { nodeOffsetToWorld } from '../compiler/ir/srt'
 /** Node types whose SRT is framework-injected AND includes translate. */
 export const FRAMEWORK_SPATIAL_TRANSLATE_TYPES: ReadonlySet<string> = new Set([
   'uv_transform', 'image', 'noise', 'fbm', 'stripes', 'checkerboard', 'dots',
-  'gradient', 'warp',
+  'gradient', 'shape', 'warp',
 ])
 
 export function migrateOffsetSpace(

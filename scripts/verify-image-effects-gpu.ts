@@ -1,6 +1,6 @@
 /**
- * Do Displace, Glitch, the Image crop, Hue / Saturation, the Trig phase, fractal Noise and
- * the newer Dither shapes put the right pixels on the canvas, on BOTH backends?
+ * Do Displace, Glitch, the Image crop, Hue / Saturation, the Trig phase, fractal Noise, the
+ * Shape node and the newer Dither shapes put the right pixels on the canvas, on BOTH backends?
  *
  * Every case runs a real graph through the real compilers and renderers and compares
  * canvas pixels with an expectation worked out here, not with the shader's own maths.
@@ -45,6 +45,25 @@ const through = (type: string, params: Record<string, unknown>, extra: NodeSpec[
   nodes: [picture(), { id: 'fx', type, params }, ...extra],
   edges: [['img', 'color', 'fx', 'source'], ['fx', 'color', 'out', 'color'], ...wires] as EdgeSpec[],
 })
+
+type Point = [number, number]
+/** Corners of a star (or, with one radius, a polygon) with a tip straight up. */
+const star = (n: number, outer: number, inner?: number): Point[] =>
+  Array.from({ length: inner ? n * 2 : n }, (_, i) => {
+    const a = (i * Math.PI * (inner ? 1 : 2)) / n, r = inner && i % 2 ? inner : outer
+    return [r * Math.sin(a), -r * Math.cos(a)]
+  })
+/** Signed distance to a closed outline, by trying every side; negative inside. */
+const outline = (pts: Point[]) => (x: number, y: number) => {
+  let best = Infinity, inside = false
+  pts.forEach(([ax, ay], i) => {
+    const [bx, by] = pts[(i + 1) % pts.length]
+    const t = Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)))
+    best = Math.min(best, Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)))
+    if (ay > y !== by > y && x < ax + ((y - ay) / (by - ay)) * (bx - ax)) inside = !inside
+  })
+  return inside ? -best : best
+}
 
 async function main() {
   let server: ViteDevServer | undefined
@@ -182,6 +201,8 @@ async function main() {
         assert(near(at(f, x, y), w), `${what}: pixel ${x},${y} is ${at(f, x, y)}, expected ${w}`)
       }
     }
+    /** assertClose for a loop over every pixel: the message is only built when it fails. */
+    const pixelIs = (got: number, want: number, tol: number, what: () => string) => { if (Math.abs(got - want) > tol) assertClose(got, want, tol, what()) }
     const plain = (x: number, y: number) => quadrant((x + 0.5) / S, (y + 0.5) / S)
     const clamp = (v: number) => Math.min(1, Math.max(0, v))
     const solid = (id: string, color: number[]): NodeSpec => ({ id, type: 'color_constant', params: { color } })
@@ -324,6 +345,65 @@ async function main() {
         }
       })
 
+      // ---- Shape -------------------------------------------------------------
+      // Checked against outlines built here point by point, not with the shader's folding.
+      const shapeCases: Array<[string, Record<string, unknown>, (x: number, y: number) => number]> = [
+        ['circle', { shape: 'circle', size: 90 }, (x, y) => Math.hypot(x, y) - 45],
+        ['ring', { shape: 'ring', size: 100, thickness: 24 }, (x, y) => Math.max(Math.hypot(x, y) - 50, 26 - Math.hypot(x, y))],
+        ['ring, filled', { shape: 'ring', size: 60, thickness: 500 }, (x, y) => Math.hypot(x, y) - 30],
+        ['box', { shape: 'box', width: 100, height: 50 }, outline([[-50, -25], [50, -25], [50, 25], [-50, 25]])],
+        ['pill', { shape: 'box', width: 100, height: 40, roundness: 1 }, (x, y) => Math.hypot(Math.max(Math.abs(x) - 30, 0), y) - 20],
+        ['triangle', { shape: 'polygon', size: 110, sides: 3 }, outline(star(3, 55))],
+        ['heptagon', { shape: 'polygon', size: 110, sides: 7 }, outline(star(7, 55))],
+        ['rounded triangle', { shape: 'polygon', size: 110, sides: 3, roundness: 0.5 }, (x, y) => outline(star(3, 27.5))(x, y) - 0.5 * 55 * Math.cos(Math.PI / 3)],
+        ['polygon, fully round', { shape: 'polygon', size: 110, sides: 6, roundness: 1 }, (x, y) => Math.hypot(x, y) - 55 * Math.cos(Math.PI / 6)],
+        ['star', { shape: 'star', size: 120, points: 5, inner: 0.4 }, outline(star(5, 60, 24))],
+        ['star, many thin points', { shape: 'star', size: 120, points: 9, inner: 0.7 }, outline(star(9, 60, 42))],
+      ]
+      for (const [name, params, dist] of shapeCases) {
+        test(`${b} · shape: ${name} has the right outline, edge and distance`, async () => {
+          const draw = (more: Record<string, unknown>, port = 'mask') =>
+            render(b, { nodes: [{ id: 'fx', type: 'shape', params: { ...params, ...more } }], edges: [['fx', port, 'out', 'color']] })
+          const hard = await draw({}), soft = await draw({ softness: 20 }), far = await draw({}, 'distance')
+          let inside = 0, outside = 0, edge = 0
+          for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
+            const d = dist(px + 0.5 - S / 2, py + 0.5 - S / 2)
+            const where = () => `${name}: pixel ${px},${py}, ${d.toFixed(1)} px from the edge`
+            if (Math.abs(d) > 1.6) pixelIs(at(hard, px, py)[0], d < 0 ? 255 : 0, 1, where)
+            if (d < -1.6) inside++; else if (d > 1.6) outside++
+            // Softness 20 plus the pixel edge: a blend from about 11 px inside to 11 px outside.
+            const t = clamp((d + 10.9) / 21.8)
+            pixelIs(at(soft, px, py)[0], 255 * (1 - t * t * (3 - 2 * t)), 8, () => `${where()}, soft`)
+            if (d > 0 && d < 20) edge++
+            pixelIs(at(far, px, py)[0], 255 * clamp(d / 512), 1.5, () => `${where()}, distance`)
+          }
+          assert(inside > 300 && outside > 300 && edge > 300, `${name}: ${inside} inside, ${outside} outside, ${edge} near`)
+          keep(`shape ${name}`, b, hard)
+        })
+      }
+      test(`${b} · shape: Scale keeps a crisp edge, Rotate turns it, a wired Tile repeats it without seams`, async () => {
+        const box = { shape: 'box', width: 40, height: 20 }
+        const draw = (params: Record<string, unknown>) => render(b, { nodes: [{ id: 'fx', type: 'shape', params: { ...box, ...params } }], edges: [['fx', 'mask', 'out', 'color']] })
+        const check = (f: Frame, w: number, h: number, what: string) => {
+          for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
+            const dx = Math.abs(px + 0.5 - S / 2) - w / 2, dy = Math.abs(py + 0.5 - S / 2) - h / 2
+            if (Math.min(Math.abs(dx), Math.abs(dy)) < 1.6) continue
+            pixelIs(at(f, px, py)[0], dx < 0 && dy < 0 ? 255 : 0, 1, () => `${what}: pixel ${px},${py}`)
+          }
+        }
+        check(await draw({ srt_scale: 2.5 }), 100, 50, 'scaled')
+        check(await draw({ srt_rotate: 90 }), 20, 40, 'turned')
+        const tiled = await render(b, {
+          nodes: [{ id: 't', type: 'tile', params: { countX: 16, countY: 16 } }, { id: 'fx', type: 'shape', params: { shape: 'circle', size: 256 } }],
+          edges: [['t', 'uv', 'fx', 'coords'], ['fx', 'mask', 'out', 'color']],
+        })
+        // 16 repeats over 512 px: 32 px cells, each with a circle 16 px across in its middle.
+        for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
+          const d = Math.hypot(((px + 0.5) % 32) - 16, ((py + 0.5) % 32) - 16) - 8
+          if (Math.abs(d) > 1.6) pixelIs(at(tiled, px, py)[0], d < 0 ? 255 : 0, 1, () => `tiled: pixel ${px},${py}`)
+        }
+      })
+
       // ---- Dither shapes -----------------------------------------------------
       const AREA: Record<string, number> = {
         hexagon: 2 * Math.sqrt(3) * 0.42 ** 2,
@@ -346,7 +426,7 @@ async function main() {
         const d = differ(f.webgpu, f.webgl2)
         assert(d < 0.01, `${key}: ${(d * 100).toFixed(1)}% of pixels differ`)
       }
-      assert(Object.keys(kept).length === 7, `only ${Object.keys(kept)} compared`)
+      assert(Object.keys(kept).length === 18, `only ${Object.keys(kept)} compared`)
     })
 
     if (SHOTS) process.on('exit', () => writeFileSync(resolve(SHOTS, 'image-effects.html'), `<style>body{display:flex;flex-wrap:wrap;font:10px sans-serif}figure{width:160px;margin:4px}</style>${sheet.join('')}`))

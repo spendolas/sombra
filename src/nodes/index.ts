@@ -59,6 +59,7 @@ import { checkerboardNode } from './pattern/checkerboard'
 import { stripesNode } from './pattern/stripes'
 import { dotsNode } from './pattern/dots'
 import { gradientNode } from './pattern/gradient'
+import { shapeNode } from './pattern/shape'
 
 // Vector nodes
 import { splitVec3Node } from './vector/split-vec3'
@@ -131,6 +132,7 @@ export const ALL_NODES = [
   stripesNode,
   dotsNode,
   gradientNode,
+  shapeNode,
 
   // Vector
   splitVec3Node,

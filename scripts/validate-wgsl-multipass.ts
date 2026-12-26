@@ -112,7 +112,7 @@ function runTest(name: string, nodes: Node<NodeData>[], edges: Edge<EdgeData>[])
 // ---------------------------------------------------------------------------
 
 /** Simple single-pass: Source → Output */
-function singlePassGraph(sourceType: string, sourceParams: Record<string, unknown> = {}): { nodes: Node<NodeData>[]; edges: Edge<EdgeData>[] } {
+function singlePassGraph(sourceType: string, sourceParams: Record<string, unknown> = {}, output = 'value'): { nodes: Node<NodeData>[]; edges: Edge<EdgeData>[] } {
   const srcId = uid()
   const outId = uid()
   return {
@@ -121,7 +121,7 @@ function singlePassGraph(sourceType: string, sourceParams: Record<string, unknow
       makeNode(outId, 'fragment_output'),
     ],
     edges: [
-      makeEdge(srcId, outId, 'value', 'color'),
+      makeEdge(srcId, outId, output, 'color'),
     ],
   }
 }
@@ -254,6 +254,17 @@ for (const noiseType of NOISE_TYPES) {
     if (r.wgslOk) { passed++; console.log(`  ✓ ${r.name}`) }
     else { failed++; console.log(`  ✗ ${r.name}`); r.errors.forEach(e => console.log(`    ${e}`)) }
   }
+}
+
+// 2c. Shape — every shape
+console.log('\n--- Single-pass Shape ---')
+for (const shape of ['circle', 'box', 'polygon', 'star', 'ring']) {
+  const graph = singlePassGraph('shape', { shape }, 'mask')
+  const r = runTest(`Shape(${shape}) single-pass`, graph.nodes, graph.edges)
+  results.push(r)
+  totalTests++
+  if (r.wgslOk) { passed++; console.log(`  ✓ ${r.name}`) }
+  else { failed++; console.log(`  ✗ ${r.name}`); r.errors.forEach(e => console.log(`    ${e}`)) }
 }
 
 // 3. Multi-pass: every noise type × every texture node

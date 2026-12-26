@@ -4108,6 +4108,11 @@
       "category": "Pattern",
       "nodeFile": "src/nodes/pattern/gradient.ts"
     },
+    "1037:11252": {
+      "name": "Shape",
+      "category": "Pattern",
+      "nodeFile": "src/nodes/pattern/shape.ts"
+    },
     "443:903": {
       "name": "Split Vec3",
       "category": "Vector",

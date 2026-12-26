@@ -282,7 +282,7 @@ are documented in [`docs/file-drop-formats.md`](docs/file-drop-formats.md).
 
 ---
 
-## Node Types (48 total)
+## Node Types (49 total)
 
 ### Input
 
@@ -367,6 +367,7 @@ are documented in [`docs/file-drop-formats.md`](docs/file-drop-formats.md).
 | `stripes` | Stripes | `coords` (vec2, auto_uv) | `color` (color), `value` (float) | `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable), `width` (connectable), `gap` (connectable), `softness` (connectable), `colorA` (connectable), `colorB` (connectable) |
 | `dots` | Dots | `coords` (vec2, auto_uv) | `color` (color), `value` (float) | `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable), `gapX` (connectable), `gapY` (connectable), `radius` (connectable), `aspect` (connectable), `softness` (connectable), `colorA` (connectable), `colorB` (connectable) |
 | `gradient` | Gradient | `coords` (vec2, auto_uv) | `color` (color, RGBA — stops carry alpha), `value` (float) | `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable), `gradientType` (enum: linear/radial/angular/diamond), `drawMode` (enum: stretch/pinned; stretch = full-canvas field, pinned = anchor-relative px control points), `p0x`/`p0y` (connectable px, default 0/0; when drawMode=pinned — SHARED Start/Center point across all types), `p1x`/`p1y` (connectable px, default 150/0; when drawMode=pinned — SHARED End/Edge/Ref/Corner point across all types), `aspect` (connectable, default 1, min 0.1, max 4; when drawMode=pinned & gradientType=radial\|angular\|diamond — perpendicular-axis scale: elliptical radial/angular, rhombus diamond), `interpolation` (enum: smooth/linear/constant) |
+| `shape` | Shape | `coords` (vec2, auto_uv; the shape's middle is at 0.5, 0.5) | `mask` (float, 1 inside), `distance` (float, signed, negative inside; 1 = 512 px) | `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable), `shape` (enum: circle/box/polygon/star/ring), `size` (connectable px; not box), `width`/`height` (connectable px; box), `sides` (connectable; polygon), `points`, `inner` (connectable; star), `thickness` (connectable px; ring), `roundness` (connectable 0..1; box, polygon, star), `softness` (connectable px) |
 
 ### Vector
 

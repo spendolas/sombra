@@ -29,6 +29,7 @@
 | Ridged | `123:1821` | Distort | 1 (x) | 1 (result) | 0 | 0 | — |
 | Noise | `123:1812` | Noise | 2 (coords, phase) | 1 (value) | 1 (seed) + Transform | 2 (noiseType, fractalMode) | Fractal: None |
 | Noise (Fractal on) | `123:1813` | Noise | 2 (coords, phase) | 1 (value) | 4 (octaves, lacunarity, gain, seed) + Transform | 2 (noiseType, fractalMode) | Was FBM; that node is retired |
+| Shape | `1037:11252` | Pattern | 1 (coords) | 2 (mask, distance) | 5 (size, points, inner, roundness, softness; by shape) + Transform | 1 (shape) | Shape: Star |
 | Warp UV | `123:1814` | Transform | 2 (coords, phase) | 2 (warped, warpedPhase) | 3 (strength, frequency, seed) | 1 (noiseType) | — |
 | HSV to RGB | `123:1832` | Color | 3 (h, s, v) | 1 (rgb) | 0 | 0 | — |
 | Hue Shift | `802:1951` | Color | 1 (color) | 1 (result) | 1 (shift) | 0 | — |
