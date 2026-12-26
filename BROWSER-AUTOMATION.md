@@ -282,7 +282,7 @@ are documented in [`docs/file-drop-formats.md`](docs/file-drop-formats.md).
 
 ---
 
-## Node Types (46 total)
+## Node Types (48 total)
 
 ### Input
 
@@ -295,14 +295,14 @@ are documented in [`docs/file-drop-formats.md`](docs/file-drop-formats.md).
 | `time` | Time | — | `time` (float) | `speed` (connectable) |
 | `resolution` | Resolution | — | `resolution` (vec2) | — |
 | `random` | Random | — | `value` (float) | `min` (connectable), `max` (connectable), `decimals` |
-| `image` | Image | `coords` (vec2) | `color` (color, RGBA — sampled rgb+a), `alpha` (float, unchanged separate alpha port) | `fitMode` (enum: contain/cover), `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable) |
+| `image` | Image | `coords` (vec2) | `color` (color, RGBA — sampled rgb+a), `alpha` (float, unchanged separate alpha port) | `fitMode` (enum: contain/cover), `cropX`, `cropY`, `cropW`, `cropH` (hidden, uniform; the part of the picture used, 0..1 of the source from its top-left; default 0,0,1,1), `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable) |
 
 ### Math
 
 | Type | Label | Inputs | Outputs | Params |
 |---|---|---|---|---|
 | `arithmetic` | Math | `in_0`..`in_N` (float, connectable sliders) | `result` (float) | `operation` (enum: add/subtract/multiply/divide), `in_0`..`in_N` (-10..10; unset = 0 for add/subtract, 1 for multiply/divide) |
-| `trig` | Trig | `value` (float) | `result` (float) | `func` (enum: sin/cos/tan/abs), `frequency` (connectable), `amplitude` (connectable) |
+| `trig` | Trig | `value` (float) | `result` (float) | `func` (enum: sin/cos/tan/abs), `frequency` (connectable), `amplitude` (connectable), `phase` (connectable, −100..100 % of one cycle; not for abs) |
 | `mix` | Mix | `a` (color), `b` (color) | `result` (color) | `factor` (connectable) |
 | `remap` | Remap | `value` (float) | `result` (float) | `inMin` (connectable), `inMax` (connectable), `outMin` (connectable), `outMax` (connectable) — all uniform, inline sliders |
 | `clamp` | Clamp | `value` (float) | `result` (float) | `min` (connectable), `max` (connectable) |
@@ -322,7 +322,7 @@ are documented in [`docs/file-drop-formats.md`](docs/file-drop-formats.md).
 | Type | Label | Inputs | Outputs | Params |
 |---|---|---|---|---|
 | `hsv_to_rgb` | HSV to RGB | `h` (float), `s` (float), `v` (float) | `rgb` (color, RGBA — alpha always 1.0) | — |
-| `hue_shift` | Hue Shift | `color` (color) | `result` (color, alpha passthrough) | `shift` (connectable, degrees −180..180; grey-axis rotation, luma-stable) |
+| `hue_shift` | Hue / Saturation | `color` (color) | `result` (color, alpha passthrough) | `shift` (connectable, degrees −180..180; grey-axis rotation, luma-stable), `saturation` (connectable, −100 grey .. 0 unchanged .. 100), `lightness` (connectable, −100 black .. 0 unchanged .. 100 white) |
 | `brightness_contrast` | Brightness/Contrast | `color` (color) | `result` (color) | `brightness` (connectable), `contrast` (connectable), `preserveAlpha` (bool, default false — when true, only rgb channels are affected and alpha passes through unchanged) |
 | `color_ramp` | Color Ramp | `t` (float) | `color` (color, RGBA — stops carry alpha) | `interpolation` (enum: smooth/linear/constant) |
 | `invert` | Invert | `color` (color) | `result` (color) | `preserveAlpha` (bool, default false — when true, only rgb channels are inverted and alpha passes through unchanged) |
@@ -339,6 +339,7 @@ are documented in [`docs/file-drop-formats.md`](docs/file-drop-formats.md).
 | `warp` | Warp | `source` (color, textureInput), `coords` (vec2, auto_uv), `phase` (float) | `color` (color, RGBA — full vec4 sampled), `warped` (vec2), `warpedPhase` (float) | `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable), `noiseType` (enum: simplex/value/worley/worley_fast/worley2d/box), `strength` (connectable), `seed` (connectable), `warpDepth` (enum: 2/3), `edge` (enum: clamp/repeat/mirror) |
 | `polar_coords` | Polar Coordinates | `source` (color, textureInput), `coords` (vec2, auto_uv) | `color` (color, RGBA — full vec4 sampled), `polar` (vec2) | `mode` (enum: forward/inverse), `centerX` (connectable), `centerY` (connectable) |
 | `tile` | Tile | `source` (color, textureInput), `coords` (vec2, auto_uv) | `color` (color, RGBA — full vec4 sampled), `uv` (vec2) | `countX` (connectable), `countY` (connectable), `mirror` (enum: none/x/y/xy) |
+| `displace` | Displace | `source` (color, textureInput), `map` (color; mid grey = no move) | `color` (color, RGBA) | `mapMode` (enum: luma/rg), `strengthX` (connectable, reference px), `strengthY` (connectable, reference px), `edge` (enum: clamp/repeat/mirror) |
 
 ### Effect
 
@@ -349,7 +350,8 @@ are documented in [`docs/file-drop-formats.md`](docs/file-drop-formats.md).
 | `kawase_blur` | Kawase Blur ⏱ (experimental) | `source` (color, textureInput) | `color` (color) | `radius` (connectable, uniform — animatable; fixed 5-pass full-res, cost independent of radius) |
 | `pixelate` | Pixelate | `source` (color, textureInput) | `color` (color, RGBA — full vec4 sampled), `uv` (vec2) | `pixelSize` (connectable) |
 | `reeded_glass` | Reeded Glass | `source` (color, textureInput) | `color` (color, RGBA — full vec4 sampled/frosted), `coords` (vec2) | `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable), `ribWidth` (connectable), `ior` (connectable), `curvature` (connectable), `bow` (connectable, -1..1, default 1), `frost` (connectable), `grain` (connectable, 0..16 CSS px, default 0 = per-device-pixel; 4 = the pre-rewrite lattice pitch), `direction` (enum: vertical/horizontal), `ribType` (enum: straight/wave/circular/noise), `waveShape` (enum: sine/triangle/square/sawtooth/chevron/u_shape; when ribType=wave), `noiseType` (enum: simplex/value/worley; when ribType=noise), `amplitude` (connectable; when ribType=wave|circular|noise), `wavelength` (connectable; when ribType=wave|circular|noise) |
-| `dither` | Dither | `color` (color, `textureInput` — FBO-sampled when wired + colorSource=cell) | `result` (color — mask darkens RGB, **alpha always passes through**, never composited) | `pixelSize` (connectable), `colorSource` (enum: cell/live — default cell = per-cell block/true pixelation via FBO resample; live = per-pixel screen mask), `shape` (enum: square/circle/diamond/triangle), `threshold` (connectable), `dither` (connectable; when shape=circle) |
+| `glitch` | Glitch | `source` (color, textureInput) | `color` (color, RGBA) | `amount`, `blockSize` (reference px), `rgbSplit` (reference px), `scanLines`, `speed` (redraws per second, 0 = still), `seed` (all connectable), `edge` (enum: clamp/repeat/mirror) |
+| `dither` | Dither | `color` (color, `textureInput` — FBO-sampled when wired + colorSource=cell) | `result` (color — mask darkens RGB, **alpha always passes through**, never composited) | `pixelSize` (connectable), `colorSource` (enum: cell/live — default cell = per-cell block/true pixelation via FBO resample; live = per-pixel screen mask), `shape` (enum: square/circle/diamond/triangle/hexagon/plus/ring), `threshold` (connectable), `dither` (connectable; when shape=circle) |
 
 ### Output
 
@@ -435,7 +437,7 @@ radial/angular and a diamond for diamond.
 
 ### Dynamic Inputs
 
-The Math node (type `arithmetic`) has 2-8 values, each a slider that can be wired. Control the count via the hidden `inputCount` param:
+The Math node (type `arithmetic`) has 2-16 values, each a slider that can be wired. Control the count via the hidden `inputCount` param:
 
 ```js
 const math = sombra.createNode('arithmetic', {x:0, y:0}, {
