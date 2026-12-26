@@ -1,5 +1,5 @@
 /**
- * Math node - unified add/subtract/multiply/divide over 2-8 values.
+ * Math node - unified add/subtract/multiply/divide over 2-16 values.
  *
  * Shown as "Math"; the type id stays `arithmetic`, which is what saved files and
  * share links store. Each value (A, B, …) is a connectable param: a slider that
@@ -30,6 +30,9 @@ const OP_DEFAULTS: Record<string, number> = {
   divide: 1.0,
 }
 
+/** Highest value count (A to P). The node's +/- row reads it from the param's `max`. */
+const MAX_INPUTS = 16
+
 const STATIC_PARAMS: NodeParameter[] = [
   {
     id: 'operation',
@@ -45,7 +48,7 @@ const STATIC_PARAMS: NodeParameter[] = [
     type: 'float',
     default: 2,
     min: 2,
-    max: 8,
+    max: MAX_INPUTS,
     step: 1,
     hidden: true,
     updateMode: 'recompile',
@@ -53,7 +56,7 @@ const STATIC_PARAMS: NodeParameter[] = [
 ]
 
 function inputCount(params: Record<string, unknown>): number {
-  return Math.floor(Math.max(2, Math.min(8, Number(params.inputCount) || 2)))
+  return Math.floor(Math.max(2, Math.min(MAX_INPUTS, Number(params.inputCount) || 2)))
 }
 
 /**
@@ -82,7 +85,7 @@ export const arithmeticNode: NodeDefinition = {
   type: 'arithmetic',
   label: 'Math',
   category: 'Math',
-  description: 'Arithmetic: add, subtract, multiply, or divide 2-8 values',
+  description: 'Arithmetic: add, subtract, multiply, or divide 2-16 values',
   conditionalPreview: true,
 
   inputs: [],
