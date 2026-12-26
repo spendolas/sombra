@@ -336,12 +336,21 @@ export const ShaderNode = memo(({ id, data }: NodeProps) => {
     return () => cancelAnimationFrame(animRef.current)
   }, [showPreview, collapsed, animatedPreview])
 
-  // Folding moves every handle, and so does a wire that comes or goes while folded.
+  // React Flow measures the handles again only when the node changes SIZE, so
+  // anything that moves a handle inside the same outline must ask for it, or the
+  // wire keeps ending where the circle used to be. Two things do: folding, and
+  // a param row changing form at the same 50 px height (slider, wired with a
+  // known value, wired without one).
   const updateNodeInternals = useUpdateNodeInternals()
+  const wiredLayout = edges.filter((e) => e.target === id).map((e) => {
+    const source = allNodes.find((n) => n.id === e.source)
+    const sourceWired = new Set(edges.filter((o) => o.target === e.source).map((o) => o.targetHandle ?? ''))
+    return `${e.targetHandle}:${(source && resolveConstantSource(source, sourceWired)?.kind) ?? 'live'}`
+  }).join()
   const foldedLayout = collapsed
     ? `${showPreview}|${edges.filter((e) => e.source === id || e.target === id).map((e) => e.id).join()}`
     : ''
-  useEffect(() => { updateNodeInternals(id) }, [foldedLayout, id, updateNodeInternals])
+  useEffect(() => { updateNodeInternals(id) }, [foldedLayout, wiredLayout, id, updateNodeInternals])
 
   if (!definition) {
     return (

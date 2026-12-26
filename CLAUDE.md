@@ -52,6 +52,7 @@ npm run verify:math-node                      # Math node: A / B sliders on both
 npm run verify:undo-ui                        # undo / redo: one step per press or drag, selection kept, buttons, picture follows — live editor (Chrome)
 npm run verify:number-fields-ui           # sums in number fields, Scale as a percentage — live editor (Chrome)
 npm run verify:node-collapse-ui            # a node folded to its header: wires gather, open on drag, saved, no recompile — live editor (Chrome)
+npm run verify:wire-ends-ui                # every input of every node: the wire ends on its circle, also when the row changes form — live editor (Chrome)
 npm run verify:floating-preview-ui         # a floating preview saved off screen slides back in at load (Chrome)
 npm run verify:rewire                         # deleting a node joins the wires that ran through it: which input passes, chains, one undo step
 npm run verify:canvas-editing-ui              # rename by double-click, Shift-drag snapping, Shift+click select, delete + rewire — live editor (Chrome)
