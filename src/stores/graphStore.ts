@@ -1,6 +1,6 @@
 /**
  * Graph store - manages nodes and edges for the shader graph
- * Includes basic undo/redo for add/remove node/edge operations.
+ * Every edit is undoable; edit-history.ts says what makes one undo step.
  */
 
 import { create } from 'zustand'
@@ -19,7 +19,10 @@ import { previewCanvasSize } from '../utils/preview-canvas-size'
 import { applyStackEdit, type StackEdit } from '../nodes/color/stack-edit'
 import { applyKnobOverride, normalizeKnobOverrides, type KnobOverridePatch } from '../nodes/knob-overrides'
 import { normalizeNodeLabel } from '../nodes/node-label'
-import { carryUiState, withSectionCollapsed } from '../nodes/node-ui'
+import { withSectionCollapsed } from '../nodes/node-ui'
+import {
+  editKey, joinsLastStep, pushHistory, restoreEntry, sameGraph, sameValue, type HistoryEntry,
+} from './edit-history'
 
 /** Schema version — bump when persisted shape changes.
  *  v4: one-time dedupe of duplicate node ids left by the old
@@ -52,13 +55,6 @@ const TYPE_RENAMES: Record<string, string> = {
   'quantize': 'pixelate',
 }
 
-const MAX_HISTORY = 50
-
-interface HistoryEntry {
-  nodes: Node<NodeData>[]
-  edges: Edge<EdgeData>[]
-}
-
 /**
  * Graph state interface
  */
@@ -74,7 +70,7 @@ interface GraphState {
   // Undo/redo
   _past: HistoryEntry[]
   _future: HistoryEntry[]
-  /** Coalescing: last history-pushing action key (e.g. "param:<nodeId>") + time */
+  /** The last edit's key (edit-history.ts) and time, for joining a drag into one step */
   _lastActionKey: string | null
   _lastActionTime: number
   canUndo: boolean
@@ -98,7 +94,8 @@ interface GraphState {
   /** Atomic multi-element delete (node + connected edges = ONE history entry).
    *  Wires that ran through a deleted node are joined up again (see rewire.ts). */
   removeElements: (nodeIds: string[], edgeIds: string[]) => void
-  updateNodeData: (nodeId: string, data: Partial<NodeData>) => void
+  /** `dropEdgeIds`: wires that go away with the change (a removed input), in the same undo step. */
+  updateNodeData: (nodeId: string, data: Partial<NodeData>, dropEdgeIds?: string[]) => void
   /** Set the Output node anchor AND compensate pinned gradients' p0/p1 in a
    *  SINGLE commit, so they hold their on-screen position (no jump) while still
    *  pinning to the anchor on resize. Atomic = one render = no intermediate jump. */
@@ -125,7 +122,9 @@ interface GraphState {
 
   addEdge: (edge: Edge<EdgeData>) => void
   removeEdge: (edgeId: string) => void
-  replaceEdge: (oldEdgeId: string, newEdge: Edge<EdgeData>) => void
+  /** Wire up `newEdge`, dropping `oldEdgeId` (null: a new wire) and whatever was
+   *  in the target handle, as ONE undoable operation. A no-op for a wire that is already there. */
+  replaceEdge: (oldEdgeId: string | null, newEdge: Edge<EdgeData>) => void
 
   setSelectedNodes: (nodeIds: string[]) => void
   setSelectedEdges: (edgeIds: string[]) => void
@@ -145,10 +144,19 @@ function snapshot(state: GraphState): HistoryEntry {
   return { nodes: state.nodes, edges: state.edges }
 }
 
-/** Push a snapshot to the past stack, capped at MAX_HISTORY */
-function pushHistory(past: HistoryEntry[], entry: HistoryEntry): HistoryEntry[] {
-  const next = [...past, entry]
-  return next.length > MAX_HISTORY ? next.slice(next.length - MAX_HISTORY) : next
+/** The history half of an edit: a new undo step, or none when the edit
+ *  continues the last one (`key`, see edit-history.ts). No key = its own step. */
+function step(state: GraphState, key: string | null = null) {
+  const now = Date.now()
+  const last = { _lastActionKey: key, _lastActionTime: now }
+  if (key !== null && joinsLastStep(key, state._lastActionKey, state._lastActionTime, now)) return last
+  return {
+    ...last,
+    _past: pushHistory(state._past, snapshot(state)),
+    _future: [],
+    canUndo: true,
+    canRedo: false,
+  }
 }
 
 /** React Flow owns this DOM measurement. Restoring it makes a freshly mounted
@@ -178,28 +186,26 @@ export const useGraphStore = create<GraphState>()(
 
       undo: () => {
         const { _past, _future, nodes, edges } = get()
-        if (_past.length === 0) return
-        const prev = _past[_past.length - 1]
+        const current = { nodes, edges }
+        // An edit that ended where it began (a drag there and back) is no step.
+        let i = _past.length - 1
+        while (i >= 0 && sameGraph(_past[i], current)) i--
+        const past = _past.slice(0, Math.max(i, 0))
         set({
-          // Section open/collapsed is view state, not an edit: keep it as it is now.
-          nodes: carryUiState(prev.nodes, nodes),
-          edges: prev.edges,
-          _past: _past.slice(0, -1),
-          _future: [..._future, { nodes, edges }],
+          ...(i < 0 ? {} : { ...restoreEntry(_past[i], current), _future: [..._future, current], canRedo: true }),
+          _past: past,
           _lastActionKey: null,
-          canUndo: _past.length > 1,
-          canRedo: true,
+          canUndo: past.length > 0,
         })
       },
 
       redo: () => {
         const { _past, _future, nodes, edges } = get()
         if (_future.length === 0) return
-        const next = _future[_future.length - 1]
+        const current = { nodes, edges }
         set({
-          nodes: carryUiState(next.nodes, nodes),
-          edges: next.edges,
-          _past: [..._past, { nodes, edges }],
+          ...restoreEntry(_future[_future.length - 1], current),
+          _past: pushHistory(_past, current),
           _future: _future.slice(0, -1),
           _lastActionKey: null,
           canUndo: true,
@@ -211,63 +217,39 @@ export const useGraphStore = create<GraphState>()(
       setEdges: (edges) => set({ edges }),
 
       onNodesChange: (changes) => {
-        const hasRemoves = changes.some((c) => c.type === 'remove')
         const state = get()
-        if (hasRemoves) {
-          const past = pushHistory(state._past, snapshot(state))
-          set({
-            nodes: applyNodeChanges(changes, state.nodes),
-            _past: past,
-            _future: [],
-            canUndo: true,
-            canRedo: false,
-          })
-        } else {
-          set({ nodes: applyNodeChanges(changes, state.nodes) })
-        }
+        const at = new Map(state.nodes.map((n) => [n.id, n.position]))
+        const moved = changes.flatMap((c) =>
+          c.type === 'position' && c.position && at.has(c.id) && !sameValue(c.position, at.get(c.id)) ? [c.id] : [])
+        set({
+          nodes: applyNodeChanges(changes, state.nodes),
+          ...(changes.some((c) => c.type === 'remove') ? step(state)
+            : moved.length > 0 ? step(state, editKey('move', moved.sort().join())) : {}),
+        })
       },
 
       onEdgesChange: (changes) => {
-        const hasRemoves = changes.some((c) => c.type === 'remove')
         const state = get()
-        if (hasRemoves) {
-          const past = pushHistory(state._past, snapshot(state))
-          set({
-            edges: applyEdgeChanges(changes, state.edges),
-            _past: past,
-            _future: [],
-            canUndo: true,
-            canRedo: false,
-          })
-        } else {
-          set({ edges: applyEdgeChanges(changes, state.edges) })
-        }
+        set({
+          edges: applyEdgeChanges(changes, state.edges),
+          ...(changes.some((c) => c.type === 'remove') ? step(state) : {}),
+        })
       },
 
       addNode: (node) => {
         const state = get()
-        const past = pushHistory(state._past, snapshot(state))
         set({
           nodes: [...state.nodes, node],
-          _past: past,
-          _future: [],
-          _lastActionKey: null,
-          canUndo: true,
-          canRedo: false,
+          ...step(state),
         })
       },
 
       addNodes: (nodes) => {
         if (nodes.length === 0) return
         const state = get()
-        const past = pushHistory(state._past, snapshot(state))
         set({
           nodes: [...state.nodes, ...nodes],
-          _past: past,
-          _future: [],
-          _lastActionKey: null,
-          canUndo: true,
-          canRedo: false,
+          ...step(state),
         })
       },
 
@@ -277,26 +259,17 @@ export const useGraphStore = create<GraphState>()(
         set({
           nodes: [...state.nodes.map((n) => (n.selected ? { ...n, selected: false } : n)), ...part.nodes],
           edges: [...state.edges.map((e) => (e.selected ? { ...e, selected: false } : e)), ...part.edges],
-          _past: pushHistory(state._past, snapshot(state)),
-          _future: [],
-          _lastActionKey: null,
-          canUndo: true,
-          canRedo: false,
+          ...step(state),
         })
       },
 
       removeNode: (nodeId) => {
         const state = get()
-        const past = pushHistory(state._past, snapshot(state))
         set({
           nodes: state.nodes.filter((n) => n.id !== nodeId),
           edges: state.edges.filter((e) => e.source !== nodeId && e.target !== nodeId),
           selectedNodeIds: state.selectedNodeIds.filter((id) => id !== nodeId),
-          _past: past,
-          _future: [],
-          _lastActionKey: null,
-          canUndo: true,
-          canRedo: false,
+          ...step(state),
         })
       },
 
@@ -307,7 +280,6 @@ export const useGraphStore = create<GraphState>()(
         // routes deletion here instead (one snapshot).
         if (nodeIds.length === 0 && edgeIds.length === 0) return
         const state = get()
-        const past = pushHistory(state._past, snapshot(state))
         const removedNodes = new Set(nodeIds)
         const removedEdges = new Set(edgeIds)
         set({
@@ -323,39 +295,29 @@ export const useGraphStore = create<GraphState>()(
           ],
           selectedNodeIds: state.selectedNodeIds.filter((id) => !removedNodes.has(id)),
           selectedEdgeIds: state.selectedEdgeIds.filter((id) => !removedEdges.has(id)),
-          _past: past,
-          _future: [],
-          _lastActionKey: null,
-          canUndo: true,
-          canRedo: false,
+          ...step(state),
         })
       },
 
-      updateNodeData: (nodeId, data) => {
-        // Undoable, with coalescing: a slider drag emits a burst of updates —
-        // consecutive edits to the same node within the window share the
-        // pre-edit snapshot, so one undo reverts the whole drag.
+      updateNodeData: (nodeId, data, dropEdgeIds = []) => {
         const state = get()
-        const key = `param:${nodeId}`
-        const now = Date.now()
-        const coalesce =
-          state._lastActionKey === key && now - state._lastActionTime < 800
+        const node = state.nodes.find((n) => n.id === nodeId)
+        if (!node) return
+        // Which params (or other fields) change; a write that changes nothing is no edit.
+        const changedIn = (next: object, now: object) => Object.keys({ ...now, ...next }).filter((k) =>
+          !sameValue((next as Record<string, unknown>)[k], (now as Record<string, unknown>)[k]))
+        const { params, ...rest } = data
+        const changed = [
+          ...(params ? changedIn(params, node.data.params ?? {}) : []),
+          ...changedIn(rest, node.data).filter((k) => k in rest),
+        ]
+        if (changed.length === 0 && dropEdgeIds.length === 0) return
+        const dropped = new Set(dropEdgeIds)
         set({
-          nodes: state.nodes.map((node) =>
-            node.id === nodeId
-              ? { ...node, data: { ...node.data, ...data } }
-              : node
-          ),
-          ...(coalesce
-            ? {}
-            : {
-                _past: pushHistory(state._past, snapshot(state)),
-                _future: [],
-                canUndo: true,
-                canRedo: false,
-              }),
-          _lastActionKey: key,
-          _lastActionTime: now,
+          nodes: state.nodes.map((n) => (n.id === nodeId ? { ...n, data: { ...n.data, ...data } } : n)),
+          ...(dropped.size > 0
+            ? { edges: state.edges.filter((e) => !dropped.has(e.id)), ...step(state) }
+            : step(state, editKey(`param:${nodeId}`, changed.sort().join()))),
         })
       },
 
@@ -372,11 +334,7 @@ export const useGraphStore = create<GraphState>()(
           nodes: state.nodes.map((n) =>
             n.id === nodeId ? { ...n, data: { ...n.data, params: result.params } } : n),
           edges: result.edges,
-          _past: pushHistory(state._past, snapshot(state)),
-          _future: [],
-          _lastActionKey: null,
-          canUndo: true,
-          canRedo: false,
+          ...step(state),
         })
       },
 
@@ -392,13 +350,7 @@ export const useGraphStore = create<GraphState>()(
         const data: NodeData = next === undefined ? rest : { ...rest, label: next }
         set({
           nodes: state.nodes.map((n) => (n.id === nodeId ? { ...n, data } : n)),
-          _past: pushHistory(state._past, snapshot(state)),
-          _future: [],
-          // Cleared like editStackLayers: a following slider drag on this node
-          // must not coalesce into (and be undone together with) the rename.
-          _lastActionKey: null,
-          canUndo: true,
-          canRedo: false,
+          ...step(state),
         })
       },
 
@@ -414,11 +366,7 @@ export const useGraphStore = create<GraphState>()(
         const data: NodeData = next === undefined ? rest : { ...rest, knobs: next }
         set({
           nodes: state.nodes.map((n) => (n.id === nodeId ? { ...n, data } : n)),
-          _past: pushHistory(state._past, snapshot(state)),
-          _future: [],
-          _lastActionKey: null,
-          canUndo: true,
-          canRedo: false,
+          ...step(state),
         })
       },
 
@@ -436,6 +384,7 @@ export const useGraphStore = create<GraphState>()(
       setOutputAnchor: (nodeId, anchor) => {
         const state = get()
         const target = state.nodes.find((n) => n.id === nodeId)
+        if (target?.data.params?.anchor === anchor) return
         const prevA = anchorToVec2((target?.data.params?.anchor as string) ?? 'center')
         const curA = anchorToVec2(anchor)
         const { width, height } = previewCanvasSize
@@ -467,39 +416,24 @@ export const useGraphStore = create<GraphState>()(
             }
             return node
           }),
-          _past: pushHistory(state._past, snapshot(state)),
-          _future: [],
-          canUndo: true,
-          canRedo: false,
-          _lastActionKey: `anchor:${nodeId}`,
-          _lastActionTime: Date.now(),
+          ...step(state),
         })
       },
 
       addEdge: (edge) => {
         const state = get()
-        const past = pushHistory(state._past, snapshot(state))
         set({
           edges: [...state.edges, edge],
-          _past: past,
-          _future: [],
-          _lastActionKey: null,
-          canUndo: true,
-          canRedo: false,
+          ...step(state),
         })
       },
 
       removeEdge: (edgeId) => {
         const state = get()
-        const past = pushHistory(state._past, snapshot(state))
         set({
           edges: state.edges.filter((e) => e.id !== edgeId),
           selectedEdgeIds: state.selectedEdgeIds.filter((id) => id !== edgeId),
-          _past: past,
-          _future: [],
-          _lastActionKey: null,
-          canUndo: true,
-          canRedo: false,
+          ...step(state),
         })
       },
 
@@ -509,7 +443,9 @@ export const useGraphStore = create<GraphState>()(
         // one — a single history entry, so one undo restores pre-reconnect
         // wiring exactly.
         const state = get()
-        const past = pushHistory(state._past, snapshot(state))
+        const { source, sourceHandle, target, targetHandle } = newEdge
+        if (state.edges.some((e) => e.source === source && e.sourceHandle === sourceHandle &&
+          e.target === target && e.targetHandle === targetHandle && (oldEdgeId === null || e.id === oldEdgeId))) return
         set({
           edges: [
             ...state.edges.filter(
@@ -520,11 +456,7 @@ export const useGraphStore = create<GraphState>()(
             newEdge,
           ],
           selectedEdgeIds: [],
-          _past: past,
-          _future: [],
-          _lastActionKey: null,
-          canUndo: true,
-          canRedo: false,
+          ...step(state),
         })
       },
 
@@ -534,7 +466,6 @@ export const useGraphStore = create<GraphState>()(
 
       loadGraph: (nodes, edges) => {
         const state = get()
-        const past = pushHistory(state._past, snapshot(state))
         // A loaded graph (.sombra file, share URL, import) may predate the uuid
         // id scheme and carry duplicate node ids — repair them before they
         // collapse in the compiler / preview store.
@@ -553,11 +484,7 @@ export const useGraphStore = create<GraphState>()(
           edges: repaired.edges,
           selectedNodeIds: [],
           selectedEdgeIds: [],
-          _past: past,
-          _future: [],
-          _lastActionKey: null,
-          canUndo: true,
-          canRedo: false,
+          ...step(state),
         })
       },
 
@@ -566,17 +493,12 @@ export const useGraphStore = create<GraphState>()(
 
       clear: () => {
         const state = get()
-        const past = pushHistory(state._past, snapshot(state))
         set({
           nodes: [],
           edges: [],
           selectedNodeIds: [],
           selectedEdgeIds: [],
-          _past: past,
-          _future: [],
-          _lastActionKey: null,
-          canUndo: true,
-          canRedo: false,
+          ...step(state),
         })
       },
     }),

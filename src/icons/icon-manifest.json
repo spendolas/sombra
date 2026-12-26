@@ -31,10 +31,12 @@
   "pipette": "pipette",
   "plus": "plus",
   "questionMark": "circle-question-mark",
+  "redo": "redo-2",
   "rows": "rows-2",
   "scan": "scan",
   "share": "share-2",
   "shuffle": "shuffle",
   "squareMousePointer": "square-mouse-pointer",
-  "triangleAlert": "triangle-alert"
+  "triangleAlert": "triangle-alert",
+  "undo": "undo-2"
 }

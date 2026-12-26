@@ -8,6 +8,8 @@ import type { RenderPlan, RenderPass } from './compiler/glsl-generator'
 import { PreviewScheduler } from './renderer/preview-scheduler'
 import { useLiveCompiler } from './compiler'
 import { setPreviewCanvasSize } from './utils/preview-canvas-size'
+import { isTextEntry } from './utils/text-entry'
+import { pointerHeld } from './stores/edit-history'
 import { useGraphStore } from './stores/graphStore'
 import { useSettingsStore } from './stores/settingsStore'
 import { useCompilerStore } from './stores/compilerStore'
@@ -189,7 +191,7 @@ function App() {
   const onNodesChange = useGraphStore((state) => state.onNodesChange)
   const onEdgesChange = useGraphStore((state) => state.onEdgesChange)
   const addNode = useGraphStore((state) => state.addNode)
-  const addEdge = useGraphStore((state) => state.addEdge)
+  const replaceEdge = useGraphStore((state) => state.replaceEdge)
   const setNodes = useGraphStore((state) => state.setNodes)
   const setEdges = useGraphStore((state) => state.setEdges)
 
@@ -198,14 +200,6 @@ function App() {
     (connection: Connection) => {
       if (!connection.source || !connection.target) return
       if (!connection.sourceHandle || !connection.targetHandle) return
-
-      // Single wire per input: remove existing edge to this target handle
-      const existingEdge = edges.find(
-        (e) => e.target === connection.target && e.targetHandle === connection.targetHandle
-      )
-      if (existingEdge) {
-        onEdgesChange([{ id: existingEdge.id, type: 'remove' }])
-      }
 
       // Resolve source port type for edge coloring
       const sourceNode = nodes.find((n) => n.id === connection.source)
@@ -230,9 +224,10 @@ function App() {
         },
       }
 
-      addEdge(newEdge)
+      // Single wire per input: this also drops the wire that was there, in one undo step.
+      replaceEdge(null, newEdge)
     },
-    [nodes, edges, addEdge, onEdgesChange]
+    [nodes, replaceEdge]
   )
 
   const nodeTypes = NODE_TYPES
@@ -432,7 +427,7 @@ function App() {
     }
   }, [previewMode, splitDirection])
 
-  // Undo/redo keybindings (Cmd+Z / Cmd+Shift+Z)
+  // Undo/redo keybindings (Cmd+Z / Cmd+Shift+Z, and Ctrl+Y)
   const undo = useGraphStore((state) => state.undo)
   const redo = useGraphStore((state) => state.redo)
   useEffect(() => {
@@ -440,14 +435,15 @@ function App() {
       // Match physical key position (e.code), not the produced character (e.key),
       // so the shortcut fires on any keyboard layout (e.g. Cyrillic, AZERTY).
       // e.code is also shift/case-independent, so redo (Shift+Z) needs no extra care.
-      if ((e.metaKey || e.ctrlKey) && e.code === 'KeyZ') {
-        // Don't hijack native text undo while typing in a field
-        const tag = (e.target as HTMLElement)?.tagName
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
-        e.preventDefault()
-        if (e.shiftKey) redo()
-        else undo()
-      }
+      const ctrlY = e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === 'KeyY'
+      if (e.altKey || !(ctrlY || ((e.metaKey || e.ctrlKey) && e.code === 'KeyZ'))) return
+      // Don't hijack native text undo while typing in a field
+      if (isTextEntry(e.target)) return
+      e.preventDefault()
+      // Mid-drag the drag still owns the value and would write it straight back.
+      if (pointerHeld()) return
+      if (ctrlY || e.shiftKey) redo()
+      else undo()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)

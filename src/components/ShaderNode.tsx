@@ -112,7 +112,6 @@ export const ShaderNode = memo(({ id, data }: NodeProps) => {
   const definition = nodeRegistry.get(nodeData.type)
   const updateNodeData = useGraphStore((state) => state.updateNodeData)
   const setOutputAnchor = useGraphStore((state) => state.setOutputAnchor)
-  const onEdgesChange = useGraphStore((state) => state.onEdgesChange)
 
   const currentValues = useMemo(
     () => nodeData.params || ({} as Record<string, unknown>),
@@ -166,14 +165,9 @@ export const ShaderNode = memo(({ id, data }: NodeProps) => {
     const deletedPortId = `in_${newCount}`
     const edgesToRemove = edges
       .filter((e) => e.target === id && e.targetHandle === deletedPortId)
-      .map((e) => ({ id: e.id, type: 'remove' as const }))
-    if (edgesToRemove.length > 0) {
-      onEdgesChange(edgesToRemove)
-    }
-    updateNodeData(id, {
-      params: { ...currentValues, inputCount: newCount },
-    })
-  }, [id, currentValues, inputCount, edges, updateNodeData, onEdgesChange])
+      .map((e) => e.id)
+    updateNodeData(id, { params: { ...currentValues, inputCount: newCount } }, edgesToRemove)
+  }, [id, currentValues, inputCount, edges, updateNodeData])
 
   // Compile errors attributed to this node (before early return — hook order)
   const allErrors = useCompilerStore((s) => s.errors)

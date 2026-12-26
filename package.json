@@ -51,6 +51,7 @@
     "verify:wired-param-row-ui": "tsx scripts/verify-wired-param-row-ui.ts",
     "verify:node-title-ui": "tsx scripts/verify-node-title-ui.ts",
     "verify:modal-shell-ui": "tsx scripts/verify-modal-shell-ui.ts",
+    "verify:undo-ui": "tsx scripts/verify-undo-ui.ts",
     "verify:rewire": "tsx scripts/verify-rewire.ts",
     "verify:canvas-editing-ui": "tsx scripts/verify-canvas-editing-ui.ts",
     "verify:edit-shortcuts-ui": "tsx scripts/verify-edit-shortcuts-ui.ts",

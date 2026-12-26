@@ -1,6 +1,6 @@
 /**
  * NodesPanelOverlay — the top-left editor cluster: a Nodes toggle pill (its own
- * group) left of the main actions pill (GraphToolbar), plus the floaty Nodes
+ * group) left of the main actions pill (GraphToolbar) and undo / redo, plus the floaty Nodes
  * card that hangs below when open. Rendered as a full-bleed overlay child of the
  * ReactFlow container (pointer-events-none), so it's anchored to the CANVAS
  * region — when the preview docks left, the whole cluster follows to its right.
@@ -11,6 +11,7 @@
 
 import { IconButton } from '@/components/IconButton'
 import { NodePalette } from '@/components/NodePalette'
+import { HistoryControls } from '@/components/HistoryControls'
 import { GraphToolbar } from '@/components/GraphToolbar'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { NODES_CARD_WIDTH, NODES_PANEL_MARGIN, ZOOM_BAR_CLEARANCE } from '@/components/nodes-panel-layout'
@@ -54,6 +55,7 @@ export function NodesPanelOverlay() {
           />
         </div>
         <GraphToolbar />
+        <HistoryControls />
       </div>
 
       {/* Floaty Nodes card — pinned open, canvas shows around/under it */}

@@ -40,12 +40,14 @@ export const icons = {
   pipette: createIcon('pipette', nodes.pipette),
   plus: createIcon('plus', nodes.plus),
   questionMark: createIcon('questionMark', nodes.questionMark),
+  redo: createIcon('redo', nodes.redo),
   rows: createIcon('rows', nodes.rows),
   scan: createIcon('scan', nodes.scan),
   share: createIcon('share', nodes.share),
   shuffle: createIcon('shuffle', nodes.shuffle),
   squareMousePointer: createIcon('squareMousePointer', nodes.squareMousePointer),
   triangleAlert: createIcon('triangleAlert', nodes.triangleAlert),
+  undo: createIcon('undo', nodes.undo),
 } as const
 
 export type IconName = keyof typeof icons

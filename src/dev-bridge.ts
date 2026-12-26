@@ -125,11 +125,9 @@ function connect(
   const srcPortDef = srcDef.outputs.find(p => p.id === srcPort)
   const srcPortType: PortType = (srcPortDef?.type ?? 'float') as PortType
 
-  // Remove any existing edge into this target handle (single-wire-per-input)
-  const existing = graph.edges.find(
-    e => e.target === targetId && e.targetHandle === tgtPort
-  )
-  if (existing) graph.removeEdge(existing.id)
+  const same = graph.edges.find((e) => e.source === sourceId && e.sourceHandle === srcPort &&
+    e.target === targetId && e.targetHandle === tgtPort)
+  if (same) return same.id
 
   const id = uid('e')
   const edge: Edge<EdgeData> = {
@@ -145,7 +143,8 @@ function connect(
       sourcePortType: srcPortType,
     },
   }
-  graph.addEdge(edge)
+  // Also drops any wire already in this input (single-wire-per-input), in one undo step.
+  graph.replaceEdge(null, edge)
   return id
 }
 
@@ -197,10 +196,7 @@ function renameNode(nodeId: string, label?: string): string | undefined {
  * Move a node to a new position.
  */
 function moveNode(nodeId: string, x: number, y: number): void {
-  const state = useGraphStore.getState()
-  state.setNodes(
-    state.nodes.map(n => n.id === nodeId ? { ...n, position: { x, y } } : n)
-  )
+  useGraphStore.getState().onNodesChange([{ id: nodeId, type: 'position', position: { x, y } }])
 }
 
 /**
