@@ -75,6 +75,11 @@ export interface ResolvedSRT {
   scaleHandleDir: Vec2
   /** CSS angle (radians, y-down) where the rotate handle sits. */
   rotateHandleAngle: number
+  /** Where the transform puts a piece of content, and back: CSS px from the canvas
+   *  anchor point, y-down. For the overlay that draws a node's own points on top of
+   *  what is rendered. World-storage 'auto_uv' nodes only. */
+  contentToScreen: (at: Vec2) => Vec2
+  screenToContent: (at: Vec2) => Vec2
   /** Uniform scale magnitude for placing the scale handle. */
   scaleMag: number
   /** Map a pointer delta (CSS px) to a translate patch. 'free' follows the
@@ -260,13 +265,25 @@ export function resolveSRT(params: Record<string, unknown>, opts: ResolveSRTOpti
     return { ...base, ...holdWorld(rotate, v, v) }
   }
 
+  const origin = (() => { const w = paramsToWorld(tx, ty); return toCss(w.x, w.y) })()
+  const contentToScreen = (at: Vec2): Vec2 => {
+    const w = nodeOffsetToWorld(at.x, -at.y, rotate, sx, sy)
+    return { x: origin.x + w.tx, y: origin.y - w.ty }
+  }
+  const screenToContent = (at: Vec2): Vec2 => {
+    const n = worldOffsetToNode(at.x - origin.x, origin.y - at.y, rotate, sx, sy)
+    return { x: n.tx, y: -n.ty }
+  }
+
   return {
     translate: { x: tx, y: ty },
     rotate,
     scale: { x: sx, y: sy },
     space,
     has,
-    originOffset: (() => { const w = paramsToWorld(tx, ty); return toCss(w.x, w.y) })(),
+    originOffset: origin,
+    contentToScreen,
+    screenToContent,
     axes,
     scaleHandleDir,
     rotateHandleAngle,

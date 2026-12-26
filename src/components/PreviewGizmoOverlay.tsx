@@ -17,9 +17,10 @@ import { flushSync } from 'react-dom'
 import { useGraphStore } from '../stores/graphStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import { nodeRegistry } from '../nodes/registry'
-import { matchesShowWhen, type GizmoPoint, type GizmoAspectHandle, type GizmoOutline } from '../nodes/types'
+import { matchesShowWhen, type NodeDefinition, type GizmoPoint, type GizmoAspectHandle, type GizmoOutline } from '../nodes/types'
 import { pointPxToScreen, screenToPointPx, uvToScreen, screenToUv, footprintAxes, aspectAt, type Rect } from '../utils/gizmo-coords'
 import { moveCursor } from '../utils/cursors'
+import { resolveSRT } from '../compiler/ir/srt-resolve'
 import { REFERENCE_SIZE } from '../renderer/constants'
 import { anchorToVec2 } from '../nodes/output/fragment-output'
 import { cn } from '@/lib/utils'
@@ -40,7 +41,7 @@ function markerTransform(shape: 'circle' | 'diamond' | 'square' | undefined): st
   return shape === 'diamond' ? 'translate(-50%, -50%) rotate(45deg)' : 'translate(-50%, -50%)'
 }
 
-/** Screen-space geometry of an outline or aspect handle: its center, its two semi-axes
+/** Geometry (before the node's Transform) of an outline or aspect handle: its center, its two semi-axes
  *  (see footprintAxes) and the aspect scalar (current param value, falling back to the
  *  param's declared default, then 1). */
 interface AspectGeometry {
@@ -53,13 +54,13 @@ interface AspectGeometry {
 function computeAspectGeometry(
   handle: Pick<GizmoAspectHandle, 'centerPoint' | 'endPoint' | 'aspectParam'>,
   points: GizmoPoint[],
-  pointScreenPos: Map<string, { x: number; y: number }>,
+  positions: Map<string, { x: number; y: number }>,
   currentParams: Record<string, unknown>,
   allParams: { id: string; default: unknown }[],
   rect: Rect,
 ): AspectGeometry | null {
-  const Cs = pointScreenPos.get(handle.centerPoint)
-  const Es = pointScreenPos.get(handle.endPoint)
+  const Cs = positions.get(handle.centerPoint)
+  const Es = positions.get(handle.endPoint)
   if (!Cs || !Es) return null
   const aspect =
     (currentParams[handle.aspectParam] as number | undefined) ??
@@ -119,6 +120,34 @@ function screenToPoint(
     return { x: u, y: v }
   }
   return screenToPointPx(sx, sy, rect, anchor)
+}
+
+type Pos = { x: number; y: number }
+
+/**
+ * The points live inside the node's Transform, so they are drawn where it puts
+ * them, and a drag is read back through it. `along` is `place` for a direction.
+ * Everything works on screen positions; resolveSRT owns the maths.
+ */
+function transformPlacement(
+  definition: NodeDefinition | undefined,
+  params: Record<string, unknown>,
+  rect: Rect,
+  outputAnchor: [number, number],
+  bufferW: number,
+): { place: (p: Pos) => Pos; unplace: (p: Pos) => Pos; along: (d: Pos) => Pos } {
+  if (!definition?.spatial) return { place: (p) => p, unplace: (p) => p, along: (d) => d }
+  const srt = resolveSRT(params, {
+    transforms: definition.spatial.transforms,
+    metrics: { cssW: rect.width, cssH: rect.height, bufferW },
+    space: 'world',
+  })
+  const ax = rect.left + rect.width * outputAnchor[0], ay = rect.top + rect.height * outputAnchor[1]
+  return {
+    place: (p) => { const s = srt.contentToScreen({ x: p.x - ax, y: p.y - ay }); return { x: ax + s.x, y: ay + s.y } },
+    unplace: (p) => { const c = srt.screenToContent({ x: p.x - ax, y: p.y - ay }); return { x: ax + c.x, y: ay + c.y } },
+    along: (d) => { const s = srt.contentToScreen(d); return { x: s.x - srt.originOffset.x, y: s.y - srt.originOffset.y } },
+  }
 }
 
 interface PreviewGizmoOverlayProps {
@@ -271,6 +300,7 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
       const anchor = pxOriginFrac(r, outputAnchor)
       const latest = useGraphStore.getState().nodes.find((n) => n.id === nodeId)
       const latestParams = (latest?.data.params ?? {}) as Record<string, unknown>
+      const { place, unplace } = transformPlacement(definition, latestParams, r, outputAnchor, canvas.width)
 
       if (dragging.kind === 'point') {
         const draggedPoint = gizmo?.points.find((p) => p.id === dragging.pointId)
@@ -289,7 +319,7 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
               (allParams.find((pp) => pp.id === pivot.xParam)?.default as number | undefined) ?? 0
             const pvy = (latestParams[pivot.yParam] as number | undefined) ??
               (allParams.find((pp) => pp.id === pivot.yParam)?.default as number | undefined) ?? 0
-            const Ps = pointToScreen(pivot, pvx, pvy, r, anchor)
+            const Ps = place(pointToScreen(pivot, pvx, pvy, r, anchor))
             const ddx = sx - Ps.x
             const ddy = sy - Ps.y
             const dist = Math.hypot(ddx, ddy)
@@ -324,7 +354,8 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
           sx = bestX
           sy = bestY
         }
-        const { x, y } = screenToPoint(draggedPoint ?? {}, sx, sy, r, anchor)
+        const content = unplace({ x: sx, y: sy })
+        const { x, y } = screenToPoint(draggedPoint ?? {}, content.x, content.y, r, anchor)
         updateNodeData(nodeId, {
           params: { ...latestParams, [dragging.xParam]: x, [dragging.yParam]: y },
         })
@@ -346,7 +377,7 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
         (allParams.find((pp) => pp.id === endPoint.yParam)?.default as number | undefined) ?? 0
       const Cs = pointToScreen(centerPoint, cx, cy, r, anchor)
       const Es = pointToScreen(endPoint, ex, ey, r, anchor)
-      const aspectNew = aspectAt({ x: e.clientX, y: e.clientY }, Cs, footprintAxes(Cs, Es, centerPoint.space, r))
+      const aspectNew = aspectAt(unplace({ x: e.clientX, y: e.clientY }), Cs, footprintAxes(Cs, Es, centerPoint.space, r))
       if (aspectNew === null) return
       updateNodeData(nodeId, {
         params: { ...latestParams, [dragging.aspectParam]: aspectNew },
@@ -368,7 +399,7 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
       window.removeEventListener('pointerup', onEnd)
       window.removeEventListener('pointercancel', onEnd)
     }
-  }, [dragging, outputAnchor, selectedNode, updateNodeData, gizmo, allParams])
+  }, [dragging, outputAnchor, selectedNode, updateNodeData, definition, gizmo, allParams])
 
   if (!gizmoActive || !gizmo || !canvasRect) return null
 
@@ -376,6 +407,11 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
   // handles/outline can resolve their centerPoint/endPoint even if that point
   // itself isn't rendered as a handle.
   const pxAnchor = pxOriginFrac(canvasRect, outputAnchor)
+  const { place, along: carry } = transformPlacement(
+    definition, currentParams, canvasRect, outputAnchor, canvasElRef.current?.width ?? canvasRect.width,
+  )
+  // Where each point is before and after the node's Transform.
+  const pointContentPos = new Map<string, { x: number; y: number }>()
   const pointScreenPos = new Map<string, { x: number; y: number }>()
   for (const p of gizmo.points) {
     // Fall back to the param's DEFINITION default (not 0) for points the user
@@ -384,7 +420,14 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
     const yDef = allParams.find((pp) => pp.id === p.yParam)?.default
     const px = (currentParams[p.xParam] as number) ?? (xDef as number) ?? 0
     const py = (currentParams[p.yParam] as number) ?? (yDef as number) ?? 0
-    pointScreenPos.set(p.id, pointToScreen(p, px, py, canvasRect, pxAnchor))
+    const content = pointToScreen(p, px, py, canvasRect, pxAnchor)
+    pointContentPos.set(p.id, content)
+    pointScreenPos.set(p.id, place(content))
+  }
+  /** An outline or aspect handle, measured on the points and then carried by the Transform. */
+  const footprint = (handle: Pick<GizmoAspectHandle, 'centerPoint' | 'endPoint' | 'aspectParam'>) => {
+    const g = computeAspectGeometry(handle, gizmo.points, pointContentPos, currentParams, allParams, canvasRect)
+    return g && { Cs: place(g.Cs), along: carry(g.along), side: carry(g.side) }
   }
 
   // Ids of points currently rendered — used to gate connectors (which have no
@@ -397,7 +440,7 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
       style={{ left: canvasRect.left, top: canvasRect.top, width: canvasRect.width, height: canvasRect.height }}
     >
       {visibleOutlines.map((outline, i) => {
-        const outlineGeom = computeAspectGeometry(outline, gizmo.points, pointScreenPos, currentParams, allParams, canvasRect)
+        const outlineGeom = footprint(outline)
         if (!outlineGeom) return null
         const { Cs, along, side } = outlineGeom
         return (
@@ -486,7 +529,7 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
       })}
 
       {visibleAspectHandles.map((handle) => {
-        const geom = computeAspectGeometry(handle, gizmo.points, pointScreenPos, currentParams, allParams, canvasRect)
+        const geom = footprint(handle)
         if (!geom) return null
         const pos = {
           x: geom.Cs.x + geom.side.x,

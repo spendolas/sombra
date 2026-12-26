@@ -80,7 +80,7 @@ export function SrtGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetRef }
   const transforms = spatial?.transforms ?? dialect?.transforms
   const translateFrame: 'world' | 'node-legacy' = spatial ? 'world' : (dialect?.translateFrame ?? 'world')
   const effectiveCoordSpace: SRTCoordSpace = spatial ? coordSpace : (dialect?.coordSpace ?? coordSpace)
-  // Skip nodes whose SRT params are parked hidden (gradient) — no controls, no gizmo.
+  // Skip nodes whose SRT params are hidden — no controls, no gizmo.
   const srtHidden = definition?.params?.find((p) => p.id.startsWith('srt_'))?.hidden === true
   const active = gizmoOn && !!selectedNode && !!transforms && !srtHidden
 
@@ -309,8 +309,9 @@ export function SrtGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetRef }
         />
       )}
 
-      {/* Center — free translate */}
-      {r.has.translate && (
+      {/* Center — free translate. Not on a node with points of its own (Gradient):
+          it would sit on top of the start point; the axis tips still move it. */}
+      {r.has.translate && !definition?.gizmo && (
         <div
           className={cn('absolute nodrag pointer-events-auto touch-none', ds.gizmo.center)}
           style={{ left: cx, top: cy, transform: 'translate(-50%, -50%)', cursor: moveCursor() }}

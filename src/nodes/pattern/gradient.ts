@@ -9,8 +9,10 @@
 
 import type { NodeDefinition, SpatialConfig, GizmoConfig } from '../types'
 import { getSpatialParams } from '../types'
-import { variable, call, binary, literal, declare, assign, swizzle, construct, ternary } from '../../compiler/ir/types'
-import type { IRStmt, IRExpr } from '../../compiler/ir/types'
+import { variable, call, binary, literal, declare, assign, swizzle, construct, ternary, raw } from '../../compiler/ir/types'
+import { emitSRT } from '../../compiler/ir/srt'
+import { lowerNodeOutputToGLSL } from '../../compiler/ir/glsl-backend'
+import type { IRContext, IRSpatialTransform, IRStmt, IRExpr } from '../../compiler/ir/types'
 import { normalizeStops, sortStops, stopColorParams, stopUniform } from '../color/ramp-stops'
 
 /** Format number as GLSL float literal */
@@ -18,12 +20,70 @@ function flt(n: number): string {
   return Number.isInteger(n) ? `${n}.0` : `${n}`
 }
 
+const TRANSFORMS = { transforms: ['scale', 'rotate', 'translate'] } satisfies SpatialConfig
+
+type BuildContext = Pick<IRContext, 'nodeId' | 'inputs'>
+
+/**
+ * Stretch's coordinate: `v_uv` (0..1 across the canvas, y up) with the Transform
+ * applied. The Transform works in reference px, y down, about the Output anchor —
+ * the same for every node — so step into that space, apply it, and step back. A
+ * turn is then a true turn on any canvas shape, and a Transform left alone gives
+ * `v_uv` back. Wired Coords stay unused here, as Stretch always fills the canvas.
+ */
+function stretchUv(ctx: BuildContext): { statements: IRStmt[]; uv: string; uniforms: string[] } {
+  const id = ctx.nodeId.replace(/-/g, '_')
+  const span = variable(`grad_span_${id}`), from = `grad_from_${id}`, to = `grad_to_${id}`, screen = `grad_screen_${id}`, uv = `grad_uv_${id}`
+  const anchor = variable('u_anchor')
+  const flip = (e: IRExpr) => construct('vec2', [
+    swizzle(e, 'x', 'float'), binary('-', literal('float', 1), swizzle(e, 'y', 'float'), 'float'),
+  ])
+  const srt: IRSpatialTransform = {
+    coordsVar: from, outputVar: to,
+    scaleUniform: ctx.inputs.srt_scale, rotateUniform: ctx.inputs.srt_rotate,
+    translateXUniform: ctx.inputs.srt_translateX, translateYUniform: ctx.inputs.srt_translateY,
+  }
+  return {
+    uv,
+    uniforms: ['u_resolution', 'u_anchor', 'u_frame_scale', 'u_ref_size'],
+    statements: [
+      // Canvas size in reference units.
+      declare(span.name, 'vec2', binary('/', variable('u_resolution'),
+        binary('*', variable('u_frame_scale'), variable('u_ref_size'), 'float'), 'vec2')),
+      declare(from, 'vec2', binary('+',
+        binary('*', binary('-', flip(variable('v_uv')), anchor, 'vec2'), span, 'vec2'), anchor, 'vec2')),
+      // One emitter for both languages (ir/srt.ts), so this cannot drift.
+      raw(emitSRT(srt, 'glsl').join('\n  '), emitSRT(srt, 'wgsl').join('\n  ')),
+      declare(screen, 'vec2', binary('+',
+        binary('/', binary('-', variable(to), anchor, 'vec2'), span, 'vec2'), anchor, 'vec2')),
+      declare(uv, 'vec2', flip(variable(screen))),
+    ],
+  }
+}
+
+/** The thumbnail shows the gradient fitted and centred, so of the Transform only Rotate shows. */
+function thumbnailAxis(ctx: BuildContext, axis: string, out: string): IRStmt[] {
+  const id = ctx.nodeId.replace(/-/g, '_')
+  const angle = variable(`rg_turn_${id}`), c = call('cos', [angle], 'float'), s = call('sin', [angle], 'float')
+  const x = swizzle(variable(axis), 'x', 'float'), y = swizzle(variable(axis), 'y', 'float')
+  return [
+    declare(angle.name, 'float', binary('*', variable(ctx.inputs.srt_rotate), literal('float', Math.PI / 180), 'float')),
+    declare(out, 'vec2', construct('vec2', [
+      binary('-', binary('*', x, c, 'float'), binary('*', y, s, 'float'), 'float'),
+      binary('+', binary('*', x, s, 'float'), binary('*', y, c, 'float'), 'float'),
+    ])),
+  ]
+}
+
+const glslLines = (statements: IRStmt[]) =>
+  lowerNodeOutputToGLSL({ statements, uniforms: [], standardUniforms: new Set() })
+
 export const gradientNode: NodeDefinition = {
   type: 'gradient',
   label: 'Gradient',
   category: 'Pattern',
   description: 'Procedural gradient — linear, radial, angular, or diamond, mapped through color stops',
-  spatial: { transforms: ['scale', 'rotate', 'translate'] } satisfies SpatialConfig,
+  spatial: TRANSFORMS,
 
   inputs: [
     { id: 'coords', label: 'Coords', type: 'vec2', default: 'auto_uv' },
@@ -35,13 +95,9 @@ export const gradientNode: NodeDefinition = {
   ],
 
   params: [
-    // SRT is HIDDEN (not removed) pending the transform/gizmo epic — see
-    // docs/research/2026-08-19-srt-gizmo-epic.md. It is a no-op at the defaults
-    // (scale 1 / rotate 0 / translate 0), inert in stretch mode already, and its
-    // per-mode gizmo/order story is being reworked. Revive by dropping the
-    // `.map(hidden)` once the epic lands. The `spatial` config stays so the
-    // machinery is intact.
-    ...getSpatialParams({ transforms: ['scale', 'rotate', 'translate'] }).map((p) => ({ ...p, hidden: true })),
+    // Pinned reads it through `coords`; Stretch and the thumbnail apply it
+    // themselves (stretchUv, thumbnailAxis).
+    ...getSpatialParams(TRANSFORMS),
     {
       id: 'gradientType', label: 'Type', type: 'enum', default: 'linear',
       options: [
@@ -221,7 +277,8 @@ export const gradientNode: NodeDefinition = {
         : `vec2(${inputs.p1x} - ${inputs.p0x}, ${inputs.p1y} - ${inputs.p0y})` // px py>0 = up = v_uv +y (thumbnail is v_uv Y-up, not coords Y-down)
       lines.push(`vec2 rg_dir_${id} = ${dirExpr};`)
       lines.push(`float rg_dl_${id} = length(rg_dir_${id});`)
-      lines.push(`vec2 rg_uh_${id} = rg_dl_${id} > 1e-4 ? rg_dir_${id} / rg_dl_${id} : vec2(1.0, 0.0);`)
+      lines.push(`vec2 rg_u0_${id} = rg_dl_${id} > 1e-4 ? rg_dir_${id} / rg_dl_${id} : vec2(1.0, 0.0);`)
+      lines.push(...glslLines(thumbnailAxis(ctx, `rg_u0_${id}`, `rg_uh_${id}`)))
       lines.push(`vec2 rg_vh_${id} = vec2(-rg_uh_${id}.y, rg_uh_${id}.x);`)
       lines.push(`vec2 rg_pd_${id} = v_uv - 0.5;`)
       if (gradType === 'linear') {
@@ -307,7 +364,7 @@ export const gradientNode: NodeDefinition = {
       // Stretch: same field basis as Pinned but in raw normalized v_uv (0..1
       // across the full canvas, aspect-distorting) — control points are UV, so
       // they renormalize on resize (a corner-snapped handle stays on the corner)
-      // and no u_ref_size/anchor/SRT is involved. C = P0, P = P1; `aspectUV`
+      // and only the Transform (stretchUv) involves u_ref_size and the anchor. C = P0, P = P1; `aspectUV`
       // scales the perpendicular axis for radial/angular/diamond.
       const C = `grad_C_${id}`
       const P = `grad_P_${id}`
@@ -324,7 +381,10 @@ export const gradientNode: NodeDefinition = {
       lines.push(`float ${L} = max(length(${u}), 1e-6);`)
       lines.push(`vec2 ${uh} = ${u} / ${L};`)
       lines.push(`vec2 ${vh} = vec2(-${uh}.y, ${uh}.x);`)
-      lines.push(`vec2 ${d} = v_uv - ${C};`)
+      const { statements, uv, uniforms } = stretchUv(ctx)
+      for (const name of uniforms) ctx.uniforms.add(name)
+      lines.push(...glslLines(statements))
+      lines.push(`vec2 ${d} = ${uv} - ${C};`)
       lines.push(`float ${a} = dot(${d}, ${uh}) / ${L};`)
       lines.push(`float ${b} = dot(${d}, ${vh}) / (${inputs.aspectUV} * ${L});`)
 
@@ -416,7 +476,8 @@ export const gradientNode: NodeDefinition = {
           ])
       statements.push(declare(dir, 'vec2', dirExpr))
       statements.push(declare(dl, 'float', call('length', [variable(dir)], 'float')))
-      statements.push(declare(uh, 'vec2',
+      const u0 = `rg_u0_${id}`
+      statements.push(declare(u0, 'vec2',
         ternary(
           binary('>', variable(dl), literal('float', 1e-4), 'bool'),
           binary('/', variable(dir), variable(dl), 'vec2'),
@@ -424,6 +485,7 @@ export const gradientNode: NodeDefinition = {
           'vec2',
         ),
       ))
+      statements.push(...thumbnailAxis(ctx, u0, uh))
       statements.push(declare(vh, 'vec2', construct('vec2', [
         binary('*', literal('float', -1.0), swizzle(variable(uh), 'y', 'float'), 'float'),
         swizzle(variable(uh), 'x', 'float'),
@@ -591,7 +653,7 @@ export const gradientNode: NodeDefinition = {
       // Stretch: same field basis as Pinned but in raw normalized v_uv (0..1
       // across the full canvas, aspect-distorting). Control points are UV, so
       // they renormalize on resize (a corner-snapped handle stays on the corner)
-      // and no u_ref_size/anchor/SRT is involved. C = P0, P = P1; `aspectUV`
+      // and only the Transform (stretchUv) involves u_ref_size and the anchor. C = P0, P = P1; `aspectUV`
       // scales the perpendicular axis. Bare `v_uv` mirrors image.ts's screen_uv
       // mechanism; the WGSL assembler rewrites it to `in.v_uv`.
       const C = `grad_C_${id}`
@@ -614,7 +676,10 @@ export const gradientNode: NodeDefinition = {
         binary('*', literal('float', -1.0), swizzle(variable(uh), 'y', 'float'), 'float'),
         swizzle(variable(uh), 'x', 'float'),
       ])))
-      statements.push(declare(d, 'vec2', binary('-', variable('v_uv'), variable(C), 'vec2')))
+      const stretch = stretchUv(ctx)
+      stretch.uniforms.forEach((name) => standardUniforms.add(name))
+      statements.push(...stretch.statements)
+      statements.push(declare(d, 'vec2', binary('-', variable(stretch.uv), variable(C), 'vec2')))
       statements.push(declare(a, 'float',
         binary('/', call('dot', [variable(d), variable(uh)], 'float'), variable(L), 'float'),
       ))

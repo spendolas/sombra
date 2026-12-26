@@ -12,7 +12,8 @@ import { nodeRegistry } from '../nodes/registry'
 import { resolveParams, userInputs } from '../nodes/resolve-dynamic'
 import { dedupeNodeIds } from '../utils/node-id'
 import { rewiredEdges } from '../utils/rewire'
-import { migrateOffsetSpace } from '../utils/srt-migration'
+import { worldOffsetToNode } from '../compiler/ir/srt'
+import { migrateOffsetSpace, resetInertStretchTransform } from '../utils/srt-migration'
 import { anchorToVec2 } from '../nodes/output/fragment-output'
 import { REFERENCE_SIZE } from '../renderer/constants'
 import { previewCanvasSize } from '../utils/preview-canvas-size'
@@ -26,8 +27,9 @@ import {
 
 /** Schema version — bump when persisted shape changes.
  *  v4: one-time dedupe of duplicate node ids left by the old
- *  `${type}-${Date.now()}` mint scheme (see src/utils/node-id.ts). */
-const GRAPH_SCHEMA_VERSION = 4
+ *  `${type}-${Date.now()}` mint scheme (see src/utils/node-id.ts).
+ *  v5: Gradient's Transform works in Stretch (resetInertStretchTransform). */
+const GRAPH_SCHEMA_VERSION = 5
 
 /**
  * The set of handle ids valid on a node instance: inputs, outputs, connectable
@@ -393,8 +395,17 @@ export const useGraphStore = create<GraphState>()(
         // holds at any size. p0y/p1y are Y-up, hence the flipped sign on dpy.
         const compensate =
           (prevA[0] !== curA[0] || prevA[1] !== curA[1]) && width > 0 && height > 0
-        const dpx = compensate ? (prevA[0] - curA[0]) * (width - REFERENCE_SIZE) : 0
-        const dpy = compensate ? (curA[1] - prevA[1]) * (height - REFERENCE_SIZE) : 0
+        // The Transform turns and scales about the anchor, so the canvas part of the
+        // move is taken through it: back at the old spot, whatever the Transform.
+        const heldShift = (p: Record<string, number>) => {
+          const s = p.srt_scale ?? 1
+          const canvas = worldOffsetToNode(
+            (prevA[0] - curA[0]) * width, (curA[1] - prevA[1]) * height, p.srt_rotate ?? 0, s, s)
+          return {
+            dpx: canvas.tx - (prevA[0] - curA[0]) * REFERENCE_SIZE,
+            dpy: canvas.ty - (curA[1] - prevA[1]) * REFERENCE_SIZE,
+          }
+        }
         set({
           nodes: state.nodes.map((node) => {
             if (node.id === nodeId) {
@@ -402,6 +413,7 @@ export const useGraphStore = create<GraphState>()(
             }
             if (compensate && node.data.type === 'gradient' && node.data.params?.drawMode === 'pinned') {
               const p = node.data.params as Record<string, number>
+              const { dpx, dpy } = heldShift(p)
               return {
                 ...node,
                 data: {
@@ -557,7 +569,7 @@ export const useGraphStore = create<GraphState>()(
           if (spaceMigrated.migrated > 0) {
             console.warn(`[graph] migrate: migrated Offset Space storage on ${spaceMigrated.migrated} node(s)`)
           }
-          state.nodes = spaceMigrated.nodes
+          state.nodes = resetInertStretchTransform(spaceMigrated.nodes)
         }
         return state
       },

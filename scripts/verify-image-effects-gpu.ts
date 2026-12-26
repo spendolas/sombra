@@ -1,6 +1,6 @@
 /**
  * Do Displace, Glitch, the Image crop, Hue / Saturation, the Trig phase, fractal Noise, the
- * Shape node and the newer Dither shapes put the right pixels on the canvas, on BOTH backends?
+ * Shape node, Gradient's Transform and the newer Dither shapes put the right pixels on the canvas, on BOTH backends?
  *
  * Every case runs a real graph through the real compilers and renderers and compares
  * canvas pixels with an expectation worked out here, not with the shader's own maths.
@@ -401,6 +401,29 @@ async function main() {
         for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
           const d = Math.hypot(((px + 0.5) % 32) - 16, ((py + 0.5) % 32) - 16) - 8
           if (Math.abs(d) > 1.6) pixelIs(at(tiled, px, py)[0], d < 0 ? 255 : 0, 1, () => `tiled: pixel ${px},${py}`)
+        }
+      })
+
+      // ---- Gradient Transform ------------------------------------------------
+      test(`${b} · gradient: Scale, Rotate and Offset move it the same way in Stretch and Pinned`, async () => {
+        const stops = [{ position: 0, color: [0, 0, 0, 1] }, { position: 1, color: [1, 1, 1, 1] }]
+        const draw = (params: Record<string, unknown>) => render(b, { nodes: [{ id: 'fx', type: 'gradient', params: { interpolation: 'linear', stops, ...params } }], edges: [['fx', 'color', 'out', 'color']] })
+        // The same gradient twice: from the left edge of the canvas to the right one.
+        const modes = {
+          stretch: { drawMode: 'stretch', p0u: 0, p0v: 0.5, p1u: 1, p1v: 0.5 },
+          pinned: { drawMode: 'pinned', p0x: -S / 2, p0y: 0, p1x: S / 2, p1y: 0 },
+        }
+        for (const [mode, points] of Object.entries(modes)) {
+          for (const [scale, turn, tx, ty] of [[1, 0, 0, 0], [2, 0, 0, 0], [1, 90, 0, 0], [1, 30, 0, 0], [1, 0, 30, 0], [1.5, 60, 20, -12]]) {
+            const f = await draw({ ...points, srt_scale: scale, srt_rotate: turn, srt_translateX: tx, srt_translateY: ty })
+            const a = (turn * Math.PI) / 180
+            for (let py = 0; py < S; py += 3) for (let px = 0; px < S; px += 3) {
+              // Undo the move, the turn and the scale, y up, about the middle.
+              const dx = px + 0.5 - S / 2 - tx, dy = S / 2 - (py + 0.5) - ty
+              const along = (dx * Math.cos(a) + dy * Math.sin(a)) / scale
+              pixelIs(at(f, px, py)[0], 255 * clamp(along / S + 0.5), 1.5, () => `${mode} scale ${scale} turn ${turn} offset ${tx},${ty}: pixel ${px},${py}`)
+            }
+          }
         }
       })
 
