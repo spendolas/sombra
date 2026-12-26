@@ -183,7 +183,7 @@ export const ds = {
   anchorGrid: {
     root: "flex flex-col gap-sm",
     label: "text-handle text-fg-dim",
-    grid: "bg-surface-raised rounded-sm border border-edge p-2xs gap-2xs grid grid-cols-3 grid-rows-3 w-full aspect-video",
+    grid: "bg-surface-raised rounded-sm border border-edge p-2xs gap-2xs grid grid-cols-3 grid-rows-3 w-full aspect-square",
     cell: "flex flex-row items-center justify-center rounded-xs cursor-pointer transition-colors hover:bg-highlight w-full h-full",
     cellActive: "flex flex-row items-center justify-center bg-indigo rounded-xs cursor-pointer transition-colors hover:bg-indigo-hover w-full h-full",
     dot: "bg-fg-subtle size-1.5 rounded-full",

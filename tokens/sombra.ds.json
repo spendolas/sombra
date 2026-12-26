@@ -2009,7 +2009,7 @@
           "radius": "sm",
           "padding": "2xs",
           "gap": "2xs",
-          "extra": "grid grid-cols-3 grid-rows-3 w-full aspect-video",
+          "extra": "grid grid-cols-3 grid-rows-3 w-full aspect-square",
           "auditIgnore": [
             "layout",
             "overflow",
