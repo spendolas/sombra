@@ -417,7 +417,8 @@ const FROST_TAPS = 12
 const GOLDEN_ANGLE = '2.39996323'
 
 /** Grain-overlay amplitude at frost=1 — the std-dev of the Gaussian grain in
- *  luminance units (so typical grain ≈ this, with rarer ±3σ specks). Tunable. */
+ *  luminance units (so typical grain ≈ this, with rarer ±3σ specks). Tunable.
+ *  Grain 0 switches the overlay off; it fades in up to Grain 1 and is full above. */
 const GRAIN_OVERLAY_STRENGTH = '0.08'
 
 /**
@@ -461,7 +462,7 @@ function emitGrainOverlay(o: {
     // Two uncorrelated uniforms per cell → one standard-normal via Box–Muller.
     `${dcl(v2)}${gh} = reedPcg(${ggc});`,
     `${dcl('float')}${gn} = clamp(sqrt(-2.0 * log(max(${gh}.x, 1e-6))) * cos(6.28318530718 * ${gh}.y), -3.0, 3.0);`,
-    `${dcl('float')}${gamp} = ${frost} * ${GRAIN_OVERLAY_STRENGTH};`,
+    `${dcl('float')}${gamp} = ${frost} * min(${grain}, 1.0) * ${GRAIN_OVERLAY_STRENGTH};`,
     `${out} = ${v4}(${out}.rgb + ${v3}(${gn} * ${gamp}), ${out}.a);`,
   ].join('\n  ')
 }
