@@ -206,7 +206,7 @@ async function main() {
       await page.mouse.down(); await page.mouse.up()
     }
     const openModal = async () => {
-      await click('button[title="Embed on a website"]')
+      await click('button[title^="Embed on a website"]')
       await page.waitForSelector('[data-part="knob-table"]', { timeout: 10000 })
       await page.waitForTimeout(300)
     }

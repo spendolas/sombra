@@ -107,7 +107,7 @@ async function main() {
 
     test('export size and duration take sums', async () => {
       await page.mouse.click(700, 900)
-      await page.locator('button[title="Export video / image sequence"]').click()
+      await page.locator('button[title^="Export video / image sequence"]').click()
       for (const [label, text, want] of [['Width', '1920/2', '960'], ['Duration', '2*4', '8s']]) {
         const f = page.locator(`input[aria-label="${label}"]`)
         await f.click(); await f.fill(text); await f.press('Enter')

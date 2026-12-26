@@ -22,7 +22,7 @@ const graph = await page.evaluate(() => {
   return typeof g === 'string' ? g : JSON.stringify(g)
 })
 
-const click = (title: string) => () => page.locator(`button[title="${title}"]`).click()
+const click = (title: string) => () => page.locator(`button[title^="${title}"]`).click()
 const MODALS: Record<string, () => Promise<void>> = {
   'Embed shader': click('Embed on a website'),
   'Export': click('Export video / image sequence'),
