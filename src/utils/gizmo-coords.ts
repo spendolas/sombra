@@ -85,3 +85,26 @@ export function screenToUv(sx: number, sy: number, rect: Rect): { u: number; v: 
     v: rect.height > 0 ? 1 - (sy - rect.top) / rect.height : 0,
   }
 }
+
+type Vec = { x: number; y: number }
+
+/**
+ * On-screen semi-axes of an ellipse / diamond footprint: `along` runs center → end,
+ * `across` is the other axis at aspect 1. They mirror the shader, which measures
+ * across the line in the points' OWN space. For px points that is a plain right angle
+ * on screen. For uv points it is a right angle in 0..1 space, which a canvas that is
+ * not square stretches, so the two axes need not be perpendicular on screen.
+ */
+export function footprintAxes(center: Vec, end: Vec, space: 'px' | 'uv' | undefined, rect: Rect): { along: Vec; across: Vec } {
+  const along = { x: end.x - center.x, y: end.y - center.y }
+  const [w, h] = space === 'uv' ? [rect.width, rect.height] : [1, 1]
+  return { along, across: { x: (-along.y / h) * w, y: (along.x / w) * h } }
+}
+
+/** Aspect that puts the footprint's side handle nearest the cursor, or null if the line has no length. */
+export function aspectAt(cursor: Vec, center: Vec, { along, across }: { along: Vec; across: Vec }): number | null {
+  const det = along.x * across.y - along.y * across.x
+  if (Math.abs(det) < 1e-9) return null
+  const dx = cursor.x - center.x, dy = cursor.y - center.y
+  return Math.max(0.05, (along.x * dy - along.y * dx) / det)
+}
