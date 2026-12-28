@@ -1426,13 +1426,13 @@ function verify(
   console.log(`\n  ${testNum}. Tile (no mirror, texture mode) — RGBA sample assertion`)
   let tileTexOk = true
   const refGLSL = tileNode.glsl(g)
-  if (!/vec4 node_tile_jjj001_color = texture\(u_pass0_tex, node_tile_jjj001_uv\);/.test(refGLSL)) {
+  if (!/vec4 node_tile_jjj001_color = texture\(u_pass0_tex, vec2\(\(?node_tile_jjj001_uv\)?\.x, 1\.0 - \(?node_tile_jjj001_uv\)?\.y\)\);/.test(refGLSL)) {
     console.log(`  [FAIL] GLSL: expected full vec4 texture() sample (no .rgb). Got:\n    ${refGLSL}`)
     tileTexOk = false
   }
   const irOut = tileNode.ir!(i)
   const irGLSL = lowerNodeOutputToGLSL(irOut).join('\n')
-  if (!/vec4 node_tile_jjj001_color = texture\(u_pass0_tex, node_tile_jjj001_uv\);/.test(irGLSL)) {
+  if (!/vec4 node_tile_jjj001_color = texture\(u_pass0_tex, vec2\(\(?node_tile_jjj001_uv\)?\.x, 1\.0 - \(?node_tile_jjj001_uv\)?\.y\)\);/.test(irGLSL)) {
     console.log(`  [FAIL] IR->GLSL: expected full vec4 sample. Got:\n    ${irGLSL}`)
     tileTexOk = false
   }
@@ -1516,13 +1516,13 @@ function verify(
   console.log(`\n  ${testNum}. Warp (texture mode, clamp) — RGBA sample assertion`)
   let warpTexOk = true
   const refGLSL = warpNode.glsl(g)
-  if (!/vec4 node_warp_lll223_color = texture\(u_pass0_tex, dw_edge_warp_lll223\);/.test(refGLSL)) {
+  if (!/vec4 node_warp_lll223_color = texture\(u_pass0_tex, vec2\(\(?dw_edge_warp_lll223\)?\.x, 1\.0 - \(?dw_edge_warp_lll223\)?\.y\)\);/.test(refGLSL)) {
     console.log(`  [FAIL] GLSL: expected full vec4 texture() sample (no .rgb). Got:\n    ${refGLSL}`)
     warpTexOk = false
   }
   const irOut = warpNode.ir!(i)
   const irGLSL = lowerNodeOutputToGLSL(irOut).join('\n')
-  if (!/vec4 node_warp_lll223_color = texture\(u_pass0_tex, dw_edge_warp_lll223\);/.test(irGLSL)) {
+  if (!/vec4 node_warp_lll223_color = texture\(u_pass0_tex, vec2\(\(?dw_edge_warp_lll223\)?\.x, 1\.0 - \(?dw_edge_warp_lll223\)?\.y\)\);/.test(irGLSL)) {
     console.log(`  [FAIL] IR->GLSL: expected full vec4 sample. Got:\n    ${irGLSL}`)
     warpTexOk = false
   }
@@ -1554,36 +1554,37 @@ function verify(
   verify('Pixelate (non-texture)', pixelateNode, g, i, 'loose')
 
   // 39a. The uv OUTPUT is y-down on both GLSL paths, and the two paths agree.
-  // The cell centre stays native (it indexes the source texture); only the output is
-  // mirrored. WebGL2 renders the hand-written glsl(), so the GPU gate
+  // The whole grid is y-down, like the anchor it is pinned to; only the source sample is
+  // flipped back to native. WebGL2 renders the hand-written glsl(), so the GPU gate
   // (verify:uv-orientation:gpu) cannot see the ir() side — on WGSL the mirror is the
   // identity by construction. This text check is what catches a revert of ir() alone.
   testNum++
   console.log(`\n  ${testNum}. Pixelate — uv output is y-down on both GLSL paths, identity on WGSL`)
-  const uvLine = (src: string) => src.split('\n').map((l) => l.trim()).find((l) => /node_pix_mmm333_uv\s*(:\s*vec2f)?\s*=/.test(l)) ?? ''
+  const lineOf = (src: string, v: string) => src.split('\n').map((l) => l.trim()).find((l) => new RegExp(`${v}\\s*(:\\s*vec2f)?\\s*=`).test(l)) ?? ''
   // IR lowering parenthesises each operand: `(pxl_px_x).x` ≡ `pxl_px_x.x`.
   const canon = (l: string) => normalize(l.replace(/\((\w+)\)/g, '$1'))
-  const refUv = uvLine(pixelateNode.glsl(g))
   const irOut = pixelateNode.ir!(i)
-  const irUv = uvLine(lowerNodeOutputToGLSL(irOut).join('\n'))
-  const wgslUv = uvLine(lowerNodeOutputToWGSL(irOut).join('\n'))
-  const mirror = 'u_resolution.y - pxl_px_pix_mmm333.y'
-  const uvOk = canon(refUv).includes(mirror) && canon(refUv) === canon(irUv)
-    && wgslUv.length > 0 && !wgslUv.includes('u_resolution.y -')
+  const ref = pixelateNode.glsl(g), irGLSL = lowerNodeOutputToGLSL(irOut).join('\n'), irWGSL = lowerNodeOutputToWGSL(irOut).join('\n')
+  const grid = 'pxl_centered_pix_mmm333', sample = 'pxl_screenUV_pix_mmm333', uv = 'node_pix_mmm333_uv'
+  const has = (src: string, v: string, text: string) => canon(lineOf(src, v)).includes(text)
+  const uvOk = [ref, irGLSL].every((src) => has(src, grid, 'u_resolution.y - gl_FragCoord.y')
+      && has(src, sample, 'u_resolution.y - pxl_px_pix_mmm333.y') && !has(src, uv, 'u_resolution.y -'))
+    && canon(lineOf(ref, uv)) === canon(lineOf(irGLSL, uv))
+    && lineOf(irWGSL, uv).length > 0 && !irWGSL.includes('u_resolution.y -')
   if (uvOk) {
-    console.log('  [PASS] pixelate uv: GLSL mirrors the native cell centre on both paths (paths match); WGSL unchanged')
+    console.log('  [PASS] pixelate uv: y-down grid, flipped once at the sample, on both GLSL paths (paths match); no flip in WGSL')
     passed++
   } else {
-    console.log(`  [FAIL] pixelate uv orientation\n    glsl(): ${refUv}\n    ir→GLSL: ${irUv}\n    ir→WGSL: ${wgslUv}`)
+    console.log(`  [FAIL] pixelate uv orientation\n    glsl(): ${ref}\n    ir→GLSL: ${irGLSL}\n    ir→WGSL: ${irWGSL}`)
     failed++
   }
 }
 
 // 39a2. Texture mode: a node's exported coordinate is y-down on both GLSL paths.
 // In texture mode `coords` is the NATIVE screen UV (the texture sample base); the compiler
-// also hands the node ctx.coordsYDown. The export must be built from that, while the texture
-// is still sampled at the native-derived position (a different variable). The GPU gate
-// (verify:uv-orientation:gpu) renders glsl() on WebGL2 and ir() on WebGPU only, so this text
+// also hands the node ctx.coordsYDown. The position must be worked out from that, and only the
+// finished position flipped back to native, at the sample. The GPU gates
+// (verify:uv-orientation:gpu, verify:picture-parity:gpu) render glsl() on WebGL2 and ir() on WebGPU only, so this text
 // check is what catches a revert of the OTHER path. Each node is checked on its own.
 {
   const lineOf = (src: string, v: string) => src.split('\n').map((l) => l.trim()).find((l) => new RegExp(`${v}\\s*(:\\s*vec[24]f)?\\s*=`).test(l)) ?? ''
@@ -1617,19 +1618,18 @@ function verify(
     const irWGSL = lowerNodeOutputToWGSL(irOut).join('\n')
     const refLine = lineOf(refGLSL, outVar), irLine = lineOf(irGLSL, outVar), wgslLine = lineOf(irWGSL, outVar)
     const texLine = (src: string) => lineOf(src, `node_${san}_color`)
-    const sampledVar = (src: string) => /texture(?:Sample)?\(.*?,\s*(?:u_pass0_tex_samp,\s*)?(\w+)\)/.exec(texLine(src))?.[1] ?? ''
-    // The y-down view must reach the exported coordinate on all three paths (it is referenced
-    // only by the export chain), and the texture must be sampled at a variable that is NOT the
-    // export (the native-derived one) — so the texture colour is unchanged by this fix.
-    const uses = (src: string) => src.includes('screen_uv_ydown')
-    const ok = uses(refGLSL) && uses(irGLSL) && uses(irWGSL)
-      && sampledVar(refGLSL).length > 0 && sampledVar(refGLSL) !== outVar
-      && sampledVar(irGLSL) === sampledVar(refGLSL) && sampledVar(irWGSL) === sampledVar(refGLSL)
+    // GLSL flips the finished position once, at the sample; WGSL samples it as it is. The native
+    // coords must not be used at all: a y-down offset added to them bends the wrong way.
+    const flipped = (src: string) => /texture\(u_pass0_tex, vec2\(\(?(\w+)\)?\.x, 1\.0 - \(?\1\)?\.y\)\)/.exec(texLine(src))?.[1] ?? ''
+    const direct = (src: string) => /textureSample\(u_pass0_tex_tex, u_pass0_tex_samp, (\w+)\)/.exec(texLine(src))?.[1] ?? ''
+    const uses = (src: string) => src.includes('screen_uv_ydown') && !src.includes('screen_uv_n')
+    const ok = uses(refGLSL) && uses(irGLSL) && uses(irWGSL) && flipped(refGLSL).length > 0
+      && flipped(irGLSL) === flipped(refGLSL) && direct(irWGSL) === flipped(refGLSL)
     if (ok) {
-      console.log('  [PASS] export built from ctx.coordsYDown on glsl(), ir→GLSL, ir→WGSL; texture sampled at a separate native-derived variable')
+      console.log('  [PASS] position built from ctx.coordsYDown on glsl(), ir→GLSL, ir→WGSL; flipped once at the GLSL sample')
       passed++
     } else {
-      console.log(`  [FAIL] ${c.name} y-down export\n    glsl():  ${refLine}\n    ir→GLSL: ${irLine}\n    ir→WGSL: ${wgslLine}\n    sampled: glsl ${sampledVar(refGLSL)} / irGLSL ${sampledVar(irGLSL)} / irWGSL ${sampledVar(irWGSL)}`)
+      console.log(`  [FAIL] ${c.name} y-down export\n    glsl():  ${refLine}\n    ir→GLSL: ${irLine}\n    ir→WGSL: ${wgslLine}\n    sampled: glsl ${flipped(refGLSL)} / irGLSL ${flipped(irGLSL)} / irWGSL ${direct(irWGSL)}`)
       failed++
     }
   }
@@ -1715,13 +1715,13 @@ function verify(
   console.log(`\n  ${testNum}. Polar Coords (forward, texture mode) — RGBA sample assertion`)
   let polarTexOk = true
   const refGLSL = polarCoordsNode.glsl(g)
-  if (!/vec4 node_polar_nnn445_color = texture\(u_pass0_tex, node_polar_nnn445_polar\);/.test(refGLSL)) {
+  if (!/vec4 node_polar_nnn445_color = texture\(u_pass0_tex, vec2\(\(?node_polar_nnn445_polar\)?\.x, 1\.0 - \(?node_polar_nnn445_polar\)?\.y\)\);/.test(refGLSL)) {
     console.log(`  [FAIL] GLSL: expected full vec4 texture() sample (no .rgb). Got:\n    ${refGLSL}`)
     polarTexOk = false
   }
   const irOut = polarCoordsNode.ir!(i)
   const irGLSL = lowerNodeOutputToGLSL(irOut).join('\n')
-  if (!/vec4 node_polar_nnn445_color = texture\(u_pass0_tex, node_polar_nnn445_polar\);/.test(irGLSL)) {
+  if (!/vec4 node_polar_nnn445_color = texture\(u_pass0_tex, vec2\(\(?node_polar_nnn445_polar\)?\.x, 1\.0 - \(?node_polar_nnn445_polar\)?\.y\)\);/.test(irGLSL)) {
     console.log(`  [FAIL] IR->GLSL: expected full vec4 sample. Got:\n    ${irGLSL}`)
     polarTexOk = false
   }

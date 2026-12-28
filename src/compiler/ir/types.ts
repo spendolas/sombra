@@ -172,11 +172,10 @@ export interface IRFramebufferY {
  * Re-express a pixel POSITION from the backend's native framebuffer orientation in Sombra's
  * y-down pattern space (top-left origin — the space of `fragCoord('yDown')` and `auto_uv`).
  *
- * For a position built from `fragCoord('native')` that must ALSO leave the node as a
- * coordinate. Pixelate's cell centre is the case: it indexes the source texture, which was
- * rendered in the backend's own orientation, so it has to stay native for the sample — but
- * the same centre is the `uv` output, and an output coordinate must be y-down on both
- * backends or everything downstream renders vertically mirrored on WebGL2 only.
+ * It is its own inverse, and the usual job is the way back: an effect lays out its grid in
+ * y-down space, then re-expresses the finished position in the backend's own orientation to
+ * index the source texture, which was rendered in that orientation. Pixelate's and Dither's
+ * cell centres are the case.
  *
  * GLSL mirrors Y against `u_resolution` (declare it as a standard uniform); WGSL is already
  * y-down and passes the expression through unchanged, so `nativeToYDown(fragCoord('native'))`
@@ -193,6 +192,10 @@ export interface IRNativeToYDown {
  * orientation, e.g. `fragCoord('native') / u_viewport`) in Sombra's y-down pattern space.
  * GLSL's native v runs bottom-up, so it is `1.0 - v`; WGSL is already y-down: identity.
  * Needs no uniform — a UV has no pixel extent to mirror against.
+ *
+ * Its own inverse too: an effect works out WHERE to sample in
+ * y-down space (where its offsets, centres and tile counts live) and applies this to the
+ * finished position, once, at the `textureSample`.
  */
 export interface IRNativeUvToYDown {
   readonly kind: 'nativeUvToYDown'

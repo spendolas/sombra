@@ -51,7 +51,7 @@ export const pixelateNode: NodeDefinition = {
     const lines: string[] = []
 
     // Grid in pixel space, centered on canvas center
-    lines.push(`vec2 pxl_centered_${id} = gl_FragCoord.xy - u_resolution * u_anchor;`)
+    lines.push(`vec2 pxl_centered_${id} = vec2(gl_FragCoord.x, u_resolution.y - gl_FragCoord.y) - u_resolution * u_anchor;`)
     // Pixel Size is authored in reference px, so scale by u_frame_scale to get device px —
     // without it a block is u_frame_scale times smaller on a hi-DPI display, unlike every
     // other spatial node in the repo. Quantised and reused at BOTH sites so the
@@ -59,12 +59,11 @@ export const pixelateNode: NodeDefinition = {
     lines.push(`float pxl_size_${id} = max(1.0, floor(${inputs.pixelSize} * u_frame_scale + 0.5));`)
     lines.push(`vec2 pxl_cell_${id} = floor(pxl_centered_${id} / vec2(pxl_size_${id}));`)
     lines.push(`vec2 pxl_px_${id} = (pxl_cell_${id} + 0.5) * vec2(pxl_size_${id}) + u_resolution * u_anchor;`)
-    // Screen UV for FBO sampling
-    lines.push(`vec2 pxl_screenUV_${id} = pxl_px_${id} / u_viewport;`)
-    // Frozen-ref UV for downstream nodes. pxl_px is NATIVE (gl_FragCoord is y-up) because it
-    // indexes the source texture above; an output coordinate must be y-down like auto_uv, so
-    // mirror the cell centre before it leaves the node. Same as nativeToYDown() in ir().
-    lines.push(`vec2 ${outputs.uv} = (vec2(pxl_px_${id}.x, u_resolution.y - pxl_px_${id}.y) - u_resolution * u_anchor) / (u_frame_scale * u_ref_size) + u_anchor;`)
+    // Screen UV for FBO sampling. The grid is y-down, like the anchor it is pinned to; the
+    // source is stored in GLSL's own bottom-up order, so flip the cell centre here only.
+    lines.push(`vec2 pxl_screenUV_${id} = vec2(pxl_px_${id}.x, u_resolution.y - pxl_px_${id}.y) / u_viewport;`)
+    // Frozen-ref UV for downstream nodes.
+    lines.push(`vec2 ${outputs.uv} = (pxl_px_${id} - u_resolution * u_anchor) / (u_frame_scale * u_ref_size) + u_anchor;`)
 
     // Color output
     const samplerName = ctx.textureSamplers?.source
@@ -88,7 +87,7 @@ export const pixelateNode: NodeDefinition = {
     const stmts: IRStmt[] = [
       // Grid in pixel space, centered on canvas center
       declare(`pxl_centered_${id}`, 'vec2',
-        binary('-', fragCoord('native'), binary('*', variable('u_resolution'), variable('u_anchor'), 'vec2'), 'vec2'),
+        binary('-', fragCoord('yDown'), binary('*', variable('u_resolution'), variable('u_anchor'), 'vec2'), 'vec2'),
       ),
       // See the glsl() note: reference px -> device px, quantised, shared by the
       // cell grid and the cell centre.
@@ -112,17 +111,15 @@ export const pixelateNode: NodeDefinition = {
           'vec2',
         ),
       ),
-      // Screen UV (0→1) for FBO texture sampling
+      // Screen UV (0→1) for FBO texture sampling: y-down cell centre to native. See glsl().
       declare(`pxl_screenUV_${id}`, 'vec2',
-        binary('/', variable(`pxl_px_${id}`), variable('u_viewport'), 'vec2'),
+        binary('/', nativeToYDown(variable(`pxl_px_${id}`)), variable('u_viewport'), 'vec2'),
       ),
-      // Frozen-ref UV for downstream nodes (same formula as auto_uv). The cell centre is
-      // NATIVE because it indexes the source texture; an output coordinate must be y-down
-      // on both backends, so it is re-expressed in y-down space here (identity on WGSL).
+      // Frozen-ref UV for downstream nodes (same formula as auto_uv).
       declare(ctx.outputs.uv, 'vec2',
         binary('+',
           binary('/',
-            binary('-', nativeToYDown(variable(`pxl_px_${id}`)), binary('*', variable('u_resolution'), variable('u_anchor'), 'vec2'), 'vec2'),
+            binary('-', variable(`pxl_px_${id}`), binary('*', variable('u_resolution'), variable('u_anchor'), 'vec2'), 'vec2'),
             binary('*', variable('u_frame_scale'), variable('u_ref_size'), 'float'),
             'vec2',
           ),
