@@ -6,7 +6,7 @@ import type { NodeDefinition, SpatialConfig } from '../types'
 import { getSpatialParams } from '../types'
 import { NOISE_TYPE_OPTIONS, resolveNoiseFn, registerNoiseType, getIRNoiseFunctions } from '../noise/noise-functions'
 import type { IRContext, IRNodeOutput, IRStmt } from '../../compiler/ir/types'
-import { variable, call, declare, construct, binary, literal, textureSample, raw } from '../../compiler/ir/types'
+import { variable, call, declare, construct, binary, literal, nativeUvToYDown, textureSample, raw } from '../../compiler/ir/types'
 
 const EDGE_OPTIONS = [
   { value: 'clamp', label: 'Clamp' },
@@ -93,13 +93,11 @@ export const warpNode: NodeDefinition = {
       )
     }
 
-    // The exported coordinate is y-down on both backends. In texture mode `coords` is the
-    // NATIVE screen UV (the sample base), so the export starts from ctx.coordsYDown and the
-    // texture is still sampled at the native position `dw_pos`. The noise offset is
-    // already y-down in both.
+    // The warped position is y-down on both backends: the noise offset is y-down, so it must
+    // be added to a y-down base (ctx.coordsYDown in texture mode). The source is stored in
+    // GLSL's own bottom-up order, so the finished position is flipped once, at the sample.
     const warpOffset = `vec2(${prefix}_x, ${prefix}_y) * ${inputs.strength}`
-    const samplePos = ctx.coordsYDown ? `dw_pos_${id}` : outputs.warped
-    if (ctx.coordsYDown) lines.push(`vec2 ${samplePos} = ${inputs.coords} + ${warpOffset};`)
+    const samplePos = outputs.warped
     lines.push(
       `vec2 ${outputs.warped} = ${ctx.coordsYDown ?? inputs.coords} + ${warpOffset};`,
       warpDepth === '3'
@@ -123,7 +121,7 @@ export const warpNode: NodeDefinition = {
         lines.push(`vec2 ${edgeUV} = clamp(${samplePos}, 0.0, 1.0);`)
       }
       // Full RGBA sample — alpha rides with the pixel (see rgba-node-audit.md).
-      lines.push(`vec4 ${outputs.color} = texture(${samplerName}, ${edgeUV});`)
+      lines.push(`vec4 ${outputs.color} = texture(${samplerName}, vec2(${edgeUV}.x, 1.0 - ${edgeUV}.y));`)
     } else {
       // No source — show warped UV as gradient to visualize distortion
       lines.push(`vec4 ${outputs.color} = vec4(${outputs.warped}, 0.5, 1.0);`)
@@ -230,18 +228,13 @@ export const warpNode: NodeDefinition = {
       )
     }
 
-    // Warped coords output — y-down on both backends. In texture mode `coords` is the NATIVE
-    // screen UV (the sample base), so the export starts from ctx.coordsYDown and the texture
-    // is still sampled at the native position `dw_pos`. The noise offset is y-down in both.
+    // Warped position, y-down on both backends; flipped once at the sample. See glsl().
     const warpOffset = () => binary('*',
       construct('vec2', [variable(`${prefix}_x`), variable(`${prefix}_y`)]),
       variable(ctx.inputs.strength),
       'vec2',
     )
-    const samplePos = ctx.coordsYDown ? `dw_pos_${id}` : ctx.outputs.warped
-    if (ctx.coordsYDown) {
-      stmts.push(declare(samplePos, 'vec2', binary('+', variable(ctx.inputs.coords), warpOffset(), 'vec2')))
-    }
+    const samplePos = ctx.outputs.warped
     stmts.push(
       declare(ctx.outputs.warped, 'vec2',
         binary('+', variable(ctx.coordsYDown ?? ctx.inputs.coords), warpOffset(), 'vec2'),
@@ -285,7 +278,7 @@ export const warpNode: NodeDefinition = {
       // Full RGBA sample — alpha rides with the pixel (see rgba-node-audit.md).
       stmts.push(
         declare(ctx.outputs.color, 'vec4',
-          textureSample(samplerName, variable(edgeUV)),
+          textureSample(samplerName, nativeUvToYDown(variable(edgeUV))),
         ),
       )
     } else {

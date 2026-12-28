@@ -7,7 +7,7 @@
 import type { NodeDefinition } from '../types'
 import { addFunction } from '../types'
 import type { IRContext, IRFunction, IRNodeOutput } from '../../compiler/ir/types'
-import { variable, call, declare, raw, binary, literal, construct, swizzle, textureSample, fragCoord } from '../../compiler/ir/types'
+import { variable, call, declare, raw, binary, literal, construct, swizzle, textureSample, fragCoord, nativeToYDown } from '../../compiler/ir/types'
 
 /** Register shared 8x8 Bayer dithering function (recursive quadrant split) */
 function registerBayer(ctx: import('../types').GLSLContext) {
@@ -180,8 +180,9 @@ export const ditherNode: NodeDefinition = {
     ctx.uniforms.add('u_resolution')
     ctx.uniforms.add('u_anchor')
     ctx.uniforms.add('u_frame_scale')
-    // Screen-space pixel coordinates centered on canvas center (stable on resize)
-    lines.push(`vec2 ${px} = gl_FragCoord.xy - u_resolution * u_anchor;`)
+    // Pixel coordinates from the anchor (stable on resize), y-down like the anchor, so the
+    // dither order and the shapes are the same way up on both backends.
+    lines.push(`vec2 ${px} = vec2(gl_FragCoord.x, u_resolution.y - gl_FragCoord.y) - u_resolution * u_anchor;`)
     // Cell index (which big pixel)
     // Pixel Size is authored in reference px; without the u_frame_scale scale a
     // cell is u_frame_scale times smaller on a hi-DPI display, unlike every other
@@ -218,7 +219,9 @@ export const ditherNode: NodeDefinition = {
       if (colorSource === 'live') {
         lines.push(`vec2 ${suv} = gl_FragCoord.xy / u_viewport;`)
       } else {
-        lines.push(`vec2 ${suv} = ((${cell} + 0.5) * ${size} + u_resolution * u_anchor) / u_viewport;`)
+        // The source is stored in GLSL's own bottom-up order: flip the y-down cell centre.
+        lines.push(`vec2 ${suv} = (${cell} + 0.5) * ${size} + u_resolution * u_anchor;`)
+        lines.push(`${suv} = vec2(${suv}.x, u_resolution.y - ${suv}.y) / u_viewport;`)
       }
       lines.push(`vec4 ${colVar} = texture(${samplerName}, ${suv});`)
     } else {
@@ -325,9 +328,9 @@ export const ditherNode: NodeDefinition = {
     const mask = `pg_m_${id}`
 
     const stmts = [
-      // Screen-space pixel coordinates centered on canvas center (stable on resize)
+      // Pixel coordinates from the anchor, y-down on both backends. See glsl().
       declare(px, 'vec2',
-        binary('-', fragCoord('native'), binary('*', variable('u_resolution'), variable('u_anchor'), 'vec2'), 'vec2'),
+        binary('-', fragCoord('yDown'), binary('*', variable('u_resolution'), variable('u_anchor'), 'vec2'), 'vec2'),
       ),
       // See the glsl() note: reference px -> device px, quantised, shared by the
       // cell grid, the in-cell fract and the cell-centre resample.
@@ -416,7 +419,7 @@ export const ditherNode: NodeDefinition = {
       } else {
         stmts.push(declare(suv, 'vec2',
           binary('/',
-            binary('+',
+            nativeToYDown(binary('+',
               binary('*',
                 binary('+', variable(cell), literal('vec2', [0.5, 0.5]), 'vec2'),
                 construct('vec2', [variable(size)]),
@@ -424,7 +427,7 @@ export const ditherNode: NodeDefinition = {
               ),
               binary('*', variable('u_resolution'), variable('u_anchor'), 'vec2'),
               'vec2',
-            ),
+            )),
             variable('u_viewport'),
             'vec2',
           )))
