@@ -11,6 +11,7 @@ export const PORT_COLORS: Record<string, string> = {
   vec4: '#a78bfa',
   color: '#fbbf24',
   sampler2D: '#f472b6',
+  curve: '#f472b6',
   default: '#6b7280',
 }
 

@@ -10,6 +10,7 @@ import { captureCanvasThumbnail } from '../renderer/capture-thumbnail'
 import type { RenderPlan } from '../compiler/glsl-generator'
 import type { UniformSpec } from '../nodes/types'
 import type { ShaderRenderer, QualityTier, ImageSource, PointerState } from '../renderer/types'
+import { pointerPresence, pointerPressure } from '../renderer/types'
 import { imageSourceSize } from '../renderer/image-source'
 import { passTargetSize, type PassTargetSize } from '../renderer/pass-size'
 
@@ -599,7 +600,7 @@ export class WebGL2ShaderRenderer implements ShaderRenderer {
    * does not, nothing is stored and no frame is requested (zero cost when unused).
    */
   setPointer(p: PointerState): boolean {
-    const used = (m: Map<string, WebGLUniformLocation>) => m.has('u_mouse') || m.has('u_mouse_vel') || m.has('u_mouse_active')
+    const used = (m: Map<string, WebGLUniformLocation>) => m.has('u_mouse') || m.has('u_mouse_vel') || m.has('u_mouse_active') || m.has('u_mouse_pressure')
     const reads = this.isMultiPass ? this.passStates.some((ps) => used(ps.uniforms)) : used(this.uniforms)
     if (!reads) return false
     this.pointer = p
@@ -1218,7 +1219,9 @@ export class WebGL2ShaderRenderer implements ShaderRenderer {
     const mouseVelLoc = uniforms.get('u_mouse_vel')
     if (mouseVelLoc) gl.uniform2f(mouseVelLoc, this.pointer.vx, this.pointer.vy)
     const mouseActiveLoc = uniforms.get('u_mouse_active')
-    if (mouseActiveLoc) gl.uniform1f(mouseActiveLoc, this.pointer.active ? 1 : 0)
+    if (mouseActiveLoc) gl.uniform1f(mouseActiveLoc, pointerPresence(this.pointer))
+    const mousePressureLoc = uniforms.get('u_mouse_pressure')
+    if (mousePressureLoc) gl.uniform1f(mousePressureLoc, pointerPressure(this.pointer))
   }
 
   /** Monotonic count of frames actually drawn. Dev/perf HUD samples deltas over

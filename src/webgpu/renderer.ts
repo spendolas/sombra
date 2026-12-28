@@ -16,6 +16,7 @@ import { REFERENCE_SIZE as SHARED_REFERENCE_SIZE } from '../renderer/constants'
 import { captureCanvasThumbnail } from '../renderer/capture-thumbnail'
 import type { RenderPlan } from '../compiler/glsl-generator'
 import type { ShaderRenderer, QualityTier, ImageSource, PointerState } from '../renderer/types'
+import { pointerPresence, pointerPressure } from '../renderer/types'
 import { imageSourceSize } from '../renderer/image-source'
 import type { UniformBufferLayout, TextureBinding } from '../compiler/ir/wgsl-assembler'
 import { passTargetSize, type PassTargetSize } from '../renderer/pass-size'
@@ -1115,7 +1116,8 @@ export class WebGPUShaderRenderer implements ShaderRenderer {
     set('u_anchor', this.anchor[0], this.anchor[1])
     set('u_mouse', this.pointer.x, this.pointer.y)
     set('u_mouse_vel', this.pointer.vx, this.pointer.vy)
-    set('u_mouse_active', this.pointer.active ? 1 : 0)
+    set('u_mouse_active', pointerPresence(this.pointer))
+    set('u_mouse_pressure', pointerPressure(this.pointer))
 
     this.device.queue.writeBuffer(this.uniformBuffer, 0, this.uniformData!)
   }
@@ -1149,7 +1151,8 @@ export class WebGPUShaderRenderer implements ShaderRenderer {
       set('u_anchor', this.anchor[0], this.anchor[1])
       set('u_mouse', this.pointer.x, this.pointer.y)
       set('u_mouse_vel', this.pointer.vx, this.pointer.vy)
-      set('u_mouse_active', this.pointer.active ? 1 : 0)
+      set('u_mouse_active', pointerPresence(this.pointer))
+      set('u_mouse_pressure', pointerPressure(this.pointer))
 
       this.device.queue.writeBuffer(ps.uniformBuffer, 0, ps.uniformData)
     }
@@ -1246,7 +1249,7 @@ export class WebGPUShaderRenderer implements ShaderRenderer {
    */
   setPointer(p: PointerState): boolean {
     const reads = (l: UniformBufferLayout | null | undefined) =>
-      !!l && (l.offsets.has('u_mouse') || l.offsets.has('u_mouse_vel') || l.offsets.has('u_mouse_active'))
+      !!l && (l.offsets.has('u_mouse') || l.offsets.has('u_mouse_vel') || l.offsets.has('u_mouse_active') || l.offsets.has('u_mouse_pressure'))
     const used = this.isMultiPass ? this.passStates.some((ps) => reads(ps.uniformLayout)) : reads(this.uniformLayout)
     if (!used) return false
     this.pointer = p

@@ -14,6 +14,8 @@ import { resolutionNode } from './input/resolution'
 import { randomNode } from './input/random'
 import { imageNode } from './input/image'
 import { mouseNode } from './input/mouse'
+import { curveNode } from './field/curve-node'
+import { fieldNode } from './field/field'
 
 // Math nodes
 import { arithmeticNode } from './math/arithmetic'
@@ -87,6 +89,10 @@ export const ALL_NODES = [
   randomNode,
   imageNode,
   mouseNode,
+
+  // Field
+  curveNode,
+  fieldNode,
 
   // Math
   arithmeticNode,
@@ -181,6 +187,10 @@ export async function bindNodeComponents(): Promise<void> {
   const { ImageUploader } = await import('@/components/ImageUploader')
   const image = nodeRegistry.get('image')
   if (image) image.component = ImageUploader
+
+  const { CurveNodeBody } = await import('@/components/CurveEditor')
+  const curve = nodeRegistry.get('curve')
+  if (curve) curve.component = CurveNodeBody
 
   const { PixelatePreview } = await import('@/components/PixelatePreview')
   const pixelate = nodeRegistry.get('pixelate')

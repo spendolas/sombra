@@ -27,7 +27,15 @@ export type ImageSource = HTMLImageElement | HTMLCanvasElement | ImageBitmap | H
 
 /** Live pointer state fed to the Mouse node. x,y are 0–1 over the canvas, y DOWN (DOM order);
  *  vx,vy are canvas-fractions per second. */
-export interface PointerState { x: number; y: number; vx: number; vy: number; active: boolean }
+export interface PointerState {
+  x: number; y: number; vx: number; vy: number; active: boolean
+  /** 0-1, eased by the feed; without it `active` counts as 0 or 1. */
+  presence?: number
+  /** Pen pressure 0-1; without it (mouse, finger) it equals presence. */
+  pressure?: number
+}
+export const pointerPresence = (p: PointerState) => p.presence ?? (p.active ? 1 : 0)
+export const pointerPressure = (p: PointerState) => p.pressure ?? pointerPresence(p)
 
 export interface ShaderRenderer {
   /** Initialize the renderer on a canvas element. Async for WebGPU adapter/device. */

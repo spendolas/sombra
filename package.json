@@ -107,6 +107,7 @@
     "verify:srt-conformity": "tsx scripts/verify-srt-conformity.ts",
     "verify:srt-rotate:gpu": "tsx scripts/verify-srt-rotate-gpu.ts",
     "verify:uv-orientation:gpu": "tsx scripts/verify-uv-orientation-gpu.ts",
+    "verify:field:gpu": "tsx scripts/verify-field-gpu.ts",
     "verify:picture-parity:gpu": "tsx scripts/verify-picture-effects-parity-gpu.ts",
     "verify:sandbox": "tsx scripts/verify-sandbox-isolation.ts",
     "verify:dynamic-texture-ports": "tsx scripts/verify-dynamic-texture-ports.ts",

@@ -93,7 +93,7 @@ export interface SceneHandle {
 }
 
 /** What setPointer takes. Only x and y are required. */
-export interface PointerInput { x: number; y: number; vx?: number; vy?: number; active?: boolean }
+export interface PointerInput { x: number; y: number; vx?: number; vy?: number; active?: boolean; presence?: number; pressure?: number }
 
 export type { SombraWarning }
 
@@ -483,7 +483,7 @@ export async function mount(el: HTMLElement, opts: MountOptions): Promise<SceneH
       report({ code: 'BAD_VALUE', key: 'setPointer', message: 'setPointer(): x, y, vx and vy must be finite numbers.' })
       return false
     }
-    const used = renderer.setPointer?.({ x: p.x, y: p.y, vx, vy, active: p.active === undefined ? true : !!p.active }) ?? false
+    const used = renderer.setPointer?.({ x: p.x, y: p.y, vx, vy, active: p.active === undefined ? true : !!p.active, presence: p.presence, pressure: p.pressure }) ?? false
     if (used) repaint()
     return used
   }

@@ -129,6 +129,7 @@ interface PreviewGizmoOverlayProps {
 
 type DragState =
   | { kind: 'point'; pointId: string; xParam: string; yParam: string }
+  | { kind: 'ring'; edge: 'size' | 'inner' }
   | { kind: 'aspect'; handleId: string; aspectParam: string; centerPoint: string; endPoint: string }
 
 export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetRef }: PreviewGizmoOverlayProps) {
@@ -151,7 +152,9 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
     [selectedNode],
   )
 
-  const gizmoActive = !!gizmo && matchesShowWhen(gizmo.showWhen, currentParams, allParams)
+  const placedByWire = useGraphStore((s) => !!gizmo?.hideWhenWired && !!selectedNode &&
+    s.edges.some((e) => e.target === selectedNode.id && e.targetHandle === gizmo.hideWhenWired))
+  const gizmoActive = !!gizmo && !placedByWire && matchesShowWhen(gizmo.showWhen, currentParams, allParams)
 
   const visiblePoints = useMemo<GizmoPoint[]>(() => {
     if (!gizmo) return []
@@ -331,6 +334,20 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
         return
       }
 
+      if (dragging.kind === 'ring') {
+        const ring = gizmo?.ring
+        const centre = gizmo?.points.find((p) => p.id === ring?.centerPoint)
+        if (!ring || !centre) return
+        const num = (id: string) => (latestParams[id] ?? allParams.find((p) => p.id === id)?.default ?? 0) as number
+        const C = pointToScreen(centre, num(centre.xParam), num(centre.yParam), r, anchor)
+        const dist = Math.hypot(e.clientX - C.x, e.clientY - C.y)
+        const radius = Math.max(num(ring.sizeParam) / 2, 1)
+        updateNodeData(nodeId, { params: { ...latestParams, ...(dragging.edge === 'size'
+          ? { [ring.sizeParam]: Math.round(dist * 2) }
+          : { [ring.innerParam]: Math.round(Math.min(1, dist / radius) * 100) / 100 }) } })
+        return
+      }
+
       // Aspect handle: read the cursor along the footprint's side axis, using each point's LATEST params (not the
       // possibly-stale render-time pointScreenPos).
       const centerPoint = gizmo?.points.find((p) => p.id === dragging.centerPoint)
@@ -413,6 +430,47 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
           </svg>
         )
       })}
+
+      {gizmo.ring && (() => {
+        const ring = gizmo.ring
+        const C = pointScreenPos.get(ring.centerPoint)
+        if (!C) return null
+        const val = (id: string) => currentParams[id] ?? allParams.find((p) => p.id === id)?.default
+        const radius = (val(ring.sizeParam) as number) / 2
+        const inner = radius * (val(ring.innerParam) as number)
+        const cx = C.x - canvasRect.left, cy = C.y - canvasRect.top
+        const shape = val(ring.shapeParam)
+        const rot = shape === 'circle' ? 0 : (val(ring.rotateParam) as number)
+        const outline = (r: number, dashed: boolean) => shape === 'circle'
+          ? <circle r={r} fill="none" stroke="var(--indigo)" strokeWidth={1.5} strokeDasharray={dashed ? '5 4' : undefined} />
+          : <rect x={-r} y={-r} width={2 * r} height={2 * r} fill="none" stroke="var(--indigo)" strokeWidth={1.5} strokeDasharray={dashed ? '5 4' : undefined} />
+        // Size on the right, inner offset on the left, so neither hides the other.
+        const handle = (edge: 'size' | 'inner', dx: number) => (
+          <div
+            key={edge}
+            data-ring={edge}
+            title={edge === 'size' ? 'Size' : 'Inner Offset'}
+            className={cn('absolute nodrag pointer-events-auto touch-none', ds.gizmo.handle)}
+            style={{
+              left: cx + dx * Math.cos((-rot * Math.PI) / 180), top: cy + dx * Math.sin((-rot * Math.PI) / 180),
+              transform: markerTransform('circle'), cursor: moveCursor(),
+            }}
+            onPointerDown={(e) => { e.stopPropagation(); e.preventDefault(); setDragging({ kind: 'ring', edge }) }}
+          />
+        )
+        return (
+          <>
+            <svg className="absolute inset-0 w-full h-full overflow-visible pointer-events-none">
+              <g transform={`translate(${cx} ${cy}) rotate(${-rot})`}>
+                {outline(radius, false)}
+                {inner > 1 && outline(inner, true)}
+              </g>
+            </svg>
+            {handle('size', radius)}
+            {handle('inner', -Math.max(inner, 22))}
+          </>
+        )
+      })()}
 
       {/* 9-point snap targets — visible only while dragging a point, marking the
           canvas anchors (corners / edge-midpoints / centre) the magnet snaps to. */}

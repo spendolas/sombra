@@ -159,6 +159,7 @@ export function generateNodeIR(
     : definition.inputs
 
   resolvedInputs.forEach((inputPort) => {
+    if (inputPort.type === 'curve') return // points, not a shader value (graph-prep.ts)
     // If this port is satisfied by a texture boundary, skip normal resolution
     if (texturePortIds.has(inputPort.id)) {
       const boundary = boundariesForNode.find(b => b.consumingPortId === inputPort.id)
