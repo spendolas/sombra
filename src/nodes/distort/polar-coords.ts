@@ -6,7 +6,7 @@
 
 import type { NodeDefinition } from '../types'
 import type { IRContext, IRNodeOutput, IRStmt } from '../../compiler/ir/types'
-import { variable, declare, construct, binary, literal, call, textureSample, swizzle } from '../../compiler/ir/types'
+import { variable, declare, construct, binary, literal, call, nativeUvToYDown, textureSample, swizzle } from '../../compiler/ir/types'
 
 export const polarCoordsNode: NodeDefinition = {
   type: 'polar_coords',
@@ -50,33 +50,30 @@ export const polarCoordsNode: NodeDefinition = {
     const mode = (params.mode as string) || 'forward'
     const id = ctx.nodeId.replace(/-/g, '_')
 
-    // The exported `polar` is a coordinate, so it is derived from y-down coords. In texture
-    // mode `coords` is the NATIVE screen UV (the sample base): the export then comes from
-    // ctx.coordsYDown and the texture is still sampled at the native-derived `samplePolar`.
-    const split = !!ctx.coordsYDown
-    const polarLines = (c: string, out: string, tag: string): string[] => {
+    // Center Y and the angle are y-down, so `polar` is worked out from y-down coords
+    // (ctx.coordsYDown in texture mode). The source is stored in GLSL's own bottom-up
+    // order, so the finished position is flipped once, at the sample.
+    const polarLines = (c: string, out: string): string[] => {
       if (mode === 'inverse') {
         return [
-          `float pc_angle${tag}_${id} = (${c}.y - 0.5) * 6.28318530718;`,
-          `vec2 ${out} = vec2(${inputs.centerX}, ${inputs.centerY}) + vec2(cos(pc_angle${tag}_${id}), sin(pc_angle${tag}_${id})) * ${c}.x;`,
+          `float pc_angle_${id} = (${c}.y - 0.5) * 6.28318530718;`,
+          `vec2 ${out} = vec2(${inputs.centerX}, ${inputs.centerY}) + vec2(cos(pc_angle_${id}), sin(pc_angle_${id})) * ${c}.x;`,
         ]
       }
       // forward: cartesian → polar
       return [
-        `vec2 pc_off${tag}_${id} = ${c} - vec2(${inputs.centerX}, ${inputs.centerY});`,
-        `float pc_r${tag}_${id} = length(pc_off${tag}_${id});`,
-        `float pc_theta${tag}_${id} = atan(pc_off${tag}_${id}.y, pc_off${tag}_${id}.x) / 6.28318530718 + 0.5;`,
-        `vec2 ${out} = vec2(pc_r${tag}_${id}, pc_theta${tag}_${id});`,
+        `vec2 pc_off_${id} = ${c} - vec2(${inputs.centerX}, ${inputs.centerY});`,
+        `float pc_r_${id} = length(pc_off_${id});`,
+        `float pc_theta_${id} = atan(pc_off_${id}.y, pc_off_${id}.x) / 6.28318530718 + 0.5;`,
+        `vec2 ${out} = vec2(pc_r_${id}, pc_theta_${id});`,
       ]
     }
-    const lines = polarLines(ctx.coordsYDown ?? inputs.coords, outputs.polar, '')
-    const samplePolar = split ? `pc_samp_${id}` : outputs.polar
-    if (split) lines.push(...polarLines(inputs.coords, samplePolar, '_s'))
+    const lines = polarLines(ctx.coordsYDown ?? inputs.coords, outputs.polar)
 
     const samplerName = ctx.textureSamplers?.source
     if (samplerName) {
       // Full RGBA sample — alpha rides with the pixel (see rgba-node-audit.md).
-      lines.push(`vec4 ${outputs.color} = texture(${samplerName}, ${samplePolar});`)
+      lines.push(`vec4 ${outputs.color} = texture(${samplerName}, vec2(${outputs.polar}.x, 1.0 - ${outputs.polar}.y));`)
     } else {
       lines.push(`vec4 ${outputs.color} = ${inputs.source};`)
     }
@@ -90,13 +87,11 @@ export const polarCoordsNode: NodeDefinition = {
 
     const stmts: IRStmt[] = []
 
-    // The exported `polar` is a coordinate, so it is derived from y-down coords. In texture
-    // mode `coords` is the NATIVE screen UV (the sample base): the export then comes from
-    // ctx.coordsYDown and the texture is still sampled at the native-derived `samplePolar`.
-    const polarStmts = (c: string, out: string, tag: string): IRStmt[] => {
+    // Worked out y-down, flipped once at the sample. See glsl().
+    const polarStmts = (c: string, out: string): IRStmt[] => {
       if (mode === 'inverse') {
         // Inverse: (r, theta) → (x, y)
-        const angle = `pc_angle${tag}_${id}`
+        const angle = `pc_angle_${id}`
         return [
           declare(angle, 'float',
             binary('*',
@@ -122,9 +117,9 @@ export const polarCoordsNode: NodeDefinition = {
         ]
       }
       // Forward: cartesian → polar
-      const off = `pc_off${tag}_${id}`
-      const r = `pc_r${tag}_${id}`
-      const theta = `pc_theta${tag}_${id}`
+      const off = `pc_off_${id}`
+      const r = `pc_r_${id}`
+      const theta = `pc_theta_${id}`
       return [
         declare(off, 'vec2',
           binary('-',
@@ -155,15 +150,13 @@ export const polarCoordsNode: NodeDefinition = {
         ),
       ]
     }
-    stmts.push(...polarStmts(ctx.coordsYDown ?? ctx.inputs.coords, ctx.outputs.polar, ''))
-    const samplePolar = ctx.coordsYDown ? `pc_samp_${id}` : ctx.outputs.polar
-    if (ctx.coordsYDown) stmts.push(...polarStmts(ctx.inputs.coords, samplePolar, '_s'))
+    stmts.push(...polarStmts(ctx.coordsYDown ?? ctx.inputs.coords, ctx.outputs.polar))
 
     // Color output — full RGBA sample, alpha rides with the pixel (see rgba-node-audit.md).
     if (samplerName) {
       stmts.push(
         declare(ctx.outputs.color, 'vec4',
-          textureSample(samplerName, variable(samplePolar)),
+          textureSample(samplerName, nativeUvToYDown(variable(ctx.outputs.polar))),
         ),
       )
     } else {
