@@ -4,6 +4,7 @@
  * the resulting fragment shader on a fullscreen canvas. No React, no editor UI.
  */
 
+import { loadTexture, nodeTexture } from './utils/node-textures'
 import { initializeNodeLibrary } from './nodes'
 import { compileGraph } from './compiler/glsl-generator'
 import { compileGraphIR, toPlanWgsl } from './compiler/ir-compiler'
@@ -128,18 +129,14 @@ async function main() {
 
     // Image-node textures decode async — re-render as each one lands
     for (const node of nodes) {
-      if (node.data.type !== 'image') continue
-      const imageData = node.data.params?.imageData as string | undefined
-      if (!imageData) continue
-      if (!isSafeImageDataUrl(imageData)) continue
-      const samplerName = `u_${node.id.replace(/-/g, '_')}_image`
-      const img = new Image()
-      img.onload = () => {
-        renderer.uploadImageTexture(samplerName, img)
+      const texture = nodeTexture(node)
+      if (!texture) continue
+      if (node.data.type === 'image' && !isSafeImageDataUrl(texture.key)) continue
+      loadTexture(texture).then((img) => {
+        renderer.uploadImageTexture(texture.sampler, img)
         renderer.notifyChange()
         if (!isAnimated) renderer.requestRender()
-      }
-      img.src = imageData
+      }).catch((err) => console.error('[Sombra] A picture in the graph could not be loaded:', err))
     }
 
     // Render once immediately before animation starts

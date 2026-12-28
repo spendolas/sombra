@@ -8,13 +8,16 @@
  *  - a VISIBLE param whose declared type is plainly wrong (a string in a float, an
  *    object in a bool/vec) falls back to its default; hidden storage params (image
  *    data/name, stack layers, ramp stops), unknown keys and enums are left untouched;
- *  - `imageData` that is not a safe, sane-sized image data URL is dropped.
+ *  - `imageData` that is not a safe, sane-sized image data URL is dropped;
+ *  - a Shape's `svg` that is not text of a sane size is dropped (it is only ever drawn
+ *    through an <img>, which runs no scripts and fetches nothing).
  */
 import type { Node, Edge } from '@xyflow/react'
 import type { NodeData, EdgeData, NodeParameter } from '../nodes/types'
 import { nodeRegistry } from '../nodes/registry'
 import { resolveParams } from '../nodes/resolve-dynamic'
 import { isSafeImageDataUrl } from '../embed/image-guard'
+import { MAX_SVG_CHARS } from './shape-field'
 
 export const MAX_GRAPH_NODES = 2000
 export const MAX_GRAPH_EDGES = 8000
@@ -50,6 +53,7 @@ export function sanitizeGraph<N extends Node<NodeData>, E extends Edge<EdgeData>
       if (FORBIDDEN.has(key)) continue
       let v = raw[key]
       if (key === 'imageData' && v !== '' && v != null && !isSafeImageDataUrl(v)) continue
+      if (key === 'svg' && v !== 0 && (typeof v !== 'string' || v.length > MAX_SVG_CHARS)) continue
       const p = byId.get(key)
       if (p && !fitsDeclaredType(p, v)) v = Array.isArray(p.default) ? [...p.default] : p.default
       params[key] = v

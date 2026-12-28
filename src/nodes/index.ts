@@ -182,6 +182,10 @@ export async function bindNodeComponents(): Promise<void> {
   const image = nodeRegistry.get('image')
   if (image) image.component = ImageUploader
 
+  const { ShapeDrawingPicker } = await import('@/components/ShapeDrawingPicker')
+  const shape = nodeRegistry.get('shape')
+  if (shape) shape.component = ShapeDrawingPicker
+
   const { PixelatePreview } = await import('@/components/PixelatePreview')
   const pixelate = nodeRegistry.get('pixelate')
   if (pixelate) pixelate.component = PixelatePreview

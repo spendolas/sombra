@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { textureUrls } from '../utils/node-textures'
 import { useGraphStore } from '@/stores/graphStore'
 import { encodeCompactHash } from '@/utils/sombra-file'
 import { publishScene, type PublishResult } from '@/embed/publish'
@@ -87,14 +88,20 @@ export function EmbedModal({ open, onClose }: { open: boolean; onClose: () => vo
   useEffect(() => {
     if (!open) return
     setError(null)
-    try {
-      const { nodes, edges } = useGraphStore.getState()
-      const hash = encodeCompactHash(nodes, edges)
-      setResult(publishScene(nodes, edges, hash))
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
-      setResult(null)
+    let stale = false
+    const { nodes, edges } = useGraphStore.getState()
+    const publish = async () => {
+      try {
+        const pictures = await textureUrls(nodes)
+        if (!stale) setResult(publishScene(nodes, edges, encodeCompactHash(nodes, edges), pictures))
+      } catch (e) {
+        if (stale) return
+        setError(e instanceof Error ? e.message : String(e))
+        setResult(null)
+      }
     }
+    void publish()
+    return () => { stale = true }
   }, [open, knobSig])
 
   // The preview shows the same picture whatever the knob names are, so it is

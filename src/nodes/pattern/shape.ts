@@ -1,6 +1,6 @@
 /**
  * Shape — one shape in the middle of the pattern space: circle, box, polygon,
- * star or ring. Outputs a mask (1 inside, 0 outside) and the signed distance to
+ * star, ring or a drawing of the user's own (SVG). Outputs a mask (1 inside, 0 outside) and the signed distance to
  * the edge (negative inside), from which outlines and glows are made.
  *
  * Sizes are px in reference units (`u_ref_size`), like Gradient's Pinned points,
@@ -12,18 +12,26 @@
 
 import type { NodeDefinition, SpatialConfig } from '../types'
 import { getSpatialParams } from '../types'
-import { variable, call, binary, literal, declare, swizzle, construct, ternary } from '../../compiler/ir/types'
+import { variable, call, binary, literal, declare, swizzle, construct, ternary, textureSample } from '../../compiler/ir/types'
 import type { IRContext, IRExpr, IRStmt, IRType } from '../../compiler/ir/types'
 import { lowerNodeOutputToGLSL } from '../../compiler/ir/glsl-backend'
+import { shapeFigure } from './shape-gizmo'
+import { imageSamplerName } from '../input/image'
+import { FAR, NEAR } from '../../utils/shape-field'
 
 const TRANSFORMS = { transforms: ['scale', 'rotate', 'translate'] } satisfies SpatialConfig
 
-const SHAPES = ['circle', 'box', 'polygon', 'star', 'ring'] as const
+const SHAPES = ['circle', 'box', 'polygon', 'star', 'ring', 'custom'] as const
 type Shape = (typeof SHAPES)[number]
 
 /** An unknown saved value draws a circle rather than broken shader text. */
 function shapeOf(params: Record<string, unknown>): Shape {
   return SHAPES.find((s) => s === params.shape) ?? 'circle'
+}
+
+/** The SVG a Custom shape draws, or null. Also read by utils/node-textures.ts. */
+export function shapeSvg(params: Record<string, unknown>): string | null {
+  return shapeOf(params) === 'custom' && typeof params.svg === 'string' && params.svg ? params.svg : null
 }
 
 const f = (n: number) => literal('float', n)
@@ -66,7 +74,7 @@ function build(ctx: Pick<IRContext, 'nodeId' | 'inputs' | 'outputs' | 'params' |
   if (ctx.isPreview) {
     const v = local('v', 'vec2', mul(
       sub(vec2(x(variable('v_uv')), sub(f(1), y(variable('v_uv')))), middle, 'vec2'),
-      mul(fn('max', extent, f(0.5)), f(2.5)), 'vec2'))
+      mul(fn('max', extent, f(0.5)), f(shape === 'custom' ? 3 : 2.5)), 'vec2'))
     const turn = local('turn', 'float', mul(input('srt_rotate'), f(Math.PI / 180)))
     const c = fn('cos', turn), s = fn('sin', turn)
     p = local('p', 'vec2', vec2(sub(mul(x(v), c), mul(y(v), s)), add(mul(x(v), s), mul(y(v), c))))
@@ -90,6 +98,8 @@ function build(ctx: Pick<IRContext, 'nodeId' | 'inputs' | 'outputs' | 'params' |
     const len = local('len', 'float', fn('length', p))
     const hole = sub(radius!, fn('max', input('thickness'), f(0)))
     distance = fn('max', sub(len, radius!), sub(hole, len))
+  } else if (shape === 'custom') {
+    distance = shapeSvg(ctx.params) ? customDistance(ctx.nodeId, p, radius!, local) : variable('u_ref_size')
   } else if (shape === 'circle') {
     distance = sub(fn('length', p), radius!)
   } else {
@@ -130,14 +140,64 @@ function build(ctx: Pick<IRContext, 'nodeId' | 'inputs' | 'outputs' | 'params' |
   return statements
 }
 
+/**
+ * Distance in px to a drawing, read from its distance picture (utils/shape-field.ts):
+ * the sharp NEAR map on and around the drawing, blending into the wide FAR one.
+ */
+function customDistance(
+  nodeId: string, p: IRExpr, radius: IRExpr, local: (name: string, type: IRType, value: IRExpr) => IRExpr,
+): IRExpr {
+  const both = (v: number) => literal('vec2', [v, v])
+  const size = [NEAR.size, NEAR.size + FAR.size]
+  // The picture is stored bottom up, as Image's is.
+  const up = local('up', 'vec2', vec2(x(p), sub(f(0), y(p))))
+  const longest = local('longest', 'float', fn('max', mul(radius, f(2)), f(0.0001)))
+
+  /**
+   * One map at `at` (0..1 across it), in map widths. A distance is split over two
+   * colour channels, which a texture filter would mix up, so the four pixels around
+   * the point are read one by one and blended here. `level` 0 keeps WebGPU from
+   * choosing a smaller copy, where the channels are mixed as well.
+   */
+  const read = (name: string, map: typeof NEAR, bottom: number, at: IRExpr) => {
+    const grid = local(`${name}_grid`, 'vec2', sub(mul(at, f(map.size), 'vec2'), both(0.5), 'vec2'))
+    const cell = local(`${name}_cell`, 'vec2', call('clamp', [call('floor', [grid], 'vec2'), both(0), both(map.size - 2)], 'vec2'))
+    const t = local(`${name}_t`, 'vec2', call('clamp', [sub(grid, cell, 'vec2'), both(0), both(1)], 'vec2'))
+    const texel = (dx: number, dy: number) => local(`${name}_s${dx}${dy}`, 'vec4', textureSample(
+      imageSamplerName(nodeId),
+      div(add(cell, literal('vec2', [dx + 0.5, bottom + dy + 0.5]), 'vec2'), literal('vec2', size), 'vec2'), 'vec4', f(0)))
+    const mix = (a: IRExpr, b: IRExpr, k: IRExpr) => call('mix', [a, b, k], 'vec4')
+    const s = local(`${name}_s`, 'vec4', mix(mix(texel(0, 0), texel(1, 0), x(t)), mix(texel(0, 1), texel(1, 1), x(t)), y(t)))
+    return {
+      distance: local(`${name}_d`, 'float', sub(mul(add(mul(x(s), f(65280 / 65535)), mul(y(s), f(255 / 65535))), f(2)), f(1))),
+      loaded: swizzle(s, 'w', 'float'),
+    }
+  }
+
+  const reach = (v: IRExpr) => fn('max', fn('abs', x(v)), fn('abs', y(v)))
+  const nearAt = local('near', 'vec2', mul(up, div(f(NEAR.ink), longest), 'vec2'))
+  const near = read('n', NEAR, FAR.size, add(nearAt, both(0.5), 'vec2'))
+  // Past the border of FAR the drawing is small and far off: go in straight towards
+  // the middle, read there, and add the way back.
+  const farAt = local('far', 'vec2', mul(up, div(f(FAR.ink), longest), 'vec2'))
+  const held = local('held', 'vec2', mul(farAt, fn('min', f(1), div(f(0.49), fn('max', reach(farAt), f(0.0001)))), 'vec2'))
+  const far = read('f', FAR, 0, add(held, both(0.5), 'vec2'))
+  const farD = add(far.distance, fn('length', sub(farAt, held, 'vec2')))
+  const blended = fn('mix',
+    mul(near.distance, f(1 / NEAR.ink)), mul(farD, f(1 / FAR.ink)), fn('smoothstep', f(0.4), f(0.49), reach(nearAt)))
+  // Until the picture has loaded there is no shape rather than a full canvas.
+  return ternary(binary('>', near.loaded, f(0.5), 'bool'), mul(blended, longest), variable('u_ref_size'), 'float')
+}
+
 const uniformsOf = (isPreview?: boolean) => isPreview ? ['u_ref_size'] : ['u_ref_size', 'u_frame_scale']
 
 export const shapeNode: NodeDefinition = {
   type: 'shape',
   label: 'Shape',
   category: 'Pattern',
-  description: 'Circle, box, polygon, star or ring — a mask, and the distance to its edge for outlines and glows',
+  description: 'Circle, box, polygon, star, ring or your own SVG — a mask, and the distance to its edge for outlines and glows',
   spatial: TRANSFORMS,
+  gizmo: { points: [], figure: shapeFigure },
 
   inputs: [
     { id: 'coords', label: 'Coords', type: 'vec2', default: 'auto_uv' },
@@ -158,10 +218,13 @@ export const shapeNode: NodeDefinition = {
         { value: 'polygon', label: 'Polygon' },
         { value: 'star', label: 'Star' },
         { value: 'ring', label: 'Ring' },
+        { value: 'custom', label: 'Custom' },
       ],
       updateMode: 'recompile',
     },
-    { id: 'size', label: 'Size', type: 'float', default: 240, min: 0, max: 1000, step: 1, connectable: true, updateMode: 'uniform', showWhen: { shape: ['circle', 'polygon', 'star', 'ring'] } },
+    { id: 'size', label: 'Size', type: 'float', default: 240, min: 0, max: 1000, step: 1, connectable: true, updateMode: 'uniform', showWhen: { shape: ['circle', 'polygon', 'star', 'ring', 'custom'] } },
+    // The drawing of a Custom shape, as SVG text (ShapeDrawing.tsx also keeps svgName and svgAspect).
+    { id: 'svg', label: 'Drawing', type: 'float', default: 0, hidden: true, updateMode: 'recompile' },
     { id: 'width', label: 'Width', type: 'float', default: 240, min: 0, max: 1000, step: 1, connectable: true, updateMode: 'uniform', showWhen: { shape: 'box' } },
     { id: 'height', label: 'Height', type: 'float', default: 160, min: 0, max: 1000, step: 1, connectable: true, updateMode: 'uniform', showWhen: { shape: 'box' } },
     { id: 'sides', label: 'Sides', type: 'float', default: 6, min: 3, max: 12, step: 1, connectable: true, updateMode: 'uniform', showWhen: { shape: 'polygon' } },
@@ -174,12 +237,12 @@ export const shapeNode: NodeDefinition = {
 
   glsl: (ctx) => {
     for (const u of uniformsOf(ctx.isPreview)) ctx.uniforms.add(u)
+    if (shapeSvg(ctx.params)) ctx.imageSamplers?.add(imageSamplerName(ctx.nodeId))
     return lowerNodeOutputToGLSL({ statements: build(ctx), uniforms: [], standardUniforms: new Set() }).join('\n  ')
   },
 
-  ir: (ctx) => ({
-    statements: build(ctx),
-    uniforms: [],
-    standardUniforms: new Set(uniformsOf(ctx.isPreview)),
-  }),
+  ir: (ctx) => {
+    if (shapeSvg(ctx.params)) ctx.imageSamplers?.add(imageSamplerName(ctx.nodeId))
+    return { statements: build(ctx), uniforms: [], standardUniforms: new Set(uniformsOf(ctx.isPreview)) }
+  },
 }

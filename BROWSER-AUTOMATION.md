@@ -367,7 +367,7 @@ are documented in [`docs/file-drop-formats.md`](docs/file-drop-formats.md).
 | `stripes` | Stripes | `coords` (vec2, auto_uv) | `color` (color), `value` (float) | `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable), `width` (connectable), `gap` (connectable), `softness` (connectable), `colorA` (connectable), `colorB` (connectable) |
 | `dots` | Dots | `coords` (vec2, auto_uv) | `color` (color), `value` (float) | `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable), `gapX` (connectable), `gapY` (connectable), `radius` (connectable), `aspect` (connectable), `softness` (connectable), `colorA` (connectable), `colorB` (connectable) |
 | `gradient` | Gradient | `coords` (vec2, auto_uv) | `color` (color, RGBA — stops carry alpha), `value` (float) | `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable), `gradientType` (enum: linear/radial/angular/diamond), `drawMode` (enum: stretch/pinned; stretch = full-canvas field, pinned = anchor-relative px control points), `p0x`/`p0y` (connectable px, default 0/0; when drawMode=pinned — SHARED Start/Center point across all types), `p1x`/`p1y` (connectable px, default 150/0; when drawMode=pinned — SHARED End/Edge/Ref/Corner point across all types), `aspect` (connectable, default 1, min 0.1, max 4; when drawMode=pinned & gradientType=radial\|angular\|diamond — perpendicular-axis scale: elliptical radial/angular, rhombus diamond), `interpolation` (enum: smooth/linear/constant) |
-| `shape` | Shape | `coords` (vec2, auto_uv; the shape's middle is at 0.5, 0.5) | `mask` (float, 1 inside), `distance` (float, signed, negative inside; 1 = 512 px) | `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable), `shape` (enum: circle/box/polygon/star/ring), `size` (connectable px; not box), `width`/`height` (connectable px; box), `sides` (connectable; polygon), `points`, `inner` (connectable; star), `thickness` (connectable px; ring), `roundness` (connectable 0..1; box, polygon, star), `softness` (connectable px) |
+| `shape` | Shape | `coords` (vec2, auto_uv; the shape's middle is at 0.5, 0.5) | `mask` (float, 1 inside), `distance` (float, signed, negative inside; 1 = 512 px) | `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable), `shape` (enum: circle/box/polygon/star/ring/custom), `svg` (SVG text, hidden; custom, set `svgAspect` = drawn width / height with it), `size` (connectable px; not box; the longer side of a custom drawing), `width`/`height` (connectable px; box), `sides` (connectable; polygon), `points`, `inner` (connectable; star), `thickness` (connectable px; ring), `roundness` (connectable 0..1; box, polygon, star), `softness` (connectable px) |
 
 ### Vector
 
@@ -429,8 +429,10 @@ drag handle that writes a scalar `aspectParam`) and `outline` (an array of
 non-interactive `GizmoOutline`s — `ellipse`/`diamond` shapes drawn from a
 `centerPoint`/`endPoint` pair and an `aspectParam`; each entry is filtered by
 its own `showWhen` and rendered independently, so a node can show more than
-one outline shape at once gated by different param values). Currently only
-`gradient` declares a gizmo: its `p0`/`p1` diamond handles (shared Start/
+one outline shape at once gated by different param values). A gizmo can
+instead declare a `figure`, an outline plus handles worked out from the
+settings; `shape` does, so its handles sit on the shape itself. `gradient`
+declares points: its `p0`/`p1` diamond handles (shared Start/
 Center → End/Edge/Ref/Corner across all types) and its `asp` aspect handle
 render only when `drawMode: 'pinned'` (the aspect handle further gated to
 `gradientType: radial|angular|diamond`); the outline renders an ellipse for

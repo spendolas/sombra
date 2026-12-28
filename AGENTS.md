@@ -148,6 +148,7 @@ npm run verify:number-fields-ui           # sums in number fields, Scale as a pe
 npm run verify:node-collapse-ui            # a node folded to its header: wires gather, open on drag, saved, no recompile — live editor (Chrome)
 npm run verify:wire-ends-ui                # every input of every node: the wire ends on its circle, also when the row changes form — live editor (Chrome)
 npm run verify:gradient-transform-ui          # Gradient: Scale / Rotate / Offset in both draw modes, points on the canvas follow and drag — live editor (Chrome)
+npm run verify:shape-ui                       # Shape: outline and handles lie on the rendered shape and drag, own SVG = built-in circle, reload, embed — live editor, both backends (Chrome)
 npm run verify:convert-fbm-ui                 # opening an old graph offers to turn FBM nodes into Noise: same picture, wires, one undo step — live editor (Chrome)
 npm run verify:floating-preview-ui         # a floating preview saved off screen slides back in at load (Chrome)
 npm run verify:rewire                         # deleting a node joins the wires that ran through it: which input passes, chains, one undo step

@@ -593,13 +593,14 @@ export const useGraphStore = create<GraphState>()(
         let used = 0
         const nodes = state.nodes.map((persistedNode) => {
           const n = withoutPersistedMeasurement(persistedNode)
-          const imageData = n.data.params?.imageData
-          if (typeof imageData !== 'string' || imageData.length === 0) return n
-          if (used + imageData.length <= IMAGE_PERSIST_BUDGET) {
-            used += imageData.length
+          // An Image's picture, or a Shape's own drawing (SVG text).
+          const { imageData, svg, ...restParams } = (n.data.params ?? {}) as Record<string, unknown>
+          const size = [imageData, svg].reduce<number>((sum, v) => sum + (typeof v === 'string' ? v.length : 0), 0)
+          if (size === 0) return n
+          if (used + size <= IMAGE_PERSIST_BUDGET) {
+            used += size
             return n
           }
-          const { imageData: _, ...restParams } = n.data.params as Record<string, unknown>
           return { ...n, data: { ...n.data, params: restParams } }
         })
         return { nodes, edges: state.edges }

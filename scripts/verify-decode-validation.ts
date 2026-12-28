@@ -11,6 +11,7 @@
  * Run: npx tsx scripts/verify-decode-validation.ts
  */
 import { readFileSync } from 'fs'
+import { MAX_SVG_CHARS } from '../src/utils/shape-field'
 import pako from 'pako'
 import { initializeNodeLibrary } from '../src/nodes/index'
 import { nodeRegistry } from '../src/nodes/registry'
@@ -87,6 +88,12 @@ check('precondition: noise.seed is a numeric float param', noiseScale.type === '
 }
 
 {
+  const svg = (v: unknown) => (decodeCompactHash(compact([{ i: 'sh', t: 'shape', p: { shape: 'custom', svg: v } }])).nodes[0].data.params as Record<string, unknown>).svg
+  check('control: a Shape drawing is kept', svg('<svg/>') === '<svg/>')
+  check('a Shape drawing that is not text is dropped', svg({ a: 1 }) === undefined)
+  check('an oversized Shape drawing is dropped', svg('x'.repeat(MAX_SVG_CHARS + 1)) === undefined)
+}
+{
   // .sombra FILE import is a separate code path from share links; cover it directly.
   const node = (params: Record<string, unknown>) => ({ id: 'im', type: 'shaderNode', position: { x: 0, y: 0 }, data: { type: 'image', params } })
   const file = (params: Record<string, unknown>) => importFromFile({ sombra: 3, nodes: [node(params)], edges: [] }).nodes[0].data.params as Record<string, unknown>
@@ -116,11 +123,12 @@ check('array root refused', /not an object/.test(shape([])))
 check('__proto__ key refused', /forbidden key/.test((() => { try { decodeArtifactBytes(pako.deflate(JSON.stringify(good).replace('"v"', '"__proto__":{"x":1},"v"'))); return 'OK' } catch (e) { return String((e as Error).message) } })()))
 
 console.log('D. sinks call the guard')
-for (const f of ['src/embed/player.ts', 'src/viewer.ts']) {
+// The viewer hands its pictures to loadTexture (utils/node-textures.ts), which sets img.src.
+for (const [f, from, sinkText] of [['src/embed/player.ts', 'new Image()', '.src = '], ['src/viewer.ts', 'nodeTexture(node)', 'loadTexture(']]) {
   const s = readFileSync(f, 'utf8')
   const g = s.indexOf('isSafeImageDataUrl(')
-  const sink = s.indexOf('.src = ', s.indexOf('new Image()'))
-  check(`${f}: guard precedes img.src`, g !== -1 && sink !== -1 && g < sink)
+  const sink = s.indexOf(sinkText, s.indexOf(from))
+  check(`${f}: guard precedes the image load`, g !== -1 && sink !== -1 && g < sink)
 }
 console.log(failures ? `\n${failures} FAILED` : '\nAll decode-validation checks passed')
 process.exit(failures ? 1 : 0)
