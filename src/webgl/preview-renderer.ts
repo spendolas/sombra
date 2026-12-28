@@ -232,6 +232,11 @@ export class WebGL2PreviewRenderer implements IPreviewRenderer {
 
     const uMouse = gl.getUniformLocation(program, 'u_mouse')
     if (uMouse) gl.uniform2f(uMouse, 0.5, 0.5)
+    // Thumbnails show what a present pointer does; without one a Field on it would be blank.
+    for (const name of ['u_mouse_active', 'u_mouse_pressure']) {
+      const loc = gl.getUniformLocation(program, name)
+      if (loc) gl.uniform1f(loc, 1)
+    }
 
     const uDpr = gl.getUniformLocation(program, 'u_dpr')
     if (uDpr) gl.uniform1f(uDpr, this.dpr)

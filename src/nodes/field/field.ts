@@ -17,11 +17,11 @@ import { curveStatements, normalizeCurve } from './curve'
 
 export const FIELD_PARAMS: NodeParameter[] = [
   {
-    id: 'shapeType', label: 'Shape', type: 'enum', default: 'circle', updateMode: 'recompile',
+    id: 'shapeType', drawnByBody: true, label: 'Shape', type: 'enum', default: 'circle', updateMode: 'recompile',
     options: [{ value: 'circle', label: 'Circle' }, { value: 'box', label: 'Box' }, { value: 'linear', label: 'Linear' }],
   },
-  { id: 'x', label: 'X', type: 'float', default: 0, min: -500, max: 500, step: 1, updateMode: 'uniform' },
-  { id: 'y', label: 'Y', type: 'float', default: 0, min: -500, max: 500, step: 1, updateMode: 'uniform' },
+  { id: 'x', drawnByBody: true, label: 'X', type: 'float', default: 0, min: -500, max: 500, step: 1, updateMode: 'uniform' },
+  { id: 'y', drawnByBody: true, label: 'Y', type: 'float', default: 0, min: -500, max: 500, step: 1, updateMode: 'uniform' },
   { id: 'size', label: 'Size', type: 'float', default: 330, min: 0, max: 1000, step: 1, connectable: true, updateMode: 'uniform' },
   { id: 'rotate', label: 'Rotate', type: 'float', default: 0, min: -180, max: 180, step: 1, connectable: true, updateMode: 'uniform', showWhen: { shapeType: ['box', 'linear'] } },
   { id: 'inner', label: 'Inner Offset', type: 'float', default: 0, min: 0, max: 1, step: 0.01, display: 'percent', connectable: true, updateMode: 'uniform' },

@@ -158,7 +158,7 @@ export function CurveEditor({ value, onChange, onPreview }: {
       <svg
         ref={svg}
         viewBox={`0 0 ${W} ${H}`}
-        className="w-full bg-surface rounded-sm border border-edge touch-none cursor-crosshair"
+        className="w-0 min-w-full bg-surface rounded-sm border border-edge touch-none cursor-crosshair"
         onPointerDown={press}
         onDoubleClick={(e) => { e.stopPropagation(); remove() }}
       >

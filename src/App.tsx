@@ -649,7 +649,7 @@ function App() {
         <div className="hidden">
           <canvas
             ref={canvasRef}
-            className="w-full h-full block object-fill"
+            className="w-full h-full block object-fill touch-none"
           />
         </div>
 

@@ -66,7 +66,7 @@ export function FieldNodeBody({ nodeId, data }: { nodeId: string; data: Record<s
       <div key={id} className="flex flex-col gap-sm">
         <span className={cn(ds.enumSelect.label, 'px-handle-offset')}>{label}</span>
         <div className="relative px-handle-offset">
-          <BaseHandle type="target" position={Position.Left} id={id} handleColor={getPortColor(type)} connected={!!source} />
+          <BaseHandle type="target" position={Position.Left} id={id} handleColor={getPortColor(type)} connected={!!source} className="top-[calc(var(--sz-select-h)/2)]!" />
           {source
             ? <div className="flex items-center gap-sm h-select-h px-md rounded-sm border border-dashed border-edge text-body text-fg min-w-0">
                 <span className="text-fg-subtle">from</span><span className="truncate w-0 flex-1">{source}</span>

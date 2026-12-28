@@ -66,6 +66,8 @@ export interface NodeParameter {
   control?: 'anchor-grid' | 'segmented'
   showWhen?: Record<string, string | string[]>        // Only show when other params match (array = any of)
   connectable?: boolean                              // If true, renders as wirable handle + inline slider
+  /** With portsRenderedByComponent: the node's own body draws this control, so skip the generic row. */
+  drawnByBody?: boolean
   hidden?: boolean                                   // If true, param is not rendered in UI (internal state)
   warnAbove?: number                                  // Show performance hint when unwired value exceeds this
   warnHint?: string                                   // Extra advisory line shown under the warnAbove message (e.g. name a cheaper node)
