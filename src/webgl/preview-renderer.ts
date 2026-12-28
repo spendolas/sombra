@@ -152,6 +152,15 @@ export class WebGL2PreviewRenderer implements IPreviewRenderer {
     }
   }
 
+  /** Thumbnails show what a centred, present pointer does; without one a Field on it would be blank. */
+  private setPointerAtRest(program: WebGLProgram): void {
+    const gl = this.gl!
+    const at = (name: string) => gl.getUniformLocation(program, name)
+    gl.uniform2f(at('u_mouse'), 0.5, 0.5)
+    gl.uniform1f(at('u_mouse_active'), 1)
+    gl.uniform1f(at('u_mouse_pressure'), 1)
+  }
+
   /**
    * True if the shader declares an image-node sampler (`u_*_image`) with no
    * texture uploaded yet. We scan the source rather than ACTIVE_UNIFORMS
@@ -230,13 +239,7 @@ export class WebGL2PreviewRenderer implements IPreviewRenderer {
     const uRefSize = gl.getUniformLocation(program, 'u_ref_size')
     if (uRefSize) gl.uniform1f(uRefSize, REFERENCE_SIZE)
 
-    const uMouse = gl.getUniformLocation(program, 'u_mouse')
-    if (uMouse) gl.uniform2f(uMouse, 0.5, 0.5)
-    // Thumbnails show what a present pointer does; without one a Field on it would be blank.
-    for (const name of ['u_mouse_active', 'u_mouse_pressure']) {
-      const loc = gl.getUniformLocation(program, name)
-      if (loc) gl.uniform1f(loc, 1)
-    }
+    this.setPointerAtRest(program)
 
     const uDpr = gl.getUniformLocation(program, 'u_dpr')
     if (uDpr) gl.uniform1f(uDpr, this.dpr)
@@ -414,6 +417,7 @@ export class WebGL2PreviewRenderer implements IPreviewRenderer {
       if (uTime) gl.uniform1f(uTime, time)
       const uRes = gl.getUniformLocation(program, 'u_resolution')
       if (uRes) gl.uniform2f(uRes, tw, th)
+      this.setPointerAtRest(program)
       const uRefSize = gl.getUniformLocation(program, 'u_ref_size')
       if (uRefSize) gl.uniform1f(uRefSize, REFERENCE_SIZE)
       const uDpr = gl.getUniformLocation(program, 'u_dpr')
