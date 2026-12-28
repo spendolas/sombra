@@ -411,6 +411,32 @@ function App() {
     return () => observer.disconnect()
   }, [])
 
+  // Feed the preview pointer to the Mouse node (u_mouse*). Listens on window and measures
+  // against the canvas rect, so the preview's gizmo overlay cannot swallow it. A scene with no
+  // Mouse node makes setPointer a no-op (it returns false before storing or requesting a frame).
+  useEffect(() => {
+    let last: { x: number; y: number; t: number } | null = null
+    let idle = 0
+    const send = (x: number, y: number, vx: number, vy: number, active: boolean) =>
+      rendererRef.current?.setPointer?.({ x, y, vx, vy, active })
+    const onMove = (e: PointerEvent) => {
+      const canvas = canvasRef.current
+      if (!canvas || !rendererRef.current?.setPointer) return
+      const r = canvas.getBoundingClientRect()
+      const inside = r.width > 0 && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom
+      if (!inside) { if (last) { last = null; send(0.5, 0.5, 0, 0, false) } return }
+      const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height
+      const t = performance.now()
+      const dt = last ? Math.max(1, t - last.t) / 1000 : 0
+      send(x, y, last ? (x - last.x) / dt : 0, last ? (y - last.y) / dt : 0, true)
+      last = { x, y, t }
+      clearTimeout(idle)
+      idle = window.setTimeout(() => send(x, y, 0, 0, true), 80)   // stopped: velocity back to 0
+    }
+    window.addEventListener('pointermove', onMove)
+    return () => { window.removeEventListener('pointermove', onMove); clearTimeout(idle) }
+  }, [])
+
   // Reparent canvas into the active target container
   useEffect(() => {
     const canvas = canvasRef.current

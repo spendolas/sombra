@@ -15,7 +15,8 @@ import { declaresUniformBinding } from '../renderer/uniform-binding'
 import { REFERENCE_SIZE as SHARED_REFERENCE_SIZE } from '../renderer/constants'
 import { captureCanvasThumbnail } from '../renderer/capture-thumbnail'
 import type { RenderPlan } from '../compiler/glsl-generator'
-import type { ShaderRenderer, QualityTier } from '../renderer/types'
+import type { ShaderRenderer, QualityTier, ImageSource, PointerState } from '../renderer/types'
+import { imageSourceSize } from '../renderer/image-source'
 import type { UniformBufferLayout, TextureBinding } from '../compiler/ir/wgsl-assembler'
 import { passTargetSize, type PassTargetSize } from '../renderer/pass-size'
 import { generateMipmaps, mipLevelCount } from './mipmaps'
@@ -33,6 +34,8 @@ interface PipelineCacheEntry {
 interface ImageTextureEntry {
   texture: GPUTexture
   sampler: GPUSampler
+  width: number
+  height: number
 }
 
 /** Per-pass GPU state for multi-pass rendering. */
@@ -160,6 +163,8 @@ export class WebGPUShaderRenderer implements ShaderRenderer {
   private intermediateSamplers: GPUSampler[] = []
   // Anchor point for coordinate origin (9-point grid, default center)
   private anchor: [number, number] = [0.5, 0.5]
+  /** Live pointer (Mouse node). Defaults: centred, still, inactive. */
+  private pointer: PointerState = { x: 0.5, y: 0.5, vx: 0, vy: 0, active: false }
 
   private isMultiPass = false
   /** Map uniform name → pass indices for routing uniform updates (multi-pass re-emission). */
@@ -1108,6 +1113,9 @@ export class WebGPUShaderRenderer implements ShaderRenderer {
     set('u_ref_size', WebGPUShaderRenderer.REFERENCE_SIZE)
     set('u_viewport', w, h)
     set('u_anchor', this.anchor[0], this.anchor[1])
+    set('u_mouse', this.pointer.x, this.pointer.y)
+    set('u_mouse_vel', this.pointer.vx, this.pointer.vy)
+    set('u_mouse_active', this.pointer.active ? 1 : 0)
 
     this.device.queue.writeBuffer(this.uniformBuffer, 0, this.uniformData!)
   }
@@ -1139,6 +1147,9 @@ export class WebGPUShaderRenderer implements ShaderRenderer {
       set('u_ref_size', WebGPUShaderRenderer.REFERENCE_SIZE)
       set('u_viewport', tw, th)
       set('u_anchor', this.anchor[0], this.anchor[1])
+      set('u_mouse', this.pointer.x, this.pointer.y)
+      set('u_mouse_vel', this.pointer.vx, this.pointer.vy)
+      set('u_mouse_active', this.pointer.active ? 1 : 0)
 
       this.device.queue.writeBuffer(ps.uniformBuffer, 0, ps.uniformData)
     }
@@ -1148,14 +1159,33 @@ export class WebGPUShaderRenderer implements ShaderRenderer {
   // Image textures
   // -----------------------------------------------------------------------
 
-  uploadImageTexture(samplerName: string, image: HTMLImageElement): void {
+  uploadImageTexture(samplerName: string, image: ImageSource): void {
+    const [iw, ih] = imageSourceSize(image)
+    if (!iw || !ih) return   // a video with no decoded frame yet
+
+    // Canvas / ImageBitmap / video: copy straight from the source (synchronous, so a video
+    // can be re-uploaded every frame). A same-size texture is rewritten IN PLACE, which
+    // keeps every bind group valid — no rebuild per frame.
+    const direct = !(typeof HTMLImageElement !== 'undefined' && image instanceof HTMLImageElement)
+    if (direct) {
+      const existing = this.imageTextures.get(samplerName)
+      if (existing && existing.width === iw && existing.height === ih) {
+        this.device.queue.copyExternalImageToTexture(
+          { source: image as GPUCopyExternalImageSource, flipY: true },
+          { texture: existing.texture },
+          [iw, ih],
+        )
+        generateMipmaps(this.device, existing.texture, mipLevelCount(iw, ih))
+        this.requestRender()
+        return
+      }
+    }
+
     const existing = this.imageTextures.get(samplerName)
     if (existing) {
       existing.texture.destroy()
     }
 
-    const iw = image.naturalWidth || image.width
-    const ih = image.naturalHeight || image.height
     const levels = mipLevelCount(iw, ih)
     const texture = this.device.createTexture({
       size: [iw, ih],
@@ -1166,12 +1196,7 @@ export class WebGPUShaderRenderer implements ShaderRenderer {
              GPUTextureUsage.RENDER_ATTACHMENT,
     })
 
-    createImageBitmap(image, { imageOrientation: 'flipY' }).then((bitmap) => {
-      this.device.queue.copyExternalImageToTexture(
-        { source: bitmap },
-        { texture },
-        [bitmap.width, bitmap.height],
-      )
+    const finish = () => {
       // Fill the mip chain so minification (small canvas, or pixelate/reeded) is clean.
       generateMipmaps(this.device, texture, levels)
 
@@ -1183,7 +1208,7 @@ export class WebGPUShaderRenderer implements ShaderRenderer {
         addressModeV: 'clamp-to-edge',
       })
 
-      this.imageTextures.set(samplerName, { texture, sampler })
+      this.imageTextures.set(samplerName, { texture, sampler, width: iw, height: ih })
 
       if (this.isMultiPass) {
         this.rebuildMultiPassBindGroups()
@@ -1191,9 +1216,42 @@ export class WebGPUShaderRenderer implements ShaderRenderer {
         this.rebuildTextureBindGroup()
       }
       this.requestRender()
+    }
+
+    if (direct) {
+      this.device.queue.copyExternalImageToTexture(
+        { source: image as GPUCopyExternalImageSource, flipY: true },
+        { texture },
+        [iw, ih],
+      )
+      finish()
+      return
+    }
+
+    createImageBitmap(image, { imageOrientation: 'flipY' }).then((bitmap) => {
+      this.device.queue.copyExternalImageToTexture(
+        { source: bitmap },
+        { texture },
+        [bitmap.width, bitmap.height],
+      )
+      finish()
     }).catch((err) => {
       console.error('[Sombra WebGPU] Image upload failed:', err)
     })
+  }
+
+  /**
+   * Feed the Mouse node. Returns whether the compiled scene reads the pointer; when it
+   * does not, nothing is stored and no frame is requested (zero cost when unused).
+   */
+  setPointer(p: PointerState): boolean {
+    const reads = (l: UniformBufferLayout | null | undefined) =>
+      !!l && (l.offsets.has('u_mouse') || l.offsets.has('u_mouse_vel') || l.offsets.has('u_mouse_active'))
+    const used = this.isMultiPass ? this.passStates.some((ps) => reads(ps.uniformLayout)) : reads(this.uniformLayout)
+    if (!used) return false
+    this.pointer = p
+    this.requestRender()
+    return true
   }
 
   deleteImageTexture(samplerName: string): void {

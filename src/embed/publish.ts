@@ -5,7 +5,8 @@ import { compileGraphIR, toPlanWgsl } from '../compiler/ir-compiler'
 import { topologicalSort } from '../compiler/topological-sort'
 import { anchorToVec2 } from '../nodes/output/fragment-output'
 import { buildManifestWithClashes, type KnobEntry, type KnobNameClash } from './manifest'
-import { stripPlan, encodeArtifact, encodeArtifactBytes, type SceneArtifact, type ImageAsset, type KnobDescriptor } from './artifact'
+import { stripPlan, encodeArtifact, encodeArtifactBytes, type SceneArtifact, type ImageAsset, type HostImage, type KnobDescriptor } from './artifact'
+import { normalizeNodeLabel } from '../nodes/node-label'
 import { PLAYER_FILENAME, EMBED_VERSION } from './version'
 import { PLAYER_INTEGRITY } from './integrity'
 
@@ -13,6 +14,8 @@ export interface PublishResult {
   sceneB64: string          // inline artifact (base64url) for data-sombra-scene
   sceneBytes: Uint8Array    // hosted .ombra file contents (compiled shader, deflated binary, no base64)
   manifest: KnobDescriptor[]
+  /** Host-supplied Image nodes: the names handle.setImage() accepts. Editor-side mirror of the artifact field. */
+  hostImages: HostImage[]
   /** Labelled nodes whose keys were numbered by a name clash. Editor-only: NOT in the artifact. */
   clashes: KnobNameClash[]
   /** Every knob incl. hidden ones, with its editor address (the knob table). Editor-only: NOT in the artifact. */
@@ -36,6 +39,40 @@ function collectImages(nodes: Node<NodeData>[], reachable: Set<string>): ImageAs
     const dataUrl = n.data.params?.imageData as string | undefined
     if (!dataUrl) continue
     out.push({ sampler: `u_${n.id.replace(/-/g, '_')}_image`, dataUrl })
+  }
+  return out
+}
+
+const slug = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+
+/**
+ * Image nodes marked host-supplied (and reachable), with the public name the host passes to
+ * handle.setImage(). The name is the node's label, slugged ("Hero" → "hero"); an unlabelled
+ * node is "image". A repeated name is numbered in graph order ("hero", "hero-2").
+ * Each needs a placeholder image — the sampler only exists in the shader when one is loaded.
+ */
+export function collectHostImages(
+  nodes: Node<NodeData>[],
+  reachable: Set<string>,
+  userUniforms: Array<{ name: string; nodeId: string; paramId: string }>,
+): HostImage[] {
+  const out: HostImage[] = []
+  const taken = new Set<string>()
+  for (const n of nodes) {
+    if (n.data.type !== 'image' || !reachable.has(n.id) || n.data.params?.hostSupplied !== true) continue
+    if (!n.data.params?.imageData) {
+      throw new Error(`Image node "${normalizeNodeLabel(n.data.label) ?? n.id}" is host-supplied but has no placeholder image — upload one (it is shown until the host calls setImage).`)
+    }
+    const base = slug(normalizeNodeLabel(n.data.label) ?? '') || 'image'
+    let name = base
+    for (let k = 2; taken.has(name); k++) name = `${base}-${k}`
+    taken.add(name)
+    out.push({
+      name,
+      nodeId: n.id,
+      sampler: `u_${n.id.replace(/-/g, '_')}_image`,
+      aspectUniform: userUniforms.find((u) => u.nodeId === n.id && u.paramId === 'imageAspect')?.name,
+    })
   }
   return out
 }
@@ -70,6 +107,7 @@ export function publishScene(
     .map((u) => u.name)
 
   const { manifest, clashes, entries } = buildManifestWithClashes(plan.userUniforms, nodes)
+  const hostImages = collectHostImages(nodes, reachable, plan.userUniforms)
   const outputNode = nodes.find((n) => n.data.type === 'fragment_output')
   const timeNode = nodes.find((n) => n.data.type === 'time')
   const artifact: SceneArtifact = {
@@ -83,6 +121,7 @@ export function publishScene(
       timeSpeed: (timeNode?.data.params?.speed as number) ?? 1,
     },
     ...(randomizeOnLoad.length ? { randomizeOnLoad } : {}),
+    ...(hostImages.length ? { hostImages } : {}),
   }
 
   const sceneB64 = encodeArtifact(artifact)
@@ -91,6 +130,7 @@ export function publishScene(
     sceneB64,
     sceneBytes,
     manifest: artifact.manifest,
+    hostImages,
     clashes,
     knobs: entries,
     sizeBytes: sceneB64.length,
