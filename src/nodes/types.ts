@@ -242,11 +242,36 @@ export interface GizmoOutline {
 }
 
 /**
+ * A node's own geometry on the canvas. Positions are px in reference units from
+ * the middle of the pattern space (coords 0.5), y-DOWN, before the Transform.
+ */
+export interface GizmoFigure {
+  /** SVG path data of the outline. */
+  path: string
+  /** Params the outline depends on. A wired one has no known value, so the outline is not drawn. */
+  uses: string[]
+  handles: GizmoFigureHandle[]
+}
+
+export interface GizmoFigureHandle {
+  id: string
+  title: string
+  marker?: 'circle' | 'diamond' | 'square'
+  at: { x: number; y: number }
+  /** Params this handle depends on. It is not shown while one of them is wired. */
+  uses: string[]
+  /** The params to write when the handle is dragged to a position. */
+  drag: (to: { x: number; y: number }) => Record<string, number>
+}
+
+/**
  * Declares a node's preview gizmo: draggable overlay handles bound to its
  * point params. Rendered by the (future) gizmo overlay above the preview canvas.
  */
 export interface GizmoConfig {
   points: GizmoPoint[]
+  /** An outline and handles worked out from the node's own numbers (Shape), for params that are not plain points. */
+  figure?: (value: (paramId: string) => number, params: Record<string, unknown>) => GizmoFigure
   connectors?: Array<{ from: string; to: string }>  // Lines drawn between point ids, by GizmoPoint.id
   aspectHandles?: GizmoAspectHandle[]                 // Perpendicular aspect-ratio drag handles
   outline?: GizmoOutline[]                            // Drawn shape outline(s) (e.g. ellipse/diamond footprint)

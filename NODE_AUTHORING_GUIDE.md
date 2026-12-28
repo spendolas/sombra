@@ -230,6 +230,11 @@ gizmo: {
   `srt_translateY` params. `src/utils/gizmo-coords.ts` (`pointPxToScreen`/
   `screenToPointPx`, exact inverses of each other) converts between that px
   space and on-screen coordinates over the preview canvas.
+- For params that are not plain points (a size, a roundness), declare `figure`
+  instead: a function from the node's values to an outline (SVG path) and handles,
+  each with its position and a `drag` that returns the params to write. Positions
+  are px from coords 0.5, y-down, before the Transform. `uses` lists the params a
+  handle depends on; it is hidden while one is wired. See `shape-gizmo.ts`.
 - `showWhen` on the top-level `GizmoConfig`, individual `GizmoPoint`s,
   `GizmoAspectHandle`s and `GizmoOutline`s uses the same matcher as param
   `showWhen` (`matchesShowWhen`) — gate the whole gizmo on a draw-mode param,

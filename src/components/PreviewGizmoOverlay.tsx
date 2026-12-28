@@ -17,7 +17,7 @@ import { flushSync } from 'react-dom'
 import { useGraphStore } from '../stores/graphStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import { nodeRegistry } from '../nodes/registry'
-import { matchesShowWhen, type NodeDefinition, type GizmoPoint, type GizmoAspectHandle, type GizmoOutline } from '../nodes/types'
+import { matchesShowWhen, type NodeDefinition, type GizmoPoint, type GizmoAspectHandle, type GizmoOutline, type GizmoFigure } from '../nodes/types'
 import { pointPxToScreen, screenToPointPx, uvToScreen, screenToUv, footprintAxes, aspectAt, type Rect } from '../utils/gizmo-coords'
 import { moveCursor } from '../utils/cursors'
 import { resolveSRT } from '../compiler/ir/srt-resolve'
@@ -159,10 +159,20 @@ interface PreviewGizmoOverlayProps {
 type DragState =
   | { kind: 'point'; pointId: string; xParam: string; yParam: string }
   | { kind: 'aspect'; handleId: string; aspectParam: string; centerPoint: string; endPoint: string }
+  | { kind: 'figure'; handleId: string }
+
+/** A node's figure for these params, with unset ones at their defaults. */
+function figureOf(definition: NodeDefinition | undefined, params: Record<string, unknown>): GizmoFigure | undefined {
+  return definition?.gizmo?.figure?.((id) => {
+    const v = params[id] ?? definition.params?.find((p) => p.id === id)?.default
+    return typeof v === 'number' && Number.isFinite(v) ? v : 0
+  }, params)
+}
 
 export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetRef }: PreviewGizmoOverlayProps) {
   const previewMode = useSettingsStore((s) => s.previewMode)
   const nodes = useGraphStore((s) => s.nodes)
+  const edges = useGraphStore((s) => s.edges)
   const updateNodeData = useGraphStore((s) => s.updateNodeData)
 
   // --- Active-node / gizmo resolution -------------------------------------
@@ -197,6 +207,12 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
     return gizmo.outline.filter((o) => matchesShowWhen(o.showWhen, currentParams, allParams))
   }, [gizmo, currentParams, allParams])
 
+  // Inputs of the node that a wire feeds: their value is only known in the shader.
+  const wired = useMemo(
+    () => new Set(edges.filter((e) => e.target === selectedNode?.id).map((e) => e.targetHandle ?? '')),
+    [edges, selectedNode?.id],
+  )
+
   // The Output node anchor (as an [x,y] fraction) — the shader's px-space
   // origin (grad_center) slides toward it as the canvas diverges from
   // REFERENCE_SIZE, so the px gizmo must follow. Read from the fragment_output node.
@@ -211,6 +227,10 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
   const [canvasRect, setCanvasRect] = useState<Rect | null>(null)
   // Mirror of canvasRect for the rAF change-check (avoids a stale-closure read).
   const canvasRectRef = useRef<Rect | null>(null)
+  // Offsets are measured in render pixels, so the handles also move when the render
+  // quality changes the canvas's own width, with its place on the page unchanged.
+  const [bufferW, setBufferW] = useState(0)
+  const bufferWRef = useRef(0)
   const [dragging, setDragging] = useState<DragState | null>(null)
 
   // Resolve the active target container's <canvas> child and keep canvasRect
@@ -266,6 +286,10 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
     const tick = () => {
       const canvas = canvasElRef.current
       if (canvas) {
+        if (canvas.width !== bufferWRef.current) {
+          bufferWRef.current = canvas.width
+          flushSync(() => setBufferW(canvas.width))
+        }
         const r = canvas.getBoundingClientRect()
         const prev = canvasRectRef.current
         const changed =
@@ -362,6 +386,15 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
         return
       }
 
+      if (dragging.kind === 'figure') {
+        const handle = figureOf(definition, latestParams)?.handles.find((h) => h.id === dragging.handleId)
+        if (!handle) return
+        const content = unplace({ x: e.clientX, y: e.clientY })
+        const { x, y } = screenToPointPx(content.x, content.y, r, anchor)
+        updateNodeData(nodeId, { params: { ...latestParams, ...handle.drag({ x, y: -y }) } })
+        return
+      }
+
       // Aspect handle: read the cursor along the footprint's side axis, using each point's LATEST params (not the
       // possibly-stale render-time pointScreenPos).
       const centerPoint = gizmo?.points.find((p) => p.id === dragging.centerPoint)
@@ -408,7 +441,7 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
   // itself isn't rendered as a handle.
   const pxAnchor = pxOriginFrac(canvasRect, outputAnchor)
   const { place, along: carry } = transformPlacement(
-    definition, currentParams, canvasRect, outputAnchor, canvasElRef.current?.width ?? canvasRect.width,
+    definition, currentParams, canvasRect, outputAnchor, bufferW || canvasRect.width,
   )
   // Where each point is before and after the node's Transform.
   const pointContentPos = new Map<string, { x: number; y: number }>()
@@ -429,6 +462,14 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
     const g = computeAspectGeometry(handle, gizmo.points, pointContentPos, currentParams, allParams, canvasRect)
     return g && { Cs: place(g.Cs), along: carry(g.along), side: carry(g.side) }
   }
+
+  // The figure sits where the node's coords and Transform put it, so a wire into one
+  // of those leaves nowhere right to draw it.
+  const placed = !wired.has('coords') && ![...wired].some((id) => id.startsWith('srt_'))
+  const figure = placed ? figureOf(definition, currentParams) : undefined
+  const known = (uses: string[]) => !uses.some((id) => wired.has(id))
+  const figureOrigin = place(pointPxToScreen(0, 0, canvasRect, pxAnchor))
+  const figureX = carry({ x: 1, y: 0 }), figureY = carry({ x: 0, y: 1 })
 
   // Ids of points currently rendered — used to gate connectors (which have no
   // showWhen of their own) so a hidden point set draws no connector.
@@ -456,6 +497,16 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
           </svg>
         )
       })}
+
+      {figure?.path && known(figure.uses) && (
+        <svg className="absolute inset-0 w-full h-full overflow-visible pointer-events-none">
+          <path
+            d={figure.path}
+            transform={`matrix(${figureX.x} ${figureX.y} ${figureY.x} ${figureY.y} ${figureOrigin.x - canvasRect.left} ${figureOrigin.y - canvasRect.top})`}
+            fill="none" stroke="var(--indigo)" strokeWidth={1} vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+      )}
 
       {/* 9-point snap targets — visible only while dragging a point, marking the
           canvas anchors (corners / edge-midpoints / centre) the magnet snaps to. */}
@@ -523,6 +574,28 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
               e.stopPropagation()
               e.preventDefault()
               setDragging({ kind: 'point', pointId: point.id, xParam: point.xParam, yParam: point.yParam })
+            }}
+          />
+        )
+      })}
+
+      {figure?.handles.filter((h) => known(h.uses)).map((handle) => {
+        const pos = place(pointPxToScreen(handle.at.x, -handle.at.y, canvasRect, pxAnchor))
+        return (
+          <div
+            key={`figure-${handle.id}`}
+            title={handle.title}
+            className={cn('absolute nodrag pointer-events-auto touch-none', ds.gizmo.handle, markerShapeClass(handle.marker))}
+            style={{
+              left: pos.x - canvasRect.left,
+              top: pos.y - canvasRect.top,
+              transform: markerTransform(handle.marker),
+              cursor: moveCursor(),
+            }}
+            onPointerDown={(e) => {
+              e.stopPropagation()
+              e.preventDefault()
+              setDragging({ kind: 'figure', handleId: handle.id })
             }}
           />
         )

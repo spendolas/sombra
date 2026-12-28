@@ -98,6 +98,10 @@ export function SrtGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetRef }
   const canvasElRef = useRef<HTMLCanvasElement | null>(null)
   const [canvasRect, setCanvasRect] = useState<Rect | null>(null)
   const canvasRectRef = useRef<Rect | null>(null)
+  // Offsets are measured in render pixels, so the handles also move when the render
+  // quality changes the canvas's own width, with its place on the page unchanged.
+  const [bufferW, setBufferW] = useState(0)
+  const bufferWRef = useRef(0)
   const [dragging, setDragging] = useState<DragKind | null>(null)
   const lastPointer = useRef<{ x: number; y: number }>({ x: 0, y: 0 })
 
@@ -140,6 +144,10 @@ export function SrtGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetRef }
     const tick = () => {
       const canvas = canvasElRef.current
       if (canvas) {
+        if (canvas.width !== bufferWRef.current) {
+          bufferWRef.current = canvas.width
+          flushSync(() => setBufferW(canvas.width))
+        }
         const r = canvas.getBoundingClientRect()
         const prev = canvasRectRef.current
         const changed = !prev || prev.left !== r.left || prev.top !== r.top || prev.width !== r.width || prev.height !== r.height
@@ -210,12 +218,11 @@ export function SrtGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetRef }
 
   if (!active || !canvasRect || !transforms) return null
 
-  const canvasEl = canvasElRef.current
   const r = resolveSRT(currentParams, {
     transforms,
     coordSpace: effectiveCoordSpace,
     translateFrame,
-    metrics: { cssW: canvasRect.width, cssH: canvasRect.height, bufferW: canvasEl?.width ?? canvasRect.width },
+    metrics: { cssW: canvasRect.width, cssH: canvasRect.height, bufferW: bufferW || canvasRect.width },
     space: gizmoView === 'node' ? 'node' : 'world',
   })
   // Center within the overlay (overlay div is positioned at the canvas rect).
@@ -311,7 +318,7 @@ export function SrtGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetRef }
 
       {/* Center — free translate. Not on a node with points of its own (Gradient):
           it would sit on top of the start point; the axis tips still move it. */}
-      {r.has.translate && !definition?.gizmo && (
+      {r.has.translate && !definition?.gizmo?.points.length && (
         <div
           className={cn('absolute nodrag pointer-events-auto touch-none', ds.gizmo.center)}
           style={{ left: cx, top: cy, transform: 'translate(-50%, -50%)', cursor: moveCursor() }}
