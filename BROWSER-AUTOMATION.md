@@ -282,7 +282,7 @@ are documented in [`docs/file-drop-formats.md`](docs/file-drop-formats.md).
 
 ---
 
-## Node Types (49 total)
+## Node Types (52 total)
 
 ### Input
 
@@ -298,7 +298,7 @@ are documented in [`docs/file-drop-formats.md`](docs/file-drop-formats.md).
 | `time` | Time | — | `time` (float) | `speed` (connectable) |
 | `resolution` | Resolution | — | `resolution` (vec2) | — |
 | `random` | Random | — | `value` (float) | `min` (connectable), `max` (connectable), `decimals` |
-| `image` | Image | `coords` (vec2) | `color` (color, RGBA — sampled rgb+a), `alpha` (float, unchanged separate alpha port) | `fitMode` (enum: contain/cover), `cropX`, `cropY`, `cropW`, `cropH` (hidden, uniform; the part of the picture used, 0..1 of the source from its top-left; default 0,0,1,1), `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable) |
+| `image` | Image | `coords` (vec2) | `color` (color, RGBA — sampled rgb+a), `alpha` (float, unchanged separate alpha port) | `fitMode` (enum: contain/cover), `hostSupplied` (bool: a published scene lets the host replace the picture via `setImage`; the uploaded picture is the placeholder, the node label its public name), `cropX`, `cropY`, `cropW`, `cropH` (hidden, uniform; the part of the picture used, 0..1 of the source from its top-left; default 0,0,1,1), `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable) |
 
 ### Math
 
