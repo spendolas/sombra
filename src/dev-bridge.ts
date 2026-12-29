@@ -244,7 +244,7 @@ function compile(): ReturnType<typeof compileGraph> {
 
 /**
  * Snapshot current graph as the versioned payload object stored in a .sombra package.
- * Returns { sombra: 3, nodes: [...], edges: [...], appBuildId: string }
+ * Returns { sombra: 4, nodes: [...], edges: [...], appBuildId: string }
  */
 function exportGraph() {
   const { nodes, edges } = useGraphStore.getState()
@@ -253,7 +253,7 @@ function exportGraph() {
 
 /**
  * Load a graph from a snapshot or .sombra file (replaces current graph).
- * Accepts both versioned { sombra: 3, nodes, edges } and bare { nodes, edges }.
+ * Accepts both versioned { sombra: 4, nodes, edges } and bare { nodes, edges }.
  */
 function importGraph(graph: unknown): void {
   const { nodes, edges } = importFromFile(graph)
@@ -271,10 +271,10 @@ function shareGraph(): string {
 }
 
 /**
- * List all available node type IDs with their labels and categories.
+ * List the node type IDs a new graph can use (retired ones left out), with labels and categories.
  */
 function listNodeTypes(): Array<{ type: string; label: string; category: string }> {
-  return nodeRegistry.getAll().map(d => ({
+  return nodeRegistry.getOffered().map(d => ({
     type: d.type,
     label: d.label,
     category: d.category,

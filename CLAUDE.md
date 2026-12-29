@@ -43,17 +43,22 @@ npm run verify:node-sections                  # section collapse state: no histo
 npm run verify:node-sections-ui               # Transform gathered wires, open-on-drag (mouse+touch), persistence, inline rename — live editor (Chrome)
 npm run verify:image-on-load-ui               # saved image shows after a reload without touching the canvas, both backends (Chrome)
 npm run verify:image-crop-ui                  # Image node: SVG upload, crop editor drags, undo, reset, no recompile — live editor (Chrome)
-npm run verify:image-effects:gpu              # Displace, Glitch, crop, Hue / Saturation, Trig phase, Dither shapes: pixels on both backends (Chrome)
+npm run verify:image-effects:gpu              # Displace, Glitch, crop, Hue / Saturation, Trig phase, fractal Noise, Shape, Dither shapes: pixels on both backends (Chrome)
+npm run verify:field:gpu                       # Field, falloff curve, Pointer, Pixelate driven by a Field: pixels against the maths, both backends (Chrome)
 npm run verify:picture-parity:gpu              # every effect and pattern draws the same picture on both backends: scenes built from the registry (Chrome)
 npm run verify:node-previews-ui               # node previews show their own node, current state: edit mid-compile, deleted node, late frame, rejected draw, deep chains (Chrome)
 npm run verify:graph-clipboard                # duplicate / paste: fresh ids, incoming wires kept, one Output node, one undo step, untrusted clipboard text
-npm run verify:edit-shortcuts-ui              # Cmd+D, Cmd+C / Cmd+V, Up / Down in number fields (Shift = x10), Shift+1 / 2 / 0 zoom — live editor (Chrome)
+npm run verify:edit-shortcuts-ui              # Cmd+D, Cmd+C / Cmd+V, Up / Down in number fields (Shift = x10), Shift+1 / 2 / 0 zoom, Cmd+E / Cmd+Shift+E / Cmd+Shift+S — live editor (Chrome)
 npm run verify:modal-shell-ui                 # every modal shares one look and closes the same way: scrim, Esc, not on a drag out (Chrome)
 npm run verify:math-node                      # Math node: A / B sliders on both backends; graphs saved before them load and render the same
+npm run verify:noise-node                     # Noise node: Fractal None = the old shader, the modes = FBM, retired FBM still loads but is not offered
 npm run verify:undo-ui                        # undo / redo: one step per press or drag, selection kept, buttons, picture follows — live editor (Chrome)
 npm run verify:number-fields-ui           # sums in number fields, Scale as a percentage — live editor (Chrome)
 npm run verify:node-collapse-ui            # a node folded to its header: wires gather, open on drag, saved, no recompile — live editor (Chrome)
 npm run verify:wire-ends-ui                # every input of every node: the wire ends on its circle, also when the row changes form — live editor (Chrome)
+npm run verify:gradient-transform-ui          # Gradient: Scale / Rotate / Offset in both draw modes, points on the canvas follow and drag — live editor (Chrome)
+npm run verify:shape-ui                       # Shape: outline and handles lie on the rendered shape and drag, own SVG = built-in circle, reload, embed — live editor, both backends (Chrome)
+npm run verify:convert-fbm-ui                 # opening an old graph offers to turn FBM nodes into Noise: same picture, wires, one undo step — live editor (Chrome)
 npm run verify:floating-preview-ui         # a floating preview saved off screen slides back in at load (Chrome)
 npm run verify:rewire                         # deleting a node joins the wires that ran through it: which input passes, chains, one undo step
 npm run verify:canvas-editing-ui              # rename by double-click, Shift-drag snapping, Shift+click select, delete + rewire — live editor (Chrome)
@@ -150,7 +155,7 @@ Publish a compiled shader and drop it on any third-party site. **Two halves with
 - **Editor half (runs in the app, not the bundle):** `manifest.ts` (`buildManifest`, `buildManifestWithClashes`), `publish.ts` (`publishScene` → `PublishResult.clashes` beside the manifest, never in the artifact; `buildSnippets`), `EmbedModal.tsx` (renders `KnobTable` from the result) — these MAY import compiler/nodes/xyflow.
 - **Build target:** `npm run build:embed` (via `vite.embed.config.ts`) emits a self-contained version-pinned UMD to `dist/embed/`, chained into `npm run build` so it ships to Pages at `/sombra/embed/`. The player owns a byte-identical copy of the compiler's vertex shader (`vertex.ts`); the round-trip test enforces they stay in sync.
 
-### Node system (48 nodes)
+### Node system (52 nodes, FBM among them retired: loads, not offered)
 
 Each node is one file in `src/nodes/<category>/`, registered in `src/nodes/index.ts` `ALL_NODES`. A `NodeDefinition` has typed ports (float, vec2, vec3, vec4, color, sampler2D), params, and **both** a `glsl(ctx)` and an `ir(ctx)` generator — new nodes need both so they work on both backends. Key mechanics (full detail in `NODE_AUTHORING_GUIDE.md`):
 
@@ -172,7 +177,7 @@ Each node is one file in `src/nodes/<category>/`, registered in `src/nodes/index
 
 - Zustand stores: `graphStore` (nodes/edges/undo-redo, persisted), `compilerStore` (shader output/errors), `settingsStore` (layout/preview mode, persisted), `previewStore` (per-node ImageBitmaps).
 - **Preview modes:** docked (vertical/horizontal split), floating (PiP), fullwindow (Esc returns to previous mode). A single `<canvas>` is reparented between target refs via `useEffect` — the effect must depend on both `previewMode` and `splitDirection`. FlowCanvas always stays mounted at the same JSX tree position to prevent viewport jumps.
-- Layout: react-resizable-panels — palette (12%) | center | properties (12%); split sizes persisted per direction. Resize handles invisible (`bg-transparent hover:bg-border`). Note: `react-resizable-panels` v4 API differs from shadcn's v3 wrapper — see `resizable.tsx` patch.
+- Layout: react-resizable-panels — palette (12%) | center | properties (12%); split sizes persisted per direction. Resize handles invisible (`bg-transparent hover:bg-edge-card`), wrapped in `ui/resizable.tsx`.
 - `Cmd+K` command palette for node search.
 
 ### Dev bridge (`window.__sombra`)
@@ -237,7 +242,7 @@ Figma ──(REST API)──► tokens/sombra.ds.json ──(npm run tokens)─�
 | `border-edge-card` | `rgba(255,255,255,0.1)` | Node card border |
 | `bg-indigo` / `bg-indigo-hover` / `bg-indigo-active` | `#6366f1` / `#818cf8` / `#4f46e5` | Accent states |
 
-All tokens work with any prefix (`bg-`, `text-`, `border-`, `ring-`). **shadcn tokens** (`--background`, `--foreground`, oklch) are separate — used only by shadcn/ui primitives; don't remap between the two systems.
+All tokens work with any prefix (`bg-`, `text-`, `border-`, `ring-`). There is no second token system: shadcn is gone, and Radix is used only for the Select's behaviour (`ui/select.tsx`).
 
 ## System-Wide Change Checklist
 
@@ -260,4 +265,4 @@ Non-trivial changes propagate across layers. Check what applies:
 
 ## Status
 
-Phases 0–5 complete: editor, compiler, 48 nodes, save/load `.sombra` files, compact share URLs, per-node mini-previews, Cmd+K palette, design-system pipeline. **WebGPU migration complete** (main + preview renderers; WebGL2 fallback retained). Recent work: **Phase 6 multi-pass composable effects** (`PHASE6-MULTIPASS.md`) — relay passes for fragColor conflicts, ping-pong aliasing fixes for deep pass chains, 9-point anchor pin on Output node. Sprint-by-sprint history lives in `ROADMAP.md`.
+Phases 0–5 complete: editor, compiler, 52 nodes, save/load `.sombra` files, compact share URLs, per-node mini-previews, Cmd+K palette, design-system pipeline. **WebGPU migration complete** (main + preview renderers; WebGL2 fallback retained). Recent work: **Phase 6 multi-pass composable effects** (`PHASE6-MULTIPASS.md`) — relay passes for fragColor conflicts, ping-pong aliasing fixes for deep pass chains, 9-point anchor pin on Output node. Sprint-by-sprint history lives in `ROADMAP.md`.

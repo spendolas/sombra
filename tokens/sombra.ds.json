@@ -4018,9 +4018,9 @@
       "nodeFile": "src/nodes/distort/warp.ts"
     },
     "123:1813": {
-      "name": "FBM",
+      "name": "Noise (Fractal on)",
       "category": "Noise",
-      "nodeFile": "src/nodes/noise/fbm.ts"
+      "nodeFile": "src/nodes/noise/noise.ts"
     },
     "123:1820": {
       "name": "Turbulence",
@@ -4111,6 +4111,11 @@
       "name": "Gradient",
       "category": "Pattern",
       "nodeFile": "src/nodes/pattern/gradient.ts"
+    },
+    "1037:11252": {
+      "name": "Shape",
+      "category": "Pattern",
+      "nodeFile": "src/nodes/pattern/shape.ts"
     },
     "443:903": {
       "name": "Split Vec3",

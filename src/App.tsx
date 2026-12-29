@@ -4,6 +4,7 @@ import type { Connection } from '@xyflow/react'
 import type { ShaderRenderer, PreviewRenderer, QualityTier } from './renderer/types'
 import { createShaderRenderer, createPreviewRenderer, isWebGL2Forced } from './renderer/create-renderer'
 import { uploadImageWhenReady } from './renderer/upload-image'
+import { loadTexture, nodeTextures } from './utils/node-textures'
 import type { RenderPlan, RenderPass } from './compiler/glsl-generator'
 import { PreviewScheduler } from './renderer/preview-scheduler'
 import { useLiveCompiler } from './compiler'
@@ -22,6 +23,8 @@ import { nodeRegistry } from './nodes/registry'
 import { ShaderNode } from './components/ShaderNode'
 import { anchorToVec2 } from './nodes/output/fragment-output'
 import { setCaptureThumbnailImpl } from './dev-bridge'
+
+const textureFailed = (err: unknown) => console.error('[Sombra] A picture in the graph could not be loaded:', err)
 
 // Module-level constant — prevents React Flow from remounting all nodes on re-render
 const NODE_TYPES = { shaderNode: ShaderNode } as const
@@ -296,14 +299,8 @@ function App() {
       r.onDeviceLost(() => {
         const last = lastCompileResultRef.current
         if (last) applyCompileResult(r, last)
-        for (const node of useGraphStore.getState().nodes) {
-          if (node.data.type !== 'image') continue
-          const imageData = node.data.params?.imageData as string | undefined
-          if (!imageData) continue
-          const samplerName = `u_${node.id.replace(/-/g, '_')}_image`
-          const img = new Image()
-          img.onload = () => rendererRef.current?.uploadImageTexture(samplerName, img)
-          img.src = imageData
+        for (const texture of nodeTextures(useGraphStore.getState().nodes)) {
+          loadTexture(texture).then((img) => rendererRef.current?.uploadImageTexture(texture.sampler, img)).catch(textureFailed)
         }
         setPreviewEpoch((e) => e + 1)
       })
@@ -358,18 +355,11 @@ function App() {
         // WebGL preview: seed image textures already in the graph — the image
         // sync effect may have run before this renderer existed
         if (previewRenderer.uploadImageTexture) {
-          for (const n of currentNodes) {
-            if (n.data.type !== 'image') continue
-            const imageData = n.data.params?.imageData as string | undefined
-            if (!imageData) continue
-            const samplerName = `u_${n.id.replace(/-/g, '_')}_image`
-            const nodeId = n.id
-            const img = new Image()
-            img.onload = () => {
-              previewRendererRef.current?.uploadImageTexture?.(samplerName, img)
-              schedulerRef.current?.invalidateNode(nodeId)
-            }
-            img.src = imageData
+          for (const texture of nodeTextures(currentNodes)) {
+            loadTexture(texture).then((img) => {
+              previewRendererRef.current?.uploadImageTexture?.(texture.sampler, img)
+              schedulerRef.current?.invalidateNode(texture.nodeId)
+            }).catch(textureFailed)
           }
         }
       })
@@ -589,15 +579,9 @@ function App() {
       prevImageSamplersRef.current = new Map()
     }
 
-    // Build current map: samplerName → imageData (base64 hash via length+prefix)
-    const currentMap = new Map<string, string>()
-    for (const node of nodes) {
-      if (node.data.type !== 'image') continue
-      const imageData = node.data.params?.imageData as string | undefined
-      if (!imageData) continue
-      const samplerName = `u_${node.id.replace(/-/g, '_')}_image`
-      currentMap.set(samplerName, imageData)
-    }
+    // Current pictures: sampler name → what identifies the picture
+    const textures = nodeTextures(nodes)
+    const currentMap = new Map(textures.map((t) => [t.sampler, t.key]))
 
     // Delete textures that are no longer active
     for (const [samplerName] of prevImageSamplersRef.current) {
@@ -609,17 +593,13 @@ function App() {
     }
 
     // Upload new or changed textures
-    for (const node of nodes) {
-      if (node.data.type !== 'image') continue
-      const samplerName = `u_${node.id.replace(/-/g, '_')}_image`
-      const imageData = currentMap.get(samplerName)
-      if (!imageData) continue
-      const prev = prevImageSamplersRef.current.get(samplerName)
-      if (prev === imageData) continue // unchanged
+    for (const texture of textures) {
+      const { sampler: samplerName, nodeId, key } = texture
+      if (prevImageSamplersRef.current.get(samplerName) === key) continue // unchanged
 
-      const nodeId = node.id
-      const img = new Image()
-      img.onload = () => {
+      loadTexture(texture).then((img) => {
+        // Replaced or removed while it was loading.
+        if (prevImageSamplersRef.current.get(samplerName) !== key) return
         // WebGL preview context needs its own copy (WebGPU preview reads the
         // main renderer's textures via provider and omits this method)
         previewRendererRef.current?.uploadImageTexture?.(samplerName, img)
@@ -627,8 +607,7 @@ function App() {
         // re-render this node and everything downstream once it's live.
         const current = rendererRef.current
         if (current) uploadImageWhenReady(current, samplerName, img, () => schedulerRef.current?.invalidateNode(nodeId))
-      }
-      img.src = imageData
+      }).catch(textureFailed)
     }
 
     prevImageSamplersRef.current = currentMap

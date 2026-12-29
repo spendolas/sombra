@@ -52,6 +52,8 @@ V2 was rebuilt from scratch using a **code-driven approach**: every Figma compon
 | [node-header.md](atoms/node-header.md) | `111:488` | — | base-node.tsx (BaseNodeHeader) | ✅ |
 | [node-footer.md](atoms/node-footer.md) | `111:491` | — | base-node.tsx (BaseNodeFooter) | ✅ |
 | [action-button.md](atoms/action-button.md) | `901:2134` | 3 | ActionButton.tsx | ✅ |
+| [trig-wave.md](atoms/trig-wave.md) | `1037:11371` | — | TrigWave.tsx | ✅ |
+| [image-crop-editor.md](atoms/image-crop-editor.md) | `1037:11374` | — | ImageCropEditor.tsx | ✅ |
 | [Inline Text Field → node-title.md](molecules/node-title.md#colours) | `993:3749` | 1 | NodeTitle.tsx | ✅ (sandbox only) |
 
 ### Molecules

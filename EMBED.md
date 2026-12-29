@@ -49,7 +49,7 @@ its URL. The player lazy-loads once (cached across embeds and sites), then fetch
 + inflates the file and mounts it. Tiny snippet regardless of scene size.
 
 ```html
-<script>!function(){var s=window.Sombra;if(s&&s.init){s.init()}else{var i=document.createElement("script");i.src="https://sombra.sh/embed/sombra-player.0.3.0.umd.js";i.integrity="sha384-hcxXm+4UTP773toG4ji7+ytoVA7uf9r+NVR8VGVF3FB94y9piDLe3bR4hP/x9e/1";i.crossOrigin="anonymous";i.onload=function(){Sombra.init()};i.onerror=function(){console.error("Sombra player failed to load (integrity check or network error)")};(document.head||document.body).appendChild(i)}}();</script>
+<script>!function(){var s=window.Sombra;if(s&&s.init){s.init()}else{var i=document.createElement("script");i.src="https://sombra.sh/embed/sombra-player.0.3.0.umd.js";i.integrity="sha384-wvUtomGPJLfMWpVBbyiQX6aubhKhUfy5e1ACOKbA1s8V+UcCo9jashmkgyDrA1zE";i.crossOrigin="anonymous";i.onload=function(){Sombra.init()};i.onerror=function(){console.error("Sombra player failed to load (integrity check or network error)")};(document.head||document.body).appendChild(i)}}();</script>
 <div id="sombra-shader" data-sombra-src="https://your-host.example/scene.ombra" style="width:100%;height:100%"></div>
 ```
 
@@ -64,7 +64,7 @@ The whole artifact base64url'd into the attribute — no file to host, but a lar
 string. Best for small scenes / paste-and-forget.
 
 ```html
-<script>!function(){var s=window.Sombra;if(s&&s.init){s.init()}else{var i=document.createElement("script");i.src="https://sombra.sh/embed/sombra-player.0.3.0.umd.js";i.integrity="sha384-hcxXm+4UTP773toG4ji7+ytoVA7uf9r+NVR8VGVF3FB94y9piDLe3bR4hP/x9e/1";i.crossOrigin="anonymous";i.onload=function(){Sombra.init()};i.onerror=function(){console.error("Sombra player failed to load (integrity check or network error)")};(document.head||document.body).appendChild(i)}}();</script>
+<script>!function(){var s=window.Sombra;if(s&&s.init){s.init()}else{var i=document.createElement("script");i.src="https://sombra.sh/embed/sombra-player.0.3.0.umd.js";i.integrity="sha384-wvUtomGPJLfMWpVBbyiQX6aubhKhUfy5e1ACOKbA1s8V+UcCo9jashmkgyDrA1zE";i.crossOrigin="anonymous";i.onload=function(){Sombra.init()};i.onerror=function(){console.error("Sombra player failed to load (integrity check or network error)")};(document.head||document.body).appendChild(i)}}();</script>
 <div id="sombra-shader" data-sombra-scene="<BASE64URL_ARTIFACT>" style="width:100%;height:100%"></div>
 ```
 

@@ -2,7 +2,7 @@
  * .sombra file format utilities — export, package, import, download, and open
  *
  * Disk format: `SOMBRA\0` magic + package version byte + deflated JSON payload.
- * Payload: { sombra: 3, nodes: [...], edges: [...], thumbnail?: {...}, appBuildId?: string }
+ * Payload: { sombra: 4, nodes: [...], edges: [...], thumbnail?: {...}, appBuildId?: string }
  * The package version and `sombra` schema version are independent; both are
  * distinct from GRAPH_SCHEMA_VERSION. Legacy plain-JSON files remain readable.
  */
@@ -15,7 +15,7 @@ import { defaultParams, cloneParamDefault } from '../nodes/default-params'
 import { resolveParams, userInputs } from '../nodes/resolve-dynamic'
 import { normalizeNodeLabel } from '../nodes/node-label'
 import { normalizeKnobOverrides, type KnobOverrides } from '../nodes/knob-overrides'
-import { migrateOffsetSpace } from './srt-migration'
+import { migrateOffsetSpace, resetInertStretchTransform } from './srt-migration'
 import { SOMBRA_FILE_MIME_TYPE } from './file-type-constants'
 import type { ShaderThumbnail } from '../renderer/capture-thumbnail'
 import { SOMBRA_APP_BUILD_ID } from '../generated/build-info'
@@ -28,7 +28,8 @@ import { safeInflateToString, MAX_INFLATED_FILE_BYTES, MAX_INFLATED_HASH_BYTES, 
 // offsets converted on import (srt-migration.ts). The binary package format
 // (magic + package version) is an orthogonal encoding layer, and v3 payloads
 // also carry an optional thumbnail + appBuildId (additive; older readers ignore them).
-export const SOMBRA_FILE_VERSION = 3
+// v4: Gradient's Transform works in Stretch; values stored while it did nothing are reset.
+export const SOMBRA_FILE_VERSION = 4
 export const SOMBRA_PACKAGE_VERSION = 1
 
 const SOMBRA_PACKAGE_MAGIC = new Uint8Array([
@@ -374,6 +375,8 @@ function importFromFileUnchecked(json: unknown): {
     nodes = migrateOffsetSpace(nodes, 'convert').nodes
   }
 
+  if (fileVersion < 4) nodes = resetInertStretchTransform(nodes)
+
   // Merge definition defaults for params added after the file was saved —
   // mirrors decodeCompactHash; without this a missing param arrives undefined
   // and bakes NaN/fallback garbage into generated shaders.
@@ -505,7 +508,7 @@ interface CompactEdge {
 interface CompactGraph {
   // v2: ONE-STORAGE Offset Space (world-frame offsets). v1 offsets were
   // node-frame and are converted on decode.
-  v: 1 | 2
+  v: 1 | 2 | 3
   n: CompactNode[]
   e: CompactEdge[]
 }
@@ -580,7 +583,7 @@ export function encodeCompactHash(
     th: edge.targetHandle!,
   }))
 
-  const compact: CompactGraph = { v: 2, n: compactNodes, e: compactEdges }
+  const compact: CompactGraph = { v: 3, n: compactNodes, e: compactEdges }
   const json = JSON.stringify(compact)
   const compressed = pako.deflate(new TextEncoder().encode(json))
   return toBase64Url(compressed)
@@ -602,7 +605,7 @@ export function decodeCompactHash(hash: string): {
   const json = safeInflateToString(bytes, MAX_INFLATED_HASH_BYTES)
   const compact = JSON.parse(json) as CompactGraph
 
-  if (compact.v !== 1 && compact.v !== 2) {
+  if (compact.v !== 1 && compact.v !== 2 && compact.v !== 3) {
     throw new Error(`Unsupported compact format version: ${compact.v}`)
   }
 
@@ -641,6 +644,8 @@ export function decodeCompactHash(hash: string): {
   if (compact.v === 1) {
     nodes = migrateOffsetSpace(nodes, 'convert').nodes
   }
+
+  if (compact.v < 3) nodes = resetInertStretchTransform(nodes)
 
   // Reconstruct full edges
   const edges: Edge<EdgeData>[] = compact.e.map(ce => {

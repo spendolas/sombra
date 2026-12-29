@@ -6,7 +6,7 @@
  * px from the same origin the preview handles use. glsl() lowers the same IR, so the two backends
  * cannot drift.
  */
-import type { NodeDefinition, NodeParameter } from '../types'
+import type { GizmoFigure, NodeDefinition, NodeParameter } from '../types'
 import type { IRContext, IRExpr, IRStmt } from '../../compiler/ir/types'
 import {
   assign, binary, call, construct, declare, fragCoord, literal, nativeToYDown, swizzle, textureSample, variable,
@@ -99,6 +99,31 @@ function build(ctx: Pick<IRContext, 'nodeId' | 'inputs' | 'outputs' | 'params' |
   return out
 }
 
+/** The Field's outline on the canvas, its Inner Offset line, and a handle for each (y down, as the overlay wants). */
+function fieldFigure(value: (id: string) => number, params: Record<string, unknown>): GizmoFigure {
+  const circle = (params.shapeType ?? 'circle') === 'circle'
+  const c = { x: value('x'), y: -value('y') }, r = value('size') / 2, inner = r * value('inner')
+  const a = circle ? 0 : (-value('rotate') * Math.PI) / 180
+  const at = (dx: number, dy: number) => ({ x: c.x + dx * Math.cos(a) - dy * Math.sin(a), y: c.y + dx * Math.sin(a) + dy * Math.cos(a) })
+  const outline = (h: number) => {
+    const p = (dx: number, dy: number) => { const q = at(dx, dy); return `${q.x} ${q.y}` }
+    return circle
+      ? `M${p(h, 0)}A${h} ${h} 0 1 1 ${p(-h, 0)}A${h} ${h} 0 1 1 ${p(h, 0)}Z`
+      : `M${p(-h, -h)}L${p(h, -h)}L${p(h, h)}L${p(-h, h)}Z`
+  }
+  const reach = (to: { x: number; y: number }) => Math.hypot(to.x - c.x, to.y - c.y)
+  const uses = ['position', 'size', ...(circle ? [] : ['rotate'])]
+  return {
+    path: outline(r) + (inner > 1 ? outline(inner) : ''),
+    uses: [...uses, 'inner'],
+    handles: [
+      // Size on the right, Inner Offset on the left, so neither hides the other.
+      { id: 'size', title: 'Size', at: at(r, 0), uses, drag: (to) => ({ size: Math.round(Math.min(1000, reach(to) * 2)) }) },
+      { id: 'inner', title: 'Inner Offset', at: at(-Math.max(inner, 22), 0), uses: [...uses, 'inner'], drag: (to) => ({ inner: Math.round(Math.min(1, reach(to) / Math.max(r, 1)) * 100) / 100 }) },
+    ],
+  }
+}
+
 export const fieldNode: NodeDefinition = {
   type: 'field',
   label: 'Field',
@@ -114,7 +139,7 @@ export const fieldNode: NodeDefinition = {
   params: FIELD_PARAMS,
   gizmo: {
     points: [{ id: 'centre', xParam: 'x', yParam: 'y', role: 'center' }],
-    ring: { centerPoint: 'centre', sizeParam: 'size', innerParam: 'inner', shapeParam: 'shapeType', rotateParam: 'rotate' },
+    figure: fieldFigure,
     hideWhenWired: 'position',
   },
   glsl: (ctx) => {

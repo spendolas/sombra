@@ -229,7 +229,19 @@ console.log('\nG. file/share formats route through the migration (version-finger
     check('.sombra v3: values untouched', p.srt_translateX === 120 && p.srt_translateY === 0)
   }
   // exportToFile now writes v3
-  check('exportToFile writes sombra: 3', exportToFile([], []).sombra === 3)
+  check('exportToFile writes sombra: 4', exportToFile([], []).sombra === 4)
+  // Gradient's Transform did nothing in Stretch before v4: what is left in old saves must not start moving them.
+  {
+    const srt = { srt_scale: 2, srt_rotate: 30, srt_translateX: 420, srt_translateY: 5, srt_translateSpace: 'world' }
+    const load = (sombra: number, params: Record<string, unknown>) => {
+      const p = importFromFile({ sombra, nodes: [mkFileNode('a', 'gradient', { ...srt, ...params })], edges: [] }).nodes[0].data.params as Record<string, unknown>
+      return [p.srt_scale, p.srt_rotate, p.srt_translateX, p.srt_translateY].join()
+    }
+    check('v3 Stretch gradient: leftover Transform is reset', load(3, { drawMode: 'stretch' }) === '1,0,0,0')
+    check('v3 gradient with no Draw Mode saved is Stretch too', load(3, {}) === '1,0,0,0')
+    check('v3 Pinned gradient keeps its Transform', load(3, { drawMode: 'pinned' }) === '2,30,420,5')
+    check('v4 Stretch gradient keeps its Transform', load(4, { drawMode: 'stretch' }) === '2,30,420,5')
+  }
   // Compact round-trip of a canonical world graph is lossless — the encoder
   // strips default params; v2 decode must NOT misread that as legacy.
   {

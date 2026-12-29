@@ -46,7 +46,7 @@ export function CommandPalette({ onClose, mousePosition }: CommandPaletteProps) 
   const addNode = useGraphStore((s) => s.addNode)
   const graphNodes = useGraphStore((s) => s.nodes)
 
-  const allNodes = useMemo(() => nodeRegistry.getAll(), [])
+  const allNodes = useMemo(() => nodeRegistry.getOffered(), [])
   const recentsSet = useMemo(() => new Set(recents), [recents])
 
   // Ranked purely by match quality (searchNodes already encodes field priority
@@ -72,7 +72,7 @@ export function CommandPalette({ onClose, mousePosition }: CommandPaletteProps) 
     if (query.trim()) return []
     return recents
       .map(type => nodeRegistry.get(type))
-      .filter(Boolean)
+      .filter(def => def && !def.retired)
       .map(def => ({ definition: def!, score: -1, matchField: 'label' as const }))
   }, [query, recents])
 

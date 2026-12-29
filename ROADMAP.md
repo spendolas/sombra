@@ -505,7 +505,7 @@ and mask, in sRGB or linear blend space. Spec:
 - Layer list editor designed in Figma first and signed off in the sandbox;
   every layer edit is one atomic, undoable store action.
 
-**Node count: 46** (48 with Displace and Glitch, December 2026).
+**Node count: 46** (48 with Displace and Glitch, 49 with Shape, December 2026; FBM is retired into Noise but still counted).
 
 ## Future work
 

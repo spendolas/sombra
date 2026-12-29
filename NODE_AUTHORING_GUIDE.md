@@ -65,6 +65,7 @@ That's it. The node appears in the palette, compiles to GLSL, and renders on the
 | `label` | `string` | Yes | Display name in palette and node header |
 | `category` | `string` | Yes | Palette grouping: `'Input'`, `'Math'`, `'Noise'`, `'Color'`, `'Post-process'`, `'Output'` |
 | `description` | `string` | No | Tooltip in palette |
+| `retired` | `boolean` | No | Still loads and renders in saved graphs, but is no longer offered in the panel or search |
 | `inputs` | `PortDefinition[]` | Yes | Input ports (can be empty `[]`) |
 | `outputs` | `PortDefinition[]` | Yes | Output ports |
 | `params` | `NodeParameter[]` | No | Tweakable controls (sliders, dropdowns, color pickers) |
@@ -229,6 +230,11 @@ gizmo: {
   `srt_translateY` params. `src/utils/gizmo-coords.ts` (`pointPxToScreen`/
   `screenToPointPx`, exact inverses of each other) converts between that px
   space and on-screen coordinates over the preview canvas.
+- For params that are not plain points (a size, a roundness), declare `figure`
+  instead: a function from the node's values to an outline (SVG path) and handles,
+  each with its position and a `drag` that returns the params to write. Positions
+  are px from coords 0.5, y-down, before the Transform. `uses` lists the params a
+  handle depends on; it is hidden while one is wired. See `shape-gizmo.ts`.
 - `showWhen` on the top-level `GizmoConfig`, individual `GizmoPoint`s,
   `GizmoAspectHandle`s and `GizmoOutline`s uses the same matcher as param
   `showWhen` (`matchesShowWhen`) — gate the whole gizmo on a draw-mode param,
@@ -493,7 +499,7 @@ glsl: (ctx) => {
 When multiple instances of the same node can exist simultaneously, include the node ID in the function key to avoid collisions:
 
 ```ts
-// FBM — src/nodes/noise/fbm.ts
+// Fractal noise — src/nodes/noise/fractal.ts (simplified)
 glsl: (ctx) => {
   const sanitizedId = ctx.nodeId.replace(/-/g, '_')
   const fbmKey = `fbm_${sanitizedId}`
@@ -645,8 +651,8 @@ Key variable collections (full IDs in Claude memory file `figma-ds.md`):
 | `remap` | Remap | Math | `math/remap.ts` | — |
 | `turbulence` | Turbulence | Math | `math/turbulence.ts` | — |
 | `ridged` | Ridged | Math | `math/ridged.ts` | — |
-| `noise` | Noise | Noise | `noise/noise.ts` | enum, connectable (scale, seed), auto_uv, showWhen, addFunction |
-| `fbm` | FBM | Noise | `noise/fbm.ts` | connectable (4 + seed), enum (noiseType + fractalMode), auto_uv, instance-unique function |
+| `noise` | Noise | Noise | `noise/noise.ts` | enum (noiseType + fractalMode), dynamicParams (octaves, lacunarity, gain), connectable, auto_uv, addFunction |
+| `fbm` | FBM (retired) | Noise | `noise/fbm.ts` | retired, connectable (4 + seed), enum (noiseType + fractalMode), auto_uv, instance-unique function |
 | `domain_warp` | Domain Warp | Noise | `noise/domain-warp.ts` | connectable (strength, freq, seed), enum (noiseType), auto_uv, warpedPhase output, addFunction |
 | `hsv_to_rgb` | HSV to RGB | Color | `color/hsv-to-rgb.ts` | GLSL helper function |
 | `brightness_contrast` | Brightness/Contrast | Color | `color/brightness-contrast.ts` | connectable |

@@ -22,6 +22,8 @@ import { useGraphClipboard } from './use-graph-clipboard'
 import { SNAP_GRID, useSnapDrag } from './use-snap-drag'
 import { useShiftSelect } from './use-shift-select'
 import { ds } from '@/generated/ds'
+import { ConvertFbmDialog } from '@/components/ConvertFbmDialog'
+import { offerFbmConversion } from '@/stores/fbmOfferStore'
 import {
   FileDropDialog,
   FileDropOverlay,
@@ -393,6 +395,7 @@ export function FlowCanvas({
           loadGraph,
         })
         if (!opened) return
+        offerFbmConversion()
         requestAnimationFrame(() => requestAnimationFrame(() => {
           void fitView({
             padding: getFitViewPadding(useSettingsStore.getState().nodesPanelOpen),
@@ -469,6 +472,7 @@ export function FlowCanvas({
     </ReactFlow>
     {fileDropState && <FileDropOverlay state={fileDropState} />}
     {fileDropDialog && <FileDropDialog state={fileDropDialog} onResolve={resolveFileDropDialog} />}
+    <ConvertFbmDialog />
     </div>
   )
 }

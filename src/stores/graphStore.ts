@@ -12,13 +12,15 @@ import { nodeRegistry } from '../nodes/registry'
 import { resolveParams, userInputs } from '../nodes/resolve-dynamic'
 import { dedupeNodeIds } from '../utils/node-id'
 import { rewiredEdges } from '../utils/rewire'
-import { migrateOffsetSpace } from '../utils/srt-migration'
+import { worldOffsetToNode } from '../compiler/ir/srt'
+import { migrateOffsetSpace, resetInertStretchTransform } from '../utils/srt-migration'
 import { anchorToVec2 } from '../nodes/output/fragment-output'
 import { REFERENCE_SIZE } from '../renderer/constants'
 import { previewCanvasSize } from '../utils/preview-canvas-size'
 import { applyStackEdit, type StackEdit } from '../nodes/color/stack-edit'
 import { applyKnobOverride, normalizeKnobOverrides, type KnobOverridePatch } from '../nodes/knob-overrides'
 import { normalizeNodeLabel } from '../nodes/node-label'
+import { convertFbmNodes } from '../utils/convert-fbm'
 import { withSectionCollapsed } from '../nodes/node-ui'
 import {
   editKey, joinsLastStep, pushHistory, restoreEntry, sameGraph, sameValue, type HistoryEntry,
@@ -26,8 +28,9 @@ import {
 
 /** Schema version — bump when persisted shape changes.
  *  v4: one-time dedupe of duplicate node ids left by the old
- *  `${type}-${Date.now()}` mint scheme (see src/utils/node-id.ts). */
-const GRAPH_SCHEMA_VERSION = 4
+ *  `${type}-${Date.now()}` mint scheme (see src/utils/node-id.ts).
+ *  v5: Gradient's Transform works in Stretch (resetInertStretchTransform). */
+const GRAPH_SCHEMA_VERSION = 5
 
 /**
  * The set of handle ids valid on a node instance: inputs, outputs, connectable
@@ -110,6 +113,8 @@ interface GraphState {
    *  the normalised label is unchanged. Not part of any compile key, so a
    *  rename never recompiles. */
   renameNode: (nodeId: string, label: string | undefined) => void
+  /** Turn every retired FBM node into a Noise node (convert-fbm.ts). One undo step. */
+  convertFbmNodes: () => void
   /** Rename or hide one embed knob (`data.knobs[paramId]`, see knob-overrides.ts).
    *  Same rules as renameNode: normalised, one history entry, never coalesced, a
    *  no-op when nothing changes, and in no compile key (never recompiles). */
@@ -338,6 +343,12 @@ export const useGraphStore = create<GraphState>()(
         })
       },
 
+      convertFbmNodes: () => {
+        const state = get()
+        const nodes = convertFbmNodes(state.nodes, state.edges)
+        if (nodes !== state.nodes) set({ nodes, ...step(state) })
+      },
+
       renameNode: (nodeId, label) => {
         const state = get()
         const node = state.nodes.find((n) => n.id === nodeId)
@@ -393,8 +404,17 @@ export const useGraphStore = create<GraphState>()(
         // holds at any size. p0y/p1y are Y-up, hence the flipped sign on dpy.
         const compensate =
           (prevA[0] !== curA[0] || prevA[1] !== curA[1]) && width > 0 && height > 0
-        const dpx = compensate ? (prevA[0] - curA[0]) * (width - REFERENCE_SIZE) : 0
-        const dpy = compensate ? (curA[1] - prevA[1]) * (height - REFERENCE_SIZE) : 0
+        // The Transform turns and scales about the anchor, so the canvas part of the
+        // move is taken through it: back at the old spot, whatever the Transform.
+        const heldShift = (p: Record<string, number>) => {
+          const s = p.srt_scale ?? 1
+          const canvas = worldOffsetToNode(
+            (prevA[0] - curA[0]) * width, (curA[1] - prevA[1]) * height, p.srt_rotate ?? 0, s, s)
+          return {
+            dpx: canvas.tx - (prevA[0] - curA[0]) * REFERENCE_SIZE,
+            dpy: canvas.ty - (curA[1] - prevA[1]) * REFERENCE_SIZE,
+          }
+        }
         set({
           nodes: state.nodes.map((node) => {
             if (node.id === nodeId) {
@@ -402,6 +422,7 @@ export const useGraphStore = create<GraphState>()(
             }
             if (compensate && node.data.type === 'gradient' && node.data.params?.drawMode === 'pinned') {
               const p = node.data.params as Record<string, number>
+              const { dpx, dpy } = heldShift(p)
               return {
                 ...node,
                 data: {
@@ -557,7 +578,7 @@ export const useGraphStore = create<GraphState>()(
           if (spaceMigrated.migrated > 0) {
             console.warn(`[graph] migrate: migrated Offset Space storage on ${spaceMigrated.migrated} node(s)`)
           }
-          state.nodes = spaceMigrated.nodes
+          state.nodes = resetInertStretchTransform(spaceMigrated.nodes)
         }
         return state
       },
@@ -572,13 +593,14 @@ export const useGraphStore = create<GraphState>()(
         let used = 0
         const nodes = state.nodes.map((persistedNode) => {
           const n = withoutPersistedMeasurement(persistedNode)
-          const imageData = n.data.params?.imageData
-          if (typeof imageData !== 'string' || imageData.length === 0) return n
-          if (used + imageData.length <= IMAGE_PERSIST_BUDGET) {
-            used += imageData.length
+          // An Image's picture, or a Shape's own drawing (SVG text).
+          const { imageData, svg, ...restParams } = (n.data.params ?? {}) as Record<string, unknown>
+          const size = [imageData, svg].reduce<number>((sum, v) => sum + (typeof v === 'string' ? v.length : 0), 0)
+          if (size === 0) return n
+          if (used + size <= IMAGE_PERSIST_BUDGET) {
+            used += size
             return n
           }
-          const { imageData: _, ...restParams } = n.data.params as Record<string, unknown>
           return { ...n, data: { ...n.data, params: restParams } }
         })
         return { nodes, edges: state.edges }

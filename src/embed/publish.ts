@@ -1,3 +1,4 @@
+import { nodeTexture } from '../utils/node-textures'
 import type { Node, Edge } from '@xyflow/react'
 import type { NodeData, EdgeData } from '../nodes/types'
 import { compileGraph } from '../compiler/glsl-generator'
@@ -31,14 +32,15 @@ export interface PublishResult {
  * drop images no sampler references; a dead-ended/disconnected image node would
  * otherwise dump its (large) base64 blob into the artifact for nothing.
  */
-function collectImages(nodes: Node<NodeData>[], reachable: Set<string>): ImageAsset[] {
+function collectImages(nodes: Node<NodeData>[], reachable: Set<string>, pictures?: Map<string, string>): ImageAsset[] {
   const out: ImageAsset[] = []
   for (const n of nodes) {
-    if (n.data.type !== 'image') continue
     if (!reachable.has(n.id)) continue
-    const dataUrl = n.data.params?.imageData as string | undefined
-    if (!dataUrl) continue
-    out.push({ sampler: `u_${n.id.replace(/-/g, '_')}_image`, dataUrl })
+    const texture = nodeTexture(n)
+    if (!texture) continue
+    const dataUrl = pictures?.get(texture.sampler) ?? (n.data.type === 'image' ? texture.key : undefined)
+    if (!dataUrl) throw new Error('The drawing of a Shape node is not ready yet.')
+    out.push({ sampler: texture.sampler, dataUrl })
   }
   return out
 }
@@ -77,11 +79,15 @@ export function collectHostImages(
   return out
 }
 
-/** Compile + serialize the current graph into a frozen scene artifact. */
+/**
+ * Compile + serialize the current graph into a frozen scene artifact. `pictures`
+ * (textureUrls) is needed when a Shape node has its own drawing.
+ */
 export function publishScene(
   nodes: Node<NodeData>[],
   edges: Edge<EdgeData>[],
   viewerHash?: string,
+  pictures?: Map<string, string>,
 ): PublishResult {
   const plan = compileGraph(nodes, edges)
   if (!plan.success) throw new Error('Shader compilation failed: ' + plan.errors.map((e) => e.message).join('; '))
@@ -115,7 +121,7 @@ export function publishScene(
     kind: 'frozen',
     plan: stripPlan(plan),
     manifest,
-    images: collectImages(nodes, reachable),
+    images: collectImages(nodes, reachable, pictures),
     meta: {
       anchor: anchorToVec2((outputNode?.data.params?.anchor as string) ?? 'center'),
       timeSpeed: (timeNode?.data.params?.speed as number) ?? 1,

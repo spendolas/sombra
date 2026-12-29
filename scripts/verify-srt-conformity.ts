@@ -59,6 +59,15 @@ const KNOWN_DEVIATIONS: Record<string, { allowed: Deviation[]; migration: string
     // "consumes emitSRT with node-order + its own y-down origin", not hand-rolled.
     migration: 'ACCEPTED — routes through emitSRT (drift-free); framework injection would change the look',
   },
+  gradient: {
+    allowed: ['body-consumes-srt'],
+    // Pinned uses the framework's coords. Stretch fills the canvas from v_uv and has
+    // always ignored wired Coords; reading the framework's SRT'd `coords` would switch
+    // those wires on and change saved graphs. So it passes its own coordinate through
+    // the same emitSRT, in the same y-down reference space (stretchUv).
+    // Kill: let Stretch obey wired Coords, then use `coords` in both modes.
+    migration: 'routes through emitSRT (drift-free); drop once Stretch obeys wired Coords',
+  },
 }
 
 const SRT_MARKER = (id: string) => `__SRT_MRK_${id}__`

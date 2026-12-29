@@ -825,7 +825,8 @@ export const ShaderNode = memo(({ id, data }: NodeProps) => {
         {/* Custom component (if provided) */}
         {definition.component && (
           <div className={cn(
-            "w-full",
+            // A body component that draws nothing right now takes no room.
+            "w-full empty:hidden",
             !definition.hidePreview && "mt-xs pt-md",
             !definition.hidePreview && bodyParams.length === 0 && ds.shaderNode.paramDivider,
           )}>

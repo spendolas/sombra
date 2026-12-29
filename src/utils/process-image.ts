@@ -74,39 +74,57 @@ export function svgRasterSize(
   return { width: Math.max(1, Math.round(w * k)), height: Math.max(1, Math.round(h * k)) }
 }
 
-/**
- * Draw an SVG file to pixels. It loads through an <img>, where browsers run no
- * scripts and fetch nothing external, and only the pixels are kept in the graph.
- */
-async function rasterizeSvg(file: File): Promise<ImageBitmap> {
-  const doc = new DOMParser().parseFromString(await file.text(), 'image/svg+xml')
+/** Read SVG text into a document whose viewBox is set. Throws if it is not an SVG. */
+export function openSvg(text: string): Document {
+  const doc = new DOMParser().parseFromString(text, 'image/svg+xml')
   const root = doc.documentElement
   if (root.nodeName.toLowerCase() !== 'svg' || doc.querySelector('parsererror')) {
-    throw new Error('[image] not a readable SVG file')
+    throw new Error('This is not a readable SVG file.')
   }
-  const w = root.getAttribute('width'), h = root.getAttribute('height')
-  const size = svgRasterSize(root.getAttribute('viewBox'), w, h)
-  // Without a viewBox the drawing would not scale with the size set below.
-  if (!root.getAttribute('viewBox') && parseFloat(w ?? '') > 0 && parseFloat(h ?? '') > 0) {
-    root.setAttribute('viewBox', `0 0 ${parseFloat(w!)} ${parseFloat(h!)}`)
+  // Without a viewBox the drawing would not scale with the size it is drawn at.
+  const w = parseFloat(root.getAttribute('width') ?? ''), h = parseFloat(root.getAttribute('height') ?? '')
+  if (!root.getAttribute('viewBox') && w > 0 && h > 0) root.setAttribute('viewBox', `0 0 ${w} ${h}`)
+  return doc
+}
+
+/**
+ * Draw an SVG to pixels, its longer side `edge` long: all of it, or the part `box`
+ * (fractions of its frame). It loads through an <img>, where browsers run no scripts
+ * and fetch nothing external.
+ */
+export async function drawSvg(
+  doc: Document, edge: number, box = { x: 0, y: 0, w: 1, h: 1 },
+): Promise<OffscreenCanvas> {
+  const root = doc.documentElement.cloneNode(true) as Element
+  const full = svgRasterSize(root.getAttribute('viewBox'), root.getAttribute('width'), root.getAttribute('height'))
+  const k = edge / Math.max(full.width * box.w, full.height * box.h)
+  const width = Math.max(1, Math.round(full.width * box.w * k)), height = Math.max(1, Math.round(full.height * box.h * k))
+  const view = (root.getAttribute('viewBox') ?? '').trim().split(/[\s,]+/).map(Number)
+  if (view.length === 4 && view[2] > 0 && view[3] > 0) {
+    const [x, y, w, h] = view
+    root.setAttribute('viewBox', [x + box.x * w, y + box.y * h, box.w * w, box.h * h].join(' '))
+    if (box.w !== 1 || box.h !== 1) root.setAttribute('preserveAspectRatio', 'none')
   }
-  root.setAttribute('width', String(size.width))
-  root.setAttribute('height', String(size.height))
-  const url = URL.createObjectURL(
-    new Blob([new XMLSerializer().serializeToString(doc)], { type: 'image/svg+xml' }))
+  root.setAttribute('width', String(width))
+  root.setAttribute('height', String(height))
+  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(root)], { type: 'image/svg+xml' }))
   try {
     const img = new Image()
     img.src = url
     await img.decode()
-    const canvas = new OffscreenCanvas(size.width, size.height)
+    const canvas = new OffscreenCanvas(width, height)
     const ctx = canvas.getContext('2d')
     if (!ctx) throw new Error('[image] OffscreenCanvas 2D context unavailable')
-    ctx.drawImage(img, 0, 0, size.width, size.height)
-    return canvas.transferToImageBitmap()
+    ctx.drawImage(img, 0, 0, width, height)
+    return canvas
   } finally {
     URL.revokeObjectURL(url)
   }
 }
+
+/** Only the pixels of a dropped SVG are kept in an Image node. */
+const rasterizeSvg = async (file: File): Promise<ImageBitmap> =>
+  (await drawSvg(openSvg(await file.text()), SVG_RASTER_EDGE)).transferToImageBitmap()
 
 /**
  * Process an existing data-URL image (`.sombra` load path) — but only when it's

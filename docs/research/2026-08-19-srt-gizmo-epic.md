@@ -19,7 +19,8 @@ These three meet in the same coordinate/SRT/gizmo subsystem, and touching one fo
 **Tier-2 GPU coordinate-contract differential** (docs/research/2026-08-19-coord-contract-scope.md). Reordering SRT without it risks silent regressions across 9 spatial nodes; the contract test (SRT-exact + resize/DPR/anchor invariance + static determinism) is what catches a wrong compose order as a failed invariance.
 
 ## Revive checklist (when the epic runs)
-- [ ] Build Tier-2 coord-contract GPU test.
+- [x] Build Tier-2 coord-contract GPU test.
 - [ ] Diagnose + fix SRT compose order (framework-wide), guarded by the contract test.
-- [ ] Make gradient SRT functional in all modes; unhide (drop `.map(hidden)`).
-- [ ] Reflect SRT on gizmos; fold in the gizmo upgrade notes.
+- [x] Make gradient SRT functional in all modes; unhide (December 2026: `stretchUv` in gradient.ts).
+- [x] Reflect SRT on the gradient's points (`transformPlacement` in PreviewGizmoOverlay.tsx).
+- [ ] Fold in the gizmo upgrade notes.

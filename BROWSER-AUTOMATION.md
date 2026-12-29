@@ -132,7 +132,7 @@ Returns a JSON description of the current graph:
 Returns the full definition of a node type: inputs, outputs, params with their ranges and defaults.
 
 ```js
-sombra.describeNode('fbm')
+sombra.describeNode('noise')
 // → { type, label, category, inputs: [...], outputs: [...], params: [...], ... }
 ```
 
@@ -282,7 +282,7 @@ are documented in [`docs/file-drop-formats.md`](docs/file-drop-formats.md).
 
 ---
 
-## Node Types (48 total)
+## Node Types (49 total)
 
 ### Input
 
@@ -290,6 +290,9 @@ are documented in [`docs/file-drop-formats.md`](docs/file-drop-formats.md).
 |---|---|---|---|---|
 | `uv_transform` | UV Transform | `coords` (vec2, auto_uv) | `uv` (vec2) | `srt_scaleX` (connectable), `srt_scaleY` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable) |
 | `color_constant` | Color | — | `color` (color, RGBA) | `color` |
+| `mouse` | Pointer | — | `position` (vec2), `velocity` (vec2), `active` (float, shown as Presence), `pressure` (float) | `smoothing` |
+| `curve` | Curve | — | `curve` (curve: points, not a per-pixel value) | `points` |
+| `field` | Field | `shape` (color, textureInput), `position` (vec2), `curve` (curve) | `field` (float) | `shapeType`, `x`, `y`, `size`, `rotate`, `inner`, `strength`, `curve` |
 | `float_constant` | Number | — | `value` (float) | `value` |
 | `vec2_constant` | Vec2 | — | `value` (vec2) | `x`, `y` |
 | `time` | Time | — | `time` (float) | `speed` (connectable) |
@@ -314,8 +317,8 @@ are documented in [`docs/file-drop-formats.md`](docs/file-drop-formats.md).
 
 | Type | Label | Inputs | Outputs | Params |
 |---|---|---|---|---|
-| `noise` | Noise | `coords` (vec2, auto_uv), `phase` (float) | `value` (float) | `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable), `noiseType` (enum: simplex/value/worley/worley_fast/worley2d/box), `seed` (connectable) |
-| `fbm` | FBM | `coords` (vec2, auto_uv), `phase` (float) | `value` (float) | `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable), `noiseType` (enum: simplex/value/worley/worley_fast/worley2d/box), `fractalMode` (enum: standard/turbulence/ridged), `octaves` (connectable), `lacunarity` (connectable), `gain` (connectable), `seed` (connectable) |
+| `noise` | Noise | `coords` (vec2, auto_uv), `phase` (float) | `value` (float) | `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable), `noiseType` (enum: simplex/value/worley/worley_fast/worley2d/box), `fractalMode` (enum: none/standard/turbulence/ridged), `seed` (connectable); with a fractal mode on also `octaves`, `lacunarity`, `gain` (connectable) |
+| `fbm` | FBM (retired: only for graphs saved with it, not in the panel, search or `listNodeTypes()`; use `noise` with a `fractalMode`) | `coords` (vec2, auto_uv), `phase` (float) | `value` (float) | `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable), `noiseType` (enum: simplex/value/worley/worley_fast/worley2d/box), `fractalMode` (enum: standard/turbulence/ridged), `octaves` (connectable), `lacunarity` (connectable), `gain` (connectable), `seed` (connectable) |
 
 ### Color
 
@@ -348,7 +351,7 @@ are documented in [`docs/file-drop-formats.md`](docs/file-drop-formats.md).
 | `blur` | Gaussian Blur | `source` (color, textureInput) | `color` (color) | `radius` (connectable), `edgeMode` (enum: fit/repeat) |
 | `pyramid_blur` | Pyramid Blur | `source` (color, textureInput) | `color` (color) | `radius` (NOT connectable — recompile; heavy large-static blur, radius-independent cost) |
 | `kawase_blur` | Kawase Blur ⏱ (experimental) | `source` (color, textureInput) | `color` (color) | `radius` (connectable, uniform — animatable; fixed 5-pass full-res, cost independent of radius) |
-| `pixelate` | Pixelate | `source` (color, textureInput) | `color` (color, RGBA — full vec4 sampled), `uv` (vec2) | `pixelSize` (connectable) |
+| `pixelate` | Pixelate | `source` (color, textureInput), `field` (float, textureInput: 1 = full block size, 0 = untouched) | `color` (color, RGBA — full vec4 sampled), `uv` (vec2) | `pixelSize` (connectable) |
 | `reeded_glass` | Reeded Glass | `source` (color, textureInput) | `color` (color, RGBA — full vec4 sampled/frosted), `coords` (vec2) | `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable), `ribWidth` (connectable), `ior` (connectable), `curvature` (connectable), `bow` (connectable, -1..1, default 1), `frost` (connectable), `grain` (connectable, 0..16 CSS px, default 0 = per-device-pixel; 4 = the pre-rewrite lattice pitch), `direction` (enum: vertical/horizontal), `ribType` (enum: straight/wave/circular/noise), `waveShape` (enum: sine/triangle/square/sawtooth/chevron/u_shape; when ribType=wave), `noiseType` (enum: simplex/value/worley; when ribType=noise), `amplitude` (connectable; when ribType=wave|circular|noise), `wavelength` (connectable; when ribType=wave|circular|noise) |
 | `glitch` | Glitch | `source` (color, textureInput) | `color` (color, RGBA) | `amount`, `blockSize` (reference px), `rgbSplit` (reference px), `scanLines`, `speed` (redraws per second, 0 = still), `seed` (all connectable), `edge` (enum: clamp/repeat/mirror) |
 | `dither` | Dither | `color` (color, `textureInput` — FBO-sampled when wired + colorSource=cell) | `result` (color — mask darkens RGB, **alpha always passes through**, never composited) | `pixelSize` (connectable), `colorSource` (enum: cell/live — default cell = per-cell block/true pixelation via FBO resample; live = per-pixel screen mask), `shape` (enum: square/circle/diamond/triangle/hexagon/plus/ring), `threshold` (connectable), `dither` (connectable; when shape=circle) |
@@ -367,6 +370,7 @@ are documented in [`docs/file-drop-formats.md`](docs/file-drop-formats.md).
 | `stripes` | Stripes | `coords` (vec2, auto_uv) | `color` (color), `value` (float) | `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable), `width` (connectable), `gap` (connectable), `softness` (connectable), `colorA` (connectable), `colorB` (connectable) |
 | `dots` | Dots | `coords` (vec2, auto_uv) | `color` (color), `value` (float) | `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable), `gapX` (connectable), `gapY` (connectable), `radius` (connectable), `aspect` (connectable), `softness` (connectable), `colorA` (connectable), `colorB` (connectable) |
 | `gradient` | Gradient | `coords` (vec2, auto_uv) | `color` (color, RGBA — stops carry alpha), `value` (float) | `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable), `gradientType` (enum: linear/radial/angular/diamond), `drawMode` (enum: stretch/pinned; stretch = full-canvas field, pinned = anchor-relative px control points), `p0x`/`p0y` (connectable px, default 0/0; when drawMode=pinned — SHARED Start/Center point across all types), `p1x`/`p1y` (connectable px, default 150/0; when drawMode=pinned — SHARED End/Edge/Ref/Corner point across all types), `aspect` (connectable, default 1, min 0.1, max 4; when drawMode=pinned & gradientType=radial\|angular\|diamond — perpendicular-axis scale: elliptical radial/angular, rhombus diamond), `interpolation` (enum: smooth/linear/constant) |
+| `shape` | Shape | `coords` (vec2, auto_uv; the shape's middle is at 0.5, 0.5) | `mask` (float, 1 inside), `distance` (float, signed, negative inside; 1 = 512 px) | `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable), `shape` (enum: circle/box/polygon/star/ring/custom), `svg` (SVG text, hidden; custom, set `svgAspect` = drawn width / height with it), `size` (connectable px; not box; the longer side of a custom drawing), `width`/`height` (connectable px; box), `sides` (connectable; polygon), `points`, `inner` (connectable; star), `thickness` (connectable px; ring), `roundness` (connectable 0..1; box, polygon, star), `softness` (connectable px) |
 
 ### Vector
 
@@ -428,8 +432,10 @@ drag handle that writes a scalar `aspectParam`) and `outline` (an array of
 non-interactive `GizmoOutline`s — `ellipse`/`diamond` shapes drawn from a
 `centerPoint`/`endPoint` pair and an `aspectParam`; each entry is filtered by
 its own `showWhen` and rendered independently, so a node can show more than
-one outline shape at once gated by different param values). Currently only
-`gradient` declares a gizmo: its `p0`/`p1` diamond handles (shared Start/
+one outline shape at once gated by different param values). A gizmo can
+instead declare a `figure`, an outline plus handles worked out from the
+settings; `shape` does, so its handles sit on the shape itself. `gradient`
+declares points: its `p0`/`p1` diamond handles (shared Start/
 Center → End/Edge/Ref/Corner across all types) and its `asp` aspect handle
 render only when `drawMode: 'pinned'` (the aspect handle further gated to
 `gradientType: radial|angular|diamond`); the outline renders an ellipse for
@@ -565,7 +571,7 @@ s.clearGraph()
 // Create nodes
 const time   = s.createNode('time',            {x: 0,   y: 0},   {speed: 0.3})
 const noise  = s.createNode('noise',           {x: 250, y: 0},   {scale: 6, noiseType: 'simplex'})
-const fbm    = s.createNode('fbm',             {x: 500, y: 0},   {octaves: 4, lacunarity: 2.0, gain: 0.5})
+const fbm    = s.createNode('noise',           {x: 500, y: 0},   {fractalMode: 'standard', octaves: 4, lacunarity: 2.0, gain: 0.5})
 const ramp   = s.createNode('color_ramp',      {x: 750, y: 0})
 const output = s.createNode('fragment_output',  {x: 1000, y: 0})
 
@@ -619,11 +625,11 @@ const s = window.__sombra
 // What node types are available?
 console.table(s.listNodeTypes())
 
-// What does the FBM node accept?
-const fbm = s.describeNode('fbm')
-console.log('Inputs:', fbm.inputs)
+// What does the Noise node accept?
+const noise = s.describeNode('noise')
+console.log('Inputs:', noise.inputs)
 // → [{id:'coords', type:'vec2'}, {id:'phase', type:'float'}]
-console.log('Params:', fbm.params)
+console.log('Params:', noise.params)
 // → [{id:'scale', connectable:true, min:0.1, max:50, default:5}, ...]
 ```
 

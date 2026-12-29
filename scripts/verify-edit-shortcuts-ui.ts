@@ -14,6 +14,8 @@
  *     duration fields.
  *  6. Shift+1 frames every node, Shift+2 the selected ones, Shift+0 goes to 100%
  *     around the middle of the canvas; the same guards as 3, no undo step.
+ *  7. Cmd+E opens Export, Cmd+Shift+E Embed, Cmd+Shift+S copies the share link;
+ *     the same guards as 3.
  *
  * Screenshots: EDIT_SHORTCUTS_SHOTS=<dir> npm run verify:edit-shortcuts-ui
  * Run: npm run verify:edit-shortcuts-ui   (needs Chrome)
@@ -199,7 +201,7 @@ async function main() {
       assert((await field.inputValue()).includes('sombra'), 'paste did not reach the field — the check above proves nothing')
       await page.keyboard.press('Escape')
       await select(ids.nz)
-      await page.locator('button[title="Embed on a website"]').click()
+      await page.locator('button[title^="Embed on a website"]').click()
       await page.waitForSelector('[data-covers-canvas]')
       await page.keyboard.press(`${MOD}+d`)
       await page.keyboard.press(`${MOD}+v`)
@@ -323,13 +325,47 @@ async function main() {
       const typing = await viewport()
       assert(same(typing, await zoomKey('Shift+Digit0')), 'Shift+0 in a field moved the view')
       await page.keyboard.press('Escape')
-      await page.locator('button[title="Embed on a website"]').click()
+      await page.locator('button[title^="Embed on a website"]').click()
       await page.waitForSelector('[data-covers-canvas]')
       assert(same(typing, await zoomKey('Shift+Digit0')), 'Shift+0 behind a modal moved the view')
       await page.mouse.click(5, 5)
       await page.waitForSelector('[data-covers-canvas]', { state: 'detached' })
       assert(!same(typing, await zoomKey('Shift+Digit0')), 'the shortcut stayed off after the modal closed')
       await zoomKey('Shift+Digit1')
+    })
+
+    test('Cmd+E exports, Cmd+Shift+E embeds, Cmd+Shift+S copies the link; not in a field or behind a modal', async () => {
+      const covers = page.locator('[data-covers-canvas]')
+      const heading = () => covers.innerText()
+      const readClipboard = () => page.evaluate(() => navigator.clipboard.readText())
+      await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+      await pane()
+      await page.evaluate(() => navigator.clipboard.writeText('before'))
+
+      await openValue(ids.nz, 'Seed')
+      for (const key of ['e', 'Shift+e', 'Shift+s']) await page.keyboard.press(`${MOD}+${key}`)
+      await page.waitForTimeout(200)
+      assert(await covers.count() === 0 && await readClipboard() === 'before', 'a shortcut fired while typing in a field')
+      await page.keyboard.press('Escape')
+      await pane()
+
+      const seen: string[] = []
+      for (const key of ['e', 'Shift+e']) {
+        await page.keyboard.press(`${MOD}+${key}`)
+        await covers.waitFor()
+        seen.push(await heading())
+        for (const other of ['e', 'Shift+e', 'Shift+s']) await page.keyboard.press(`${MOD}+${other}`)
+        assert(await covers.count() === 1 && await readClipboard() === 'before', `a shortcut fired behind the modal of ${key}`)
+        await page.keyboard.press('Escape')
+        await covers.waitFor({ state: 'detached' })
+      }
+      assert(/export/i.test(seen[0]) && !/embed/i.test(seen[0]), `Cmd+E opened: ${seen[0].slice(0, 60)}`)
+      assert(/embed/i.test(seen[1]), `Cmd+Shift+E opened: ${seen[1].slice(0, 60)}`)
+
+      await page.keyboard.press(`${MOD}+Shift+s`)
+      await page.waitForTimeout(200)
+      assert(/viewer\.html#g=./.test(await readClipboard()), `the clipboard holds ${(await readClipboard()).slice(0, 60)}`)
+      assert(await covers.count() === 0, 'copying the link opened something')
     })
 
     test('colour channel fields: Up one, Shift+Up ten, clamped', async () => {
@@ -348,7 +384,7 @@ async function main() {
 
     test('export size and duration fields step too', async () => {
       await pane()
-      await page.locator('button[title="Export video / image sequence"]').click()
+      await page.locator('button[title^="Export video / image sequence"]').click()
       const step = async (label: string, start: string) => {
         const f = page.locator(`input[aria-label="${label}"]`)
         await f.click()

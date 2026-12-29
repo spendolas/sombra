@@ -16,7 +16,7 @@
 | UI Framework | React 19 + TypeScript | Strict mode enabled |
 | Node Canvas | @xyflow/react (React Flow v12) | Purpose-built node editor |
 | State | Zustand | Lightweight, integrates well with React Flow |
-| UI Components | shadcn/ui + react-resizable-panels | Headless components, resizable layout |
+| UI Components | Own components + react-resizable-panels | Radix only for the Select's behaviour |
 | Styling | Tailwind CSS v4 | Utility-first, Vite plugin integration |
 | WebGL | Raw WebGL2 | No Three.js - output is fragment shaders only |
 | Layout | @dagrejs/dagre | DAG auto-layout for node positioning |
@@ -36,7 +36,7 @@ sombra/
 │   └── figma-audit.ts          # Figma↔DB parity comparison (tokens:audit)
 ├── src/
 │   ├── components/      # React components (panels, toolbar, UI widgets)
-│   │   ├── ui/          # shadcn/ui primitives (button, slider, input, etc.)
+│   │   ├── ui/          # Own primitives (slider, select, separator, etc.)
 │   │   ├── base-node.tsx       # React Flow BaseNode wrapper
 │   │   ├── labeled-handle.tsx  # React Flow typed handle with label
 │   │   ├── zoom-slider.tsx     # React Flow zoom control
@@ -59,7 +59,6 @@ sombra/
 │   ├── dev-bridge.ts    # Exposes window.__sombra for browser automation
 │   └── index.css        # Tailwind imports + dark theme (marker regions generated from DB)
 ├── .env                 # FIGMA_TOKEN for Figma REST API (gitignored)
-├── components.json      # shadcn/ui configuration
 ├── public/              # Static assets
 ├── ROADMAP.md           # Detailed roadmap (Phases 0-5)
 ├── BROWSER-AUTOMATION.md # Full API reference for window.__sombra
@@ -136,17 +135,22 @@ npm run verify:node-sections    # section collapse state: no history, no compile
 npm run verify:node-sections-ui # Transform gathered wires, open-on-drag (mouse+touch), persistence, inline rename — live editor (Chrome)
 npm run verify:image-on-load-ui # saved image shows after a reload without touching the canvas, both backends (Chrome)
 npm run verify:image-crop-ui # Image node: SVG upload, crop editor drags, undo, reset, no recompile — live editor (Chrome)
-npm run verify:image-effects:gpu # Displace, Glitch, crop, Hue / Saturation, Trig phase, Dither shapes: pixels on both backends (Chrome)
+npm run verify:image-effects:gpu # Displace, Glitch, crop, Hue / Saturation, Trig phase, fractal Noise, Shape, Dither shapes: pixels on both backends (Chrome)
+npm run verify:field:gpu                       # Field, falloff curve, Pointer, Pixelate driven by a Field: pixels against the maths, both backends (Chrome)
 npm run verify:picture-parity:gpu              # every effect and pattern draws the same picture on both backends: scenes built from the registry (Chrome)
 npm run verify:node-previews-ui               # node previews show their own node, current state: edit mid-compile, deleted node, late frame, rejected draw, deep chains (Chrome)
 npm run verify:graph-clipboard                # duplicate / paste: fresh ids, incoming wires kept, one Output node, one undo step, untrusted clipboard text
-npm run verify:edit-shortcuts-ui              # Cmd+D, Cmd+C / Cmd+V, Up / Down in number fields (Shift = x10), Shift+1 / 2 / 0 zoom — live editor (Chrome)
+npm run verify:edit-shortcuts-ui              # Cmd+D, Cmd+C / Cmd+V, Up / Down in number fields (Shift = x10), Shift+1 / 2 / 0 zoom, Cmd+E / Cmd+Shift+E / Cmd+Shift+S — live editor (Chrome)
 npm run verify:modal-shell-ui                 # every modal shares one look and closes the same way: scrim, Esc, not on a drag out (Chrome)
 npm run verify:math-node                      # Math node: A / B sliders on both backends; graphs saved before them load and render the same
+npm run verify:noise-node                     # Noise node: Fractal None = the old shader, the modes = FBM, retired FBM still loads but is not offered
 npm run verify:undo-ui                        # undo / redo: one step per press or drag, selection kept, buttons, picture follows — live editor (Chrome)
 npm run verify:number-fields-ui           # sums in number fields, Scale as a percentage — live editor (Chrome)
 npm run verify:node-collapse-ui            # a node folded to its header: wires gather, open on drag, saved, no recompile — live editor (Chrome)
 npm run verify:wire-ends-ui                # every input of every node: the wire ends on its circle, also when the row changes form — live editor (Chrome)
+npm run verify:gradient-transform-ui          # Gradient: Scale / Rotate / Offset in both draw modes, points on the canvas follow and drag — live editor (Chrome)
+npm run verify:shape-ui                       # Shape: outline and handles lie on the rendered shape and drag, own SVG = built-in circle, reload, embed — live editor, both backends (Chrome)
+npm run verify:convert-fbm-ui                 # opening an old graph offers to turn FBM nodes into Noise: same picture, wires, one undo step — live editor (Chrome)
 npm run verify:floating-preview-ui         # a floating preview saved off screen slides back in at load (Chrome)
 npm run verify:rewire                         # deleting a node joins the wires that ran through it: which input passes, chains, one undo step
 npm run verify:canvas-editing-ui              # rename by double-click, Shift-drag snapping, Shift+click select, delete + rewire — live editor (Chrome)
@@ -222,14 +226,11 @@ Publish a compiled shader and embed it on any third-party site. **Two halves wit
    - Map shader errors back to nodes for debugging
 
 3. **Adding UI components**:
-   - Use `npx shadcn@latest add <component>` to add new shadcn/ui primitives
-   - Components land in `src/components/ui/`; configure via `components.json`
-   - Note: `react-resizable-panels` v4 API differs from shadcn's v3 wrapper — see `resizable.tsx` patch
+   - Primitives live in `src/components/ui/`, styled with `ds.*` classes; there is no shadcn
 
 4. **Styling**:
    - Use Tailwind utility classes directly in JSX — never inline `style={{}}` for Sombra tokens
    - Use Sombra design tokens: `bg-surface`, `text-fg-dim`, `border-edge`, etc. (see Design Tokens below)
-   - shadcn/ui components use their own oklch tokens (`--background`, `--foreground`, etc.) — don't mix
    - React Flow components that only accept `style` props (not `className`) may use `var(--surface)` etc.
    - Base dark theme colors defined in `src/index.css` `:root` block
 
@@ -360,7 +361,7 @@ Multi-mode preview system with toolbar, floating window, and layout refinements.
 - **Canvas reparenting**: Single `<canvas>` moved between dock/float/fullwindow target refs. Reparenting effect depends on both `previewMode` and `splitDirection`
 - **Stable FlowCanvas mount**: FlowCanvas always renders at the same JSX tree position (inside a single `ResizablePanelGroup`) regardless of preview mode. The docked preview panel is conditionally rendered beside it. This prevents viewport jumping when switching modes.
 - **Esc behavior**: Fullwindow Esc returns to `previousPreviewMode` (tracked in store), guards against looping back to fullwindow
-- **Borderless panels**: Resize handles `bg-transparent hover:bg-border`, no panel border classes
+- **Borderless panels**: Resize handles `bg-transparent hover:bg-edge-card`, no panel border classes
 - **Default layout**: Side panels at 12% minimum, simple 4-node default graph (Time → Noise → Color Ramp → Output), fit-to-view on init
 - Files: `PreviewToolbar.tsx`, `PreviewPanel.tsx`, `FloatingPreview.tsx`, `FullWindowOverlay.tsx`, `App.tsx`, `settingsStore.ts`, `resizable.tsx`
 
@@ -490,7 +491,7 @@ Sombra uses custom CSS variables registered with Tailwind v4's `@theme inline` b
 
 All tokens work with any Tailwind color utility prefix: `bg-`, `text-`, `border-`, `ring-`, etc.
 
-**shadcn tokens** (`--background`, `--foreground`, etc.) are separate oklch values used by shadcn/ui primitives. Don't remap Sombra tokens to shadcn tokens.
+There is no second token system: shadcn is gone, and Radix is used only for the Select's behaviour.
 
 ## Design System Database
 
@@ -584,7 +585,7 @@ The app uses react-resizable-panels for the main layout:
 - Outer horizontal group: palette (12%) | center | properties (12%) — panels start at minimum width
 - When docked: inner split group (vertical or horizontal) with canvas + preview. Split sizes persisted per direction via `verticalSplitPct`/`horizontalSplitPct` in settings store. FlowCanvas always stays mounted at the same tree position — only the preview panel is conditionally rendered.
 - When floating/fullwindow: center is full-width canvas only; preview renders in separate overlay components
-- Panel resize handles are invisible by default (`bg-transparent`), visible on hover (`hover:bg-border`)
+- Panel resize handles are invisible by default (`bg-transparent`), visible on hover (`hover:bg-edge-card`)
 - No visible borders between panels — clean seamless look
 - React Flow requires its parent to have explicit width/height — the panel system provides this
 - Canvas reparenting `useEffect` must depend on both `previewMode` and `splitDirection` to re-attach canvas after panel remounts

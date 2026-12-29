@@ -4,7 +4,7 @@
  * React Flow Panel of its own — the overlay owns the single top-left Panel).
  */
 
-import { useCallback, useRef, useState, lazy, Suspense } from 'react'
+import { useCallback, useEffect, useRef, useState, lazy, Suspense } from 'react'
 import { useReactFlow } from '@xyflow/react'
 import { IconButton } from '@/components/IconButton'
 import { useGraphStore } from '@/stores/graphStore'
@@ -19,8 +19,11 @@ import {
   encodeCompactHash,
 } from '@/utils/sombra-file'
 import { normalizeGraphImages } from '@/utils/process-image'
+import { canvasCovered } from '@/utils/canvas-covered'
+import { isTextEntry } from '@/utils/text-entry'
 import { ds } from '@/generated/ds'
 import { EmbedModal } from '@/components/EmbedModal'
+import { offerFbmConversion } from '@/stores/fbmOfferStore'
 import { FileDropDialog, type FileDropDialogState } from '@/components/FileDropOverlay'
 
 const ExportModal = lazy(() =>
@@ -61,6 +64,7 @@ export function GraphToolbar() {
       // 67MB source) — the same import processing an uploaded file gets.
       const normalized = await normalizeGraphImages(nodes)
       useGraphStore.getState().loadGraph(normalized, edges)
+      offerFbmConversion()
       setTimeout(() => fitView({ padding: getFitViewPadding(useSettingsStore.getState().nodesPanelOpen), duration: 300 }), 50)
     } catch (err) {
       console.error('[Sombra] Failed to open file:', err)
@@ -99,6 +103,22 @@ export function GraphToolbar() {
     }
   }, [])
 
+  // Cmd/Ctrl+E exports, with Shift+E embeds, with Shift+S copies the share link.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey) return
+      // Physical key position (e.code) so it works on any keyboard layout
+      const action = e.shiftKey
+        ? { KeyE: () => setEmbedOpen(true), KeyS: () => void handleShare() }[e.code]
+        : { KeyE: () => setExportOpen(true) }[e.code]
+      if (!action || isTextEntry(e.target) || canvasCovered()) return
+      e.preventDefault()
+      if (!e.repeat) action()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [handleShare])
+
   return (
     <>
       <div className={ds.graphToolbar.root}>
@@ -116,17 +136,17 @@ export function GraphToolbar() {
           icon={copied ? 'check' : 'share'}
           iconClassName={copied ? 'text-success' : undefined}
           onClick={handleShare}
-          title="Copy shareable viewer URL"
+          title="Copy shareable viewer URL (Cmd/Ctrl+Shift+S)"
         />
         <IconButton
           icon="code"
           onClick={() => setEmbedOpen(true)}
-          title="Embed on a website"
+          title="Embed on a website (Cmd/Ctrl+Shift+E)"
         />
         <IconButton
           icon="film"
           onClick={() => setExportOpen(true)}
-          title="Export video / image sequence"
+          title="Export video / image sequence (Cmd/Ctrl+E)"
         />
       </div>
       <EmbedModal open={embedOpen} onClose={() => setEmbedOpen(false)} />

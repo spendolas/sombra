@@ -39,7 +39,7 @@ import { nodeOffsetToWorld } from '../compiler/ir/srt'
 /** Node types whose SRT is framework-injected AND includes translate. */
 export const FRAMEWORK_SPATIAL_TRANSLATE_TYPES: ReadonlySet<string> = new Set([
   'uv_transform', 'image', 'noise', 'fbm', 'stripes', 'checkerboard', 'dots',
-  'gradient', 'warp',
+  'gradient', 'shape', 'warp',
 ])
 
 export function migrateOffsetSpace(
@@ -80,4 +80,18 @@ export function migrateOffsetSpace(
     }
   })
   return { nodes: migrated > 0 ? out : nodes, migrated }
+}
+
+/**
+ * Before file v4 / link v3 / autosave v5, Gradient's Transform was hidden and did
+ * nothing in Stretch, but stored values stayed behind (from when the sliders were
+ * visible, or from Pinned). It works in Stretch now, so those leftovers would move
+ * old pictures: reset them. Pinned always applied its Transform, so it keeps it.
+ */
+export function resetInertStretchTransform(nodes: Node<NodeData>[]): Node<NodeData>[] {
+  return nodes.map((node) => {
+    const p = node.data.params
+    if (node.data.type !== 'gradient' || !p || p.drawMode === 'pinned') return node
+    return { ...node, data: { ...node.data, params: { ...p, srt_scale: 1, srt_rotate: 0, srt_translateX: 0, srt_translateY: 0 } } }
+  })
 }
