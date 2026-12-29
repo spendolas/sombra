@@ -77,6 +77,7 @@ npm run verify:embed         # pure offline checks: artifact roundtrip + manifes
 npm run verify:embed:bundle  # post-build gate: player pulls in no React/xyflow/compiler/nodes, under size budget
 npm run verify:embed:smoke   # playwright end-to-end smoke + lifecycle (own dev server + Chrome)
 npm run verify:embed:clock   # player clock + play/pause contract, both backends (own dev server + Chrome)
+npm run verify:embed:inputs  # host pointer (setPointer / Pointer node) + setImage / video for host-supplied Image nodes, both backends (own dev server + Chrome)
 npm run verify:embed:site    # site-base fixture + static site checklist C1..C8 (offline; `<file.ombra>` arg checks any file)
 npm run verify:embed:site:gpu # runtime site checklist R1..R9 on the fixture, both backends (own dev server + Chrome)
 npm run verify:embed-knob-table-ui # knob table in the real Embed modal: rows = manifest, clash notice, copy, placement (own dev server + Chrome)
@@ -169,7 +170,7 @@ Each node is one file in `src/nodes/<category>/`, registered in `src/nodes/index
 ### Rendering model
 
 - Fullscreen quad (2 triangles), all work in the fragment shader.
-- Built-in uniforms: `u_time`, `u_resolution`, `u_mouse`, `u_ref_size`, `u_frame_scale`, `u_dpr`, `u_viewport`.
+- Built-in uniforms: `u_time`, `u_resolution`, `u_mouse`, `u_mouse_vel`, `u_mouse_active`, `u_mouse_pressure` (the pointer: centred, still and absent by default; the editor and `Sombra.createPointerFeed` feed it, or a host calls `handle.setPointer`), `u_ref_size`, `u_frame_scale`, `u_dpr`, `u_viewport`.
 - **Fixed reference sizing:** `u_ref_size` is a constant (`REFERENCE_SIZE = 512`, shared in `src/renderer/constants.ts`), NOT captured per-canvas. `auto_uv` = `(fragXY - u_resolution*u_anchor) / (u_frame_scale * u_ref_size) + u_anchor` is anchor-relative, so resizing reveals/hides edges (no zoom/distortion) and pins content to the Output node anchor. Nodes placing px-space content relative to this (e.g. gradient Pinned `grad_center = vec2(0.5)`) pin to the anchor on resize.
 - **`u_frame_scale` vs `u_dpr` (split):** `u_frame_scale` is the reference-px↔device-px ratio for **layout/composition** — every scene-locked feature (auto_uv, dither/pixelate cells, pattern periods, reeded geometry, blur reach) divides/multiplies by it, so feature size in reference units is invariant across resolution and export framing. `u_dpr` is a **pure device-density** knob. On the LIVE renderers both equal `min(devicePixelRatio,2)×dprScale`. On EXPORT, `computeFraming` sets `u_frame_scale` = the framing scale (Fit/Fill/Reveal) and `u_dpr` = 1 (a future supersample pass may raise `u_dpr` without moving the framing). Gate: `npm run verify:frame-scale-invariance`.
 
