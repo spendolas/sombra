@@ -5,7 +5,9 @@
  */
 import type { ComponentType } from 'react'
 import { StackNodeBody } from './StackNodeBody'
+import { FieldNodeBody } from './FieldNodeBody'
 
 export const NODE_BODIES: Record<string, ComponentType<{ nodeId: string; data: Record<string, unknown> }>> = {
   stack: StackNodeBody,
+  field: FieldNodeBody,
 }

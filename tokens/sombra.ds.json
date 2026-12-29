@@ -227,6 +227,10 @@
       "figmaName": "sampler2D",
       "value": "#f472b6"
     },
+    "pending:curve": {
+      "figmaName": "curve",
+      "value": "#f472b6"
+    },
     "VariableID:106:25": {
       "figmaName": "default",
       "value": "#6b7280"

@@ -22,6 +22,21 @@ export type QualityTier = 'adaptive' | 'low' | 'medium' | 'high'
 // Main renderer interface (DOM canvas, multi-pass, animation loop)
 // ---------------------------------------------------------------------------
 
+/** Anything the GPU can sample from: a decoded image, canvas, ImageBitmap or a playing video. */
+export type ImageSource = HTMLImageElement | HTMLCanvasElement | ImageBitmap | HTMLVideoElement
+
+/** Live pointer state fed to the Mouse node. x,y are 0–1 over the canvas, y DOWN (DOM order);
+ *  vx,vy are canvas-fractions per second. */
+export interface PointerState {
+  x: number; y: number; vx: number; vy: number; active: boolean
+  /** 0-1, eased by the feed; without it `active` counts as 0 or 1. */
+  presence?: number
+  /** Pen pressure 0-1; without it (mouse, finger) it equals presence. */
+  pressure?: number
+}
+export const pointerPresence = (p: PointerState) => p.presence ?? (p.active ? 1 : 0)
+export const pointerPressure = (p: PointerState) => p.pressure ?? pointerPresence(p)
+
 export interface ShaderRenderer {
   /** Initialize the renderer on a canvas element. Async for WebGPU adapter/device. */
   init(canvas: HTMLCanvasElement): Promise<void>
@@ -43,8 +58,14 @@ export interface ShaderRenderer {
   /** Upload uniform values (fast path — no recompile). */
   updateUniforms(uniforms: Array<{ name: string; value: number | number[] }>): void
 
-  /** Upload (or replace) an image texture for a sampler uniform. */
-  uploadImageTexture(samplerName: string, image: HTMLImageElement): void
+  /** Upload (or replace) an image texture for a sampler uniform. A video source may be
+   *  passed again each frame: same-size uploads reuse the texture instead of recreating it. */
+  uploadImageTexture(samplerName: string, image: ImageSource): void
+
+  /** Feed the Mouse node (u_mouse, u_mouse_vel, u_mouse_active). No recompile. Returns
+   *  whether the compiled scene reads the pointer at all (false → nothing was done, and
+   *  no frame was requested). Optional: a renderer that lacks it just has no pointer. */
+  setPointer?(p: PointerState): boolean
 
   /** Delete an image texture by sampler name. */
   deleteImageTexture(samplerName: string): void

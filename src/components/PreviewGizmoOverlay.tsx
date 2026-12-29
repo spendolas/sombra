@@ -190,7 +190,9 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
     [selectedNode],
   )
 
-  const gizmoActive = !!gizmo && matchesShowWhen(gizmo.showWhen, currentParams, allParams)
+  const placedByWire = useGraphStore((s) => !!gizmo?.hideWhenWired && !!selectedNode &&
+    s.edges.some((e) => e.target === selectedNode.id && e.targetHandle === gizmo.hideWhenWired))
+  const gizmoActive = !!gizmo && !placedByWire && matchesShowWhen(gizmo.showWhen, currentParams, allParams)
 
   const visiblePoints = useMemo<GizmoPoint[]>(() => {
     if (!gizmo) return []

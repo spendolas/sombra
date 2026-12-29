@@ -18,6 +18,7 @@ import { usePreviewStore } from './stores/previewStore'
 import { useRendererStore } from './stores/rendererStore'
 import { effectiveBackground } from './utils/preview-background'
 import { createDefaultGraph } from './utils/test-graph'
+import { createPointerFeed } from './renderer/pointer-feed'
 import { nodeRegistry } from './nodes/registry'
 import { ShaderNode } from './components/ShaderNode'
 import { anchorToVec2 } from './nodes/output/fragment-output'
@@ -401,6 +402,16 @@ function App() {
     return () => observer.disconnect()
   }, [])
 
+  // Feed the preview pointer to the Mouse node (u_mouse*). Listens on window and measures
+  // against the canvas rect, so the preview's gizmo overlay cannot swallow it. A scene with no
+  // Mouse node makes setPointer a no-op (it returns false before storing or requesting a frame).
+  useEffect(() => createPointerFeed({
+    target: window,
+    rect: () => canvasRef.current?.getBoundingClientRect(),
+    send: (p) => rendererRef.current?.setPointer?.(p) ?? false,
+    smoothing: () => (useGraphStore.getState().nodes.find((n) => n.data.type === 'mouse')?.data.params.smoothing as number | undefined) ?? 0.3,
+  }), [])
+
   // Reparent canvas into the active target container
   useEffect(() => {
     const canvas = canvasRef.current
@@ -617,7 +628,7 @@ function App() {
         <div className="hidden">
           <canvas
             ref={canvasRef}
-            className="w-full h-full block object-fill"
+            className="w-full h-full block object-fill touch-none"
           />
         </div>
 

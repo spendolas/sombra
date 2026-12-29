@@ -476,6 +476,7 @@ export function generateNodeGlsl(
     : definition.inputs
 
   resolvedInputs.forEach((inputPort) => {
+    if (inputPort.type === 'curve') return // points, not a shader value (graph-prep.ts)
     // If this port is satisfied by a texture boundary, skip normal resolution
     if (texturePortIds.has(inputPort.id)) {
       const boundary = boundariesForNode.find(b => b.consumingPortId === inputPort.id)
@@ -1114,6 +1115,15 @@ export function assembleFragmentShader(
   }
   if (uniforms.has('u_mouse')) {
     uniformDeclarations.push('uniform vec2 u_mouse;')
+  }
+  if (uniforms.has('u_mouse_vel')) {
+    uniformDeclarations.push('uniform vec2 u_mouse_vel;')
+  }
+  if (uniforms.has('u_mouse_active')) {
+    uniformDeclarations.push('uniform float u_mouse_active;')
+  }
+  if (uniforms.has('u_mouse_pressure')) {
+    uniformDeclarations.push('uniform float u_mouse_pressure;')
   }
   if (uniforms.has('u_ref_size')) {
     uniformDeclarations.push('uniform float u_ref_size;')

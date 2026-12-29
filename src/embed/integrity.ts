@@ -3,4 +3,5 @@
 export const PLAYER_INTEGRITY: Record<string, string> = {
   '0.1.0': 'sha384-4u7j4tPNsbQTbNTGkdfwubOmPRHx7EUTx7KrUtE19EsiP/0iYL3esWS+sn0TZrWr',
   '0.2.0': 'sha384-KJzHVRhBjznqmAZ19MDiRcuQ3DAhPiP07a82+7bi00MA5zqpyQBNtrrkW4+Yu3TY',
+  '0.3.0': 'sha384-wvUtomGPJLfMWpVBbyiQX6aubhKhUfy5e1ACOKbA1s8V+UcCo9jashmkgyDrA1zE',
 }

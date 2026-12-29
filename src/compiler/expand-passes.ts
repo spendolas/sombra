@@ -23,6 +23,7 @@
 import type { Node, Edge } from '@xyflow/react'
 import type { NodeData, EdgeData } from '../nodes/types'
 import { nodeRegistry } from '../nodes/registry'
+import { resolveCurveWires } from './graph-prep'
 
 /** Param key carrying the sub-pass index into a node's generator. */
 export const SUB_PASS_PARAM = '__subPass'
@@ -59,6 +60,8 @@ export function expandMultiPassNodes(
    */
   lastOf: Map<string, string>
 } {
+  ;({ nodes, edges } = resolveCurveWires(nodes, edges))
+
   // Which nodes actually need expansion?
   const plans = new Map<
     string,

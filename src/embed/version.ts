@@ -9,5 +9,5 @@
 // the new file's hash (`npm run embed:integrity -- --write`), and keep the old file
 // served (public/embed/) so snippets already in the wild keep working.
 // `npm run verify:embed-integrity` (CI + deploy) enforces all of this.
-export const EMBED_VERSION = '0.2.0'
+export const EMBED_VERSION = '0.3.0'
 export const PLAYER_FILENAME = `sombra-player.${EMBED_VERSION}.umd.js`

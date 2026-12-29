@@ -434,7 +434,7 @@ export const ShaderNode = memo(({ id, data }: NodeProps) => {
       !p.id.startsWith('srt_') &&
       isParamVisible(p, currentValues, allParams) &&
       !(definition.type === 'color_constant' && p.type === 'color') &&
-      !(portsByComponent && p.connectable)
+      !(portsByComponent && (p.connectable || p.drawnByBody))
   )
 
   const connectableIds = new Set(

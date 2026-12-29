@@ -14,6 +14,7 @@ export type PortType =
   | 'vec4'       // 4D vector (RGBA color)
   | 'color'      // RGBA (vec4-backed), UI shows color picker
   | 'sampler2D'  // Texture sampler (future)
+  | 'curve'      // An editable 0-1 curve. Never reaches the shader: resolved before codegen (compiler/graph-prep.ts)
 
 /**
  * Definition of an input or output port on a node
@@ -65,6 +66,8 @@ export interface NodeParameter {
   control?: 'anchor-grid' | 'segmented'
   showWhen?: Record<string, string | string[]>        // Only show when other params match (array = any of)
   connectable?: boolean                              // If true, renders as wirable handle + inline slider
+  /** With portsRenderedByComponent: the node's own body draws this control, so skip the generic row. */
+  drawnByBody?: boolean
   hidden?: boolean                                   // If true, param is not rendered in UI (internal state)
   warnAbove?: number                                  // Show performance hint when unwired value exceeds this
   warnHint?: string                                   // Extra advisory line shown under the warnAbove message (e.g. name a cheaper node)
@@ -274,6 +277,8 @@ export interface GizmoConfig {
   figure?: (value: (paramId: string) => number, params: Record<string, unknown>) => GizmoFigure
   connectors?: Array<{ from: string; to: string }>  // Lines drawn between point ids, by GizmoPoint.id
   aspectHandles?: GizmoAspectHandle[]                 // Perpendicular aspect-ratio drag handles
+  /** No handles while this input is wired: the wire places the node then. */
+  hideWhenWired?: string
   outline?: GizmoOutline[]                            // Drawn shape outline(s) (e.g. ellipse/diamond footprint)
   showWhen?: Record<string, string | string[]>       // Only show the whole gizmo when other params match
 }

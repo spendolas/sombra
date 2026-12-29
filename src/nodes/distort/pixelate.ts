@@ -3,8 +3,46 @@
  */
 
 import type { NodeDefinition } from '../types'
-import type { IRContext, IRNodeOutput, IRStmt } from '../../compiler/ir/types'
-import { variable, declare, construct, binary, literal, call, textureSample, raw, fragCoord, nativeToYDown } from '../../compiler/ir/types'
+import { lowerStmtToGLSL } from '../../compiler/ir/glsl-backend'
+import type { IRContext, IRExpr, IRNodeOutput, IRStmt } from '../../compiler/ir/types'
+import { variable, declare, construct, binary, literal, call, textureSample, raw, fragCoord, nativeToYDown, assign, forLoop } from '../../compiler/ir/types'
+
+/** Halvings from the largest block down to one device pixel (2^12 px is far past any block). */
+const MAX_LEVELS = 12
+
+/**
+ * With a Field wired, a block splits in four, again and again, until it is about as big as the
+ * Field asks for AT THE BLOCK'S OWN CENTRE. Reading the Field per pixel would tear the blocks.
+ * Full strength keeps Pixel Size; zero ends at single pixels, i.e. the untouched picture.
+ * Leaves the block's centre (px from the anchor, y down) in `pxl_fc_<id>`.
+ */
+function fieldCells(id: string, sampler: string): IRStmt[] {
+  const v = variable, f = (n: number) => literal('float', n)
+  const p = v(`pxl_centered_${id}`), size = v(`pxl_size_${id}`)
+  const fs = `pxl_fs_${id}`, fc = `pxl_fc_${id}`, stop = `pxl_stop_${id}`, done = `pxl_done_${id}`
+  const vec = (e: IRExpr) => construct('vec2', [e])
+  return [
+    declare(fs, 'float', size),
+    declare(fc, 'vec2', p),
+    declare(stop, 'float', f(99)),
+    forLoop(`pxl_i_${id}`, literal('int', 0), literal('int', MAX_LEVELS), [
+      assign(fc, call('mix', [
+        binary('*', binary('+', call('floor', [binary('/', p, vec(v(fs)), 'vec2')], 'vec2'), literal('vec2', [0.5, 0.5]), 'vec2'), vec(v(fs)), 'vec2'),
+        p,
+        vec(call('step', [v(fs), f(1)], 'float')),
+      ], 'vec2')),
+      declare(`pxl_fv_${id}`, 'float', { kind: 'swizzle', components: 'x', type: 'float', expr: textureSample(sampler,
+        binary('/', nativeToYDown(binary('+', v(fc), binary('*', v('u_resolution'), v('u_anchor'), 'vec2'), 'vec2')), v('u_viewport'), 'vec2'),
+        'vec4', f(0)) }),
+      declare(done, 'float', call('max', [
+        call('step', [binary('*', v(fs), f(0.75), 'float'), binary('*', size, v(`pxl_fv_${id}`), 'float')], 'float'),
+        call('step', [v(fs), f(1)], 'float'),
+      ], 'float')),
+      assign(stop, binary('*', f(99), binary('-', f(1), v(done), 'float'), 'float')),
+      assign(fs, call('mix', [binary('*', v(fs), f(0.5), 'float'), v(fs), v(done)], 'float')),
+    ], v(stop)),
+  ]
+}
 
 export const pixelateNode: NodeDefinition = {
   type: 'pixelate',
@@ -15,6 +53,7 @@ export const pixelateNode: NodeDefinition = {
 
   inputs: [
     { id: 'source', label: 'Source', type: 'color', textureInput: true, default: [0, 0, 0] },
+    { id: 'field', label: 'Field', type: 'float', textureInput: true, default: 1 },
     // NOTE: a 'coords' input existed here but was never read by either generator
     // (grid is computed from gl_FragCoord) — removed as a dead handle.
     // Old saves wiring it are cleaned up by importFromFile's stale-handle filter.
@@ -57,8 +96,10 @@ export const pixelateNode: NodeDefinition = {
     // other spatial node in the repo. Quantised and reused at BOTH sites so the
     // cell grid and the cell centre cannot disagree.
     lines.push(`float pxl_size_${id} = max(1.0, floor(${inputs.pixelSize} * u_frame_scale + 0.5));`)
+    if (ctx.textureSamplers?.field) lines.push(...fieldCells(id, ctx.textureSamplers.field).map((s) => lowerStmtToGLSL(s, '')))
     lines.push(`vec2 pxl_cell_${id} = floor(pxl_centered_${id} / vec2(pxl_size_${id}));`)
     lines.push(`vec2 pxl_px_${id} = (pxl_cell_${id} + 0.5) * vec2(pxl_size_${id}) + u_resolution * u_anchor;`)
+    if (ctx.textureSamplers?.field) lines.push(`pxl_px_${id} = pxl_fc_${id} + u_resolution * u_anchor;`)
     // Screen UV for FBO sampling. The grid is y-down, like the anchor it is pinned to; the
     // source is stored in GLSL's own bottom-up order, so flip the cell centre here only.
     lines.push(`vec2 pxl_screenUV_${id} = vec2(pxl_px_${id}.x, u_resolution.y - pxl_px_${id}.y) / u_viewport;`)
@@ -94,6 +135,7 @@ export const pixelateNode: NodeDefinition = {
       raw(
         `float pxl_size_${id} = max(1.0, floor(${ctx.inputs.pixelSize} * u_frame_scale + 0.5));`,
       ),
+      ...(ctx.textureSamplers?.field ? fieldCells(id, ctx.textureSamplers.field) : []),
       declare(`pxl_cell_${id}`, 'vec2',
         call('floor', [
           binary('/', variable(`pxl_centered_${id}`), construct('vec2', [variable(`pxl_size_${id}`)]), 'vec2'),
@@ -111,6 +153,8 @@ export const pixelateNode: NodeDefinition = {
           'vec2',
         ),
       ),
+      ...(ctx.textureSamplers?.field ? [assign(`pxl_px_${id}`, binary('+', variable(`pxl_fc_${id}`),
+        binary('*', variable('u_resolution'), variable('u_anchor'), 'vec2'), 'vec2'))] : []),
       // Screen UV (0→1) for FBO texture sampling: y-down cell centre to native. See glsl().
       declare(`pxl_screenUV_${id}`, 'vec2',
         binary('/', nativeToYDown(variable(`pxl_px_${id}`)), variable('u_viewport'), 'vec2'),

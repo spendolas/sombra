@@ -290,6 +290,9 @@ are documented in [`docs/file-drop-formats.md`](docs/file-drop-formats.md).
 |---|---|---|---|---|
 | `uv_transform` | UV Transform | `coords` (vec2, auto_uv) | `uv` (vec2) | `srt_scaleX` (connectable), `srt_scaleY` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable) |
 | `color_constant` | Color | — | `color` (color, RGBA) | `color` |
+| `mouse` | Pointer | — | `position` (vec2), `velocity` (vec2), `active` (float, shown as Presence), `pressure` (float) | `smoothing` |
+| `curve` | Curve | — | `curve` (curve: points, not a per-pixel value) | `points` |
+| `field` | Field | `shape` (color, textureInput), `position` (vec2), `curve` (curve) | `field` (float) | `shapeType`, `x`, `y`, `size`, `rotate`, `inner`, `strength`, `curve` |
 | `float_constant` | Number | — | `value` (float) | `value` |
 | `vec2_constant` | Vec2 | — | `value` (vec2) | `x`, `y` |
 | `time` | Time | — | `time` (float) | `speed` (connectable) |
@@ -348,7 +351,7 @@ are documented in [`docs/file-drop-formats.md`](docs/file-drop-formats.md).
 | `blur` | Gaussian Blur | `source` (color, textureInput) | `color` (color) | `radius` (connectable), `edgeMode` (enum: fit/repeat) |
 | `pyramid_blur` | Pyramid Blur | `source` (color, textureInput) | `color` (color) | `radius` (NOT connectable — recompile; heavy large-static blur, radius-independent cost) |
 | `kawase_blur` | Kawase Blur ⏱ (experimental) | `source` (color, textureInput) | `color` (color) | `radius` (connectable, uniform — animatable; fixed 5-pass full-res, cost independent of radius) |
-| `pixelate` | Pixelate | `source` (color, textureInput) | `color` (color, RGBA — full vec4 sampled), `uv` (vec2) | `pixelSize` (connectable) |
+| `pixelate` | Pixelate | `source` (color, textureInput), `field` (float, textureInput: 1 = full block size, 0 = untouched) | `color` (color, RGBA — full vec4 sampled), `uv` (vec2) | `pixelSize` (connectable) |
 | `reeded_glass` | Reeded Glass | `source` (color, textureInput) | `color` (color, RGBA — full vec4 sampled/frosted), `coords` (vec2) | `srt_scale` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable), `ribWidth` (connectable), `ior` (connectable), `curvature` (connectable), `bow` (connectable, -1..1, default 1), `frost` (connectable), `grain` (connectable, 0..16 CSS px, default 0 = per-device-pixel; 4 = the pre-rewrite lattice pitch), `direction` (enum: vertical/horizontal), `ribType` (enum: straight/wave/circular/noise), `waveShape` (enum: sine/triangle/square/sawtooth/chevron/u_shape; when ribType=wave), `noiseType` (enum: simplex/value/worley; when ribType=noise), `amplitude` (connectable; when ribType=wave|circular|noise), `wavelength` (connectable; when ribType=wave|circular|noise) |
 | `glitch` | Glitch | `source` (color, textureInput) | `color` (color, RGBA) | `amount`, `blockSize` (reference px), `rgbSplit` (reference px), `scanLines`, `speed` (redraws per second, 0 = still), `seed` (all connectable), `edge` (enum: clamp/repeat/mirror) |
 | `dither` | Dither | `color` (color, `textureInput` — FBO-sampled when wired + colorSource=cell) | `result` (color — mask darkens RGB, **alpha always passes through**, never composited) | `pixelSize` (connectable), `colorSource` (enum: cell/live — default cell = per-cell block/true pixelation via FBO resample; live = per-pixel screen mask), `shape` (enum: square/circle/diamond/triangle/hexagon/plus/ring), `threshold` (connectable), `dither` (connectable; when shape=circle) |

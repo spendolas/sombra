@@ -54,11 +54,11 @@ async function main() {
     const onCircle = (list: End[]) => list.length > 0 && list.every((e) => Math.abs(e.dy) < 1)
 
     test('every input of every node: the wire ends level with its circle', async () => {
-      const cases: Array<{ type: string; label: string; params: Record<string, unknown>; port: string }> = await page.evaluate(() => {
+      const cases: Array<{ type: string; label: string; params: Record<string, unknown>; port: string; source: string }> = await page.evaluate(() => {
         const s = (window as Any).__sombra
         return s.registry.getAll().flatMap((d: Any) => {
           const seen = new Set<string>()
-          const add = (port: string, params: Any) => seen.has(port) ? [] : (seen.add(port), [{ type: d.type, label: d.label, params, port }])
+          const add = (port: string, params: Any) => seen.has(port) ? [] : (seen.add(port), [{ type: d.type, label: d.label, params, port, source: d.inputs.find((p: Any) => p.id === port)?.type === 'curve' ? 'curve' : 'noise' }])
           // A param behind a choice: make that choice, so its row is on the node.
           const shown = (p: Any): Any => Object.fromEntries(Object.entries(p.showWhen ?? {}).flatMap(([k, v]: Any) => {
             const parent = d.params.find((q: Any) => q.id === k)
@@ -78,7 +78,7 @@ async function main() {
           s.clearGraph()
           return batch.map((c: Any, n: number) => {
             const at = { x: (n % 8) * 600, y: Math.floor(n / 8) * 1400 }
-            const src = s.createNode('noise', at)
+            const src = s.createNode(c.source, at)
             const id = s.createNode(c.type, { x: at.x + 300, y: at.y }, c.params)
             s.stores.graph.getState().setSectionCollapsed(id, 'transform', false)
             return [src, id]
@@ -86,7 +86,7 @@ async function main() {
         }, cases.slice(i, i + 24))
         await page.waitForTimeout(700)
         const before = await page.evaluate((list) => list.map(([id, port]) => document.querySelector<HTMLElement>(`.react-flow__node[data-id="${id}"] .react-flow__handle[data-handleid="${port}"]`)?.offsetTop), made.map(([, id], n) => [id, cases[i + n].port]))
-        await page.evaluate((list) => { for (const [src, id, port] of list) (window as Any).__sombra.connect(src, id, 'value', port) }, made.map(([src, id], n) => [src, id, cases[i + n].port]))
+        await page.evaluate((list) => { for (const [src, id, port, source] of list) (window as Any).__sombra.connect(src, id, source === 'curve' ? 'curve' : 'value', port) }, made.map(([src, id], n) => [src, id, cases[i + n].port, cases[i + n].source]))
         await page.waitForTimeout(900)
         for (const [n, [, id]] of made.entries()) {
           const c = cases[i + n], list = await ends(id)
