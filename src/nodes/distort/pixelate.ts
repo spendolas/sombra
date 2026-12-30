@@ -3,6 +3,7 @@
  */
 
 import type { NodeDefinition } from '../types'
+import { FIELD_INPUT, colorStrength } from '../field/field-input'
 import { lowerStmtToGLSL } from '../../compiler/ir/glsl-backend'
 import type { IRContext, IRExpr, IRNodeOutput, IRStmt } from '../../compiler/ir/types'
 import { variable, declare, construct, binary, literal, call, textureSample, raw, fragCoord, nativeToYDown, assign, forLoop } from '../../compiler/ir/types'
@@ -31,9 +32,10 @@ function fieldCells(id: string, sampler: string): IRStmt[] {
         p,
         vec(call('step', [v(fs), f(1)], 'float')),
       ], 'vec2')),
-      declare(`pxl_fv_${id}`, 'float', { kind: 'swizzle', components: 'x', type: 'float', expr: textureSample(sampler,
+      declare(`pxl_ft_${id}`, 'vec4', textureSample(sampler,
         binary('/', nativeToYDown(binary('+', v(fc), binary('*', v('u_resolution'), v('u_anchor'), 'vec2'), 'vec2')), v('u_viewport'), 'vec2'),
-        'vec4', f(0)) }),
+        'vec4', f(0))),
+      declare(`pxl_fv_${id}`, 'float', colorStrength(v(`pxl_ft_${id}`))),
       declare(done, 'float', call('max', [
         call('step', [binary('*', v(fs), f(0.75), 'float'), binary('*', size, v(`pxl_fv_${id}`), 'float')], 'float'),
         call('step', [v(fs), f(1)], 'float'),
@@ -53,7 +55,7 @@ export const pixelateNode: NodeDefinition = {
 
   inputs: [
     { id: 'source', label: 'Source', type: 'color', textureInput: true, default: [0, 0, 0] },
-    { id: 'field', label: 'Field', type: 'float', textureInput: true, default: 1 },
+    { ...FIELD_INPUT, textureInput: true },
     // NOTE: a 'coords' input existed here but was never read by either generator
     // (grid is computed from gl_FragCoord) — removed as a dead handle.
     // Old saves wiring it are cleaned up by importFromFile's stale-handle filter.

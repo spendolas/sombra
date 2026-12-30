@@ -15,6 +15,7 @@ import {
 } from '../../compiler/ir/types'
 import { lowerNodeOutputToGLSL } from '../../compiler/ir/glsl-backend'
 import { EDGE_OPTIONS, wrapUV } from '../shared/edge-wrap'
+import { FIELD_INPUT } from '../field/field-input'
 
 function build(ctx: Pick<IRContext, 'nodeId' | 'inputs' | 'outputs' | 'params' | 'textureSamplers'>): IRNodeOutput {
   const { inputs, outputs, params } = ctx
@@ -64,6 +65,7 @@ export const displaceNode: NodeDefinition = {
   inputs: [
     { id: 'source', label: 'Source', type: 'color', textureInput: true, default: [0, 0, 0] },
     { id: 'map', label: 'Map', type: 'color', default: [0.5, 0.5, 0.5] },
+    FIELD_INPUT,
   ],
   outputs: [{ id: 'color', label: 'Color', type: 'color' }],
 
@@ -76,8 +78,8 @@ export const displaceNode: NodeDefinition = {
       ],
       updateMode: 'recompile',
     },
-    { id: 'strengthX', label: 'Strength X', type: 'float', default: 40, min: -200, max: 200, step: 1, connectable: true, updateMode: 'uniform' },
-    { id: 'strengthY', label: 'Strength Y', type: 'float', default: 40, min: -200, max: 200, step: 1, connectable: true, updateMode: 'uniform' },
+    { id: 'strengthX', fieldRest: 0, label: 'Strength X', type: 'float', default: 40, min: -200, max: 200, step: 1, connectable: true, updateMode: 'uniform' },
+    { id: 'strengthY', fieldRest: 0, label: 'Strength Y', type: 'float', default: 40, min: -200, max: 200, step: 1, connectable: true, updateMode: 'uniform' },
     { id: 'edge', label: 'Edge', type: 'enum', default: 'clamp', options: EDGE_OPTIONS, updateMode: 'recompile' },
   ],
 

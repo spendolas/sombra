@@ -18,6 +18,7 @@ import {
 } from '../../compiler/ir/types'
 import { lowerFunctionToGLSL, lowerNodeOutputToGLSL } from '../../compiler/ir/glsl-backend'
 import { EDGE_OPTIONS, wrapUV } from '../shared/edge-wrap'
+import { FIELD_INPUT } from '../field/field-input'
 
 /** Sideways jump at Amount 1, in reference px either way. */
 const MAX_SHIFT = 120
@@ -122,14 +123,15 @@ export const glitchNode: NodeDefinition = {
 
   inputs: [
     { id: 'source', label: 'Source', type: 'color', textureInput: true, default: [0, 0, 0] },
+    FIELD_INPUT,
   ],
   outputs: [{ id: 'color', label: 'Color', type: 'color' }],
 
   params: [
-    { id: 'amount', label: 'Amount', type: 'float', default: 0.5, min: 0, max: 1, step: 0.01, connectable: true, updateMode: 'uniform' },
+    { id: 'amount', fieldRest: 0, label: 'Amount', type: 'float', default: 0.5, min: 0, max: 1, step: 0.01, connectable: true, updateMode: 'uniform' },
     { id: 'blockSize', label: 'Block Size', type: 'float', default: 24, min: 2, max: 200, step: 1, connectable: true, updateMode: 'uniform' },
-    { id: 'rgbSplit', label: 'RGB Split', type: 'float', default: 8, min: 0, max: 60, step: 0.5, connectable: true, updateMode: 'uniform' },
-    { id: 'scanLines', label: 'Scan Lines', type: 'float', default: 0.2, min: 0, max: 1, step: 0.01, connectable: true, updateMode: 'uniform' },
+    { id: 'rgbSplit', fieldRest: 0, label: 'RGB Split', type: 'float', default: 8, min: 0, max: 60, step: 0.5, connectable: true, updateMode: 'uniform' },
+    { id: 'scanLines', fieldRest: 0, label: 'Scan Lines', type: 'float', default: 0.2, min: 0, max: 1, step: 0.01, connectable: true, updateMode: 'uniform' },
     { id: 'speed', label: 'Speed', type: 'float', default: 8, min: 0, max: 30, step: 0.5, connectable: true, updateMode: 'uniform' },
     { id: 'seed', label: 'Seed', type: 'float', default: 1, min: 0, max: 100, step: 1, connectable: true, updateMode: 'uniform' },
     { id: 'edge', label: 'Edge', type: 'enum', default: 'clamp', options: EDGE_OPTIONS, updateMode: 'recompile' },

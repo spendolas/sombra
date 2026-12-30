@@ -21,6 +21,7 @@ import { COLOR_GLSL_HELPERS, COLOR_IR_HELPERS } from '../shared/color-space'
 import type { IRContext, IRFunction, IRNodeOutput, IRStmt, IRSpatialTransform } from '../../compiler/ir/types'
 import { variable, declare, assign, binary, call, construct, literal, raw, ifStmt, textureSample, fragCoord, framebufferY } from '../../compiler/ir/types'
 import { emitSRT } from '../../compiler/ir/srt'
+import { FIELD_INPUT } from '../field/field-input'
 
 const RIB_TYPE_OPTIONS = [
   { value: 'straight', label: 'Straight' },
@@ -754,6 +755,8 @@ function emitSeamGeometry(o: {
   scale: string
   radScr: string
   grad: RibGradient
+  /** The wired Field's strength, if any. */
+  fieldStrength?: string
 }): { lines: string[]; rate: string; centroidA: string; centroidB: string; weightA: string; normal: string; split: string; halfWidth: string } {
   const { id, isVert, wmCentre, ribUVScreen, ribWidth, scale, radScr, grad } = o
   const { gm, gp, den } = grad
@@ -784,6 +787,13 @@ function emitSeamGeometry(o: {
   lines.push(`float rg_ca_${id} = (${ss} - ${hw}) * 0.5;`)
   lines.push(`float rg_cb_${id} = (${ss} + ${hw}) * 0.5;`)
   lines.push(`bool rg_split_${id} = abs(${ss}) < ${hw};`)
+  if (o.fieldStrength) {
+    // The smoothing spreads its samples across the pixel, which softens the picture along every
+    // rib even when the glass bends nothing. Pull them in as the Field runs out, so strength 0 is
+    // the untouched picture. Above a tenth of full strength nothing changes.
+    lines.push(`float rg_ease_${id} = clamp(${o.fieldStrength} * 10.0, 0.0, 1.0);`)
+    for (const name of [`rg_ca_${id}`, `rg_cb_${id}`, hw]) lines.push(`${name} *= rg_ease_${id};`)
+  }
   return {
     lines, rate,
     centroidA: `rg_ca_${id}`, centroidB: `rg_cb_${id}`,
@@ -840,6 +850,7 @@ export const reededGlassNode: NodeDefinition = {
 
   inputs: [
     { id: 'source', label: 'Source', type: 'color', textureInput: true, default: [0, 0, 0] },
+    FIELD_INPUT,
   ],
 
   outputs: [
@@ -855,7 +866,7 @@ export const reededGlassNode: NodeDefinition = {
       connectable: true, updateMode: 'uniform',
     },
     {
-      id: 'ior', label: 'IOR', type: 'float', default: 1.5,
+      id: 'ior', fieldRest: 1, label: 'IOR', type: 'float', default: 1.5,
       min: 1, max: 2, step: 0.01,
       connectable: true, updateMode: 'uniform',
     },
@@ -872,7 +883,7 @@ export const reededGlassNode: NodeDefinition = {
       connectable: true, updateMode: 'uniform',
     },
     {
-      id: 'frost', label: 'Frost', type: 'float', default: 0,
+      id: 'frost', fieldRest: 0, label: 'Frost', type: 'float', default: 0,
       min: 0, max: 1, step: 0.01,
       connectable: true, updateMode: 'uniform',
     },
@@ -1095,7 +1106,7 @@ export const reededGlassNode: NodeDefinition = {
       lines.push(...grad.lines)
       const seam = emitSeamGeometry({
         id, isVert, wmCentre: warpedMainScr, ribUVScreen,
-        ribWidth: `${inputs.ribWidth}`, scale: `${inputs.srt_scale}`, radScr, grad,
+        ribWidth: `${inputs.ribWidth}`, scale: `${inputs.srt_scale}`, radScr, grad, fieldStrength: ctx.fieldStrength,
       })
       lines.push(...seam.lines)
 
@@ -1373,7 +1384,7 @@ export const reededGlassNode: NodeDefinition = {
       const seam = emitSeamGeometry({
         id, isVert, wmCentre: warpedMainScr, ribUVScreen,
         ribWidth: `${ctx.inputs.ribWidth}`, scale: `${ctx.inputs.srt_scale}`,
-        radScr: `rg_rad_scr_${id}`, grad,
+        radScr: `rg_rad_scr_${id}`, grad, fieldStrength: ctx.fieldStrength,
       })
       for (const l of seam.lines) stmts.push(raw(l))
 

@@ -4,6 +4,7 @@
 
 import type { NodeDefinition, SpatialConfig } from '../types'
 import { getSpatialParams } from '../types'
+import { FIELD_INPUT } from '../field/field-input'
 import { NOISE_TYPE_OPTIONS, resolveNoiseFn, registerNoiseType, getIRNoiseFunctions } from '../noise/noise-functions'
 import type { IRContext, IRNodeOutput, IRStmt } from '../../compiler/ir/types'
 import { variable, call, declare, construct, binary, literal, nativeUvToYDown, textureSample, raw } from '../../compiler/ir/types'
@@ -25,6 +26,7 @@ export const warpNode: NodeDefinition = {
     { id: 'source', label: 'Source', type: 'color', textureInput: true, default: [0, 0, 0] },
     { id: 'coords', label: 'Coords', type: 'vec2', default: 'auto_uv' },
     { id: 'phase', label: 'Phase', type: 'float', default: 0.0 },
+    FIELD_INPUT,
   ],
 
   outputs: [
@@ -39,7 +41,7 @@ export const warpNode: NodeDefinition = {
       id: 'noiseType', label: 'Noise Type', type: 'enum', default: 'value',
       options: NOISE_TYPE_OPTIONS, updateMode: 'recompile',
     },
-    { id: 'strength', label: 'Strength', type: 'float', default: 0.3, min: 0, max: 2, step: 0.01, connectable: true, updateMode: 'uniform' },
+    { id: 'strength', fieldRest: 0, label: 'Strength', type: 'float', default: 0.3, min: 0, max: 2, step: 0.01, connectable: true, updateMode: 'uniform' },
     { id: 'seed', label: 'Seed', type: 'float', default: 12345, min: 0, max: 99999, step: 1, connectable: true, updateMode: 'uniform' },
     {
       id: 'warpDepth', label: 'Depth', type: 'enum', default: '2',

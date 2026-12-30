@@ -29,6 +29,7 @@ import { nodesFeeding } from './reachability'
 import { assignTextureSlots, type PassLiveness } from './texture-slots'
 import { orderPassesByConsumer } from './pass-order'
 import { assertSafeGraphIds } from '../utils/node-id'
+import { applyField } from '../nodes/field/field-input'
 
 // ---------------------------------------------------------------------------
 // WGSL type coercion (IR-level, parallel to type-coercion.ts GLSL rules)
@@ -144,6 +145,7 @@ export function generateNodeIR(
   const incomingEdges = edgesByTarget.get(nodeId) || []
   const sanitizedNodeId = nodeId.replace(/-/g, '_')
   const textureSamplers: Record<string, string> = {}
+  let fieldSource: { name: string; type: PortType } | undefined
 
   // Texture boundary ports for this node (multi-pass)
   const boundariesForNode = textureBoundaries?.filter(b => b.consumerId === nodeId) || []
@@ -179,6 +181,7 @@ export function generateNodeIR(
       )
       if (sourcePort) {
         const sourceVarName = `node_${edge.source.replace(/-/g, '_')}_${edge.sourceHandle}`
+        if (inputPort.isField) fieldSource = { name: sourceVarName, type: sourcePort.type }
         inputs[inputPort.id] = coerceTypeForIR(sourceVarName, sourcePort.type, inputPort.type)
       } else {
         // Edge references a nonexistent source node/port — without this
@@ -264,6 +267,9 @@ export function generateNodeIR(
     inputs[param.id] = uName
   }
 
+  const field = fieldSource && applyField(sanitizedNodeId, resolveParams(definition, node.data.params), fieldSource, inputs)
+  if (field) preambleStatements.push(...field.statements)
+
   // Build output variable names
   const outputs: Record<string, string> = {}
   definition.outputs.forEach((outputPort) => {
@@ -335,6 +341,7 @@ export function generateNodeIR(
     imageSamplers,
     spatialCoords,
     coordsYDown,
+    fieldStrength: field?.strength,
   }
 
   // Call ir() function

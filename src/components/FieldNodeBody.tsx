@@ -89,7 +89,7 @@ export function FieldNodeBody({ nodeId, data }: { nodeId: string; data: Record<s
 
   return (
     <div className={cn(ds.shaderNode.paramDivider, 'mt-xs pt-md flex flex-col gap-md nodrag')}>
-      {row('shape', 'color', 'Shape', (
+      {row('shape', 'color', 'Source', (
         <div className="[&_label]:hidden">
           <EnumSelect param={param('shapeType')} value={shape} onChange={(v) => set({ shapeType: v })} onPreview={(v) => preview('shapeType', v)} />
         </div>

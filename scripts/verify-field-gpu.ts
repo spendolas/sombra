@@ -240,6 +240,80 @@ async function main() {
       const [a, c] = [await draw('webgpu', ...withField({ size: 116 })), await draw('webgl2', ...withField({ size: 116 }))]
       assert(diff(a, c) < 1.5, `backends differ by ${diff(a, c)}`)
     })
+    // The effects that slide their own settings (field-input.ts). `on` turns everything up; `rest` is
+    // each setting's no-effect value, so a strength can be checked against the settings typed by hand.
+    const img: N = ['img', 'image', { imageData: 'x', imageName: 'p', imageAspect: 1 }]
+    const map: N = ['map', 'noise', { noiseType: 'simplex', srt_scale: 0.2 }]
+    const effects: Array<{ type: string; out?: string; into?: string; on: Record<string, number>; rest?: Record<string, number>; fixed?: Record<string, unknown>; nodes?: N[]; wires?: E[] }> = [
+      { type: 'brightness_contrast', into: 'color', out: 'result', on: { brightness: 0.3, contrast: 1 } },
+      { type: 'hue_shift', into: 'color', out: 'result', on: { shift: 120, saturation: 60, lightness: -30 } },
+      { type: 'displace', on: { strengthX: 40, strengthY: -30 }, nodes: [map], wires: [['map', 'value', 'fx', 'map']] },
+      { type: 'warp', on: { strength: 0.4 }, fixed: { warpDepth: '3', srt_scale: 0.3 } },
+      { type: 'glitch', on: { amount: 0.9, rgbSplit: 12, scanLines: 0.6 }, fixed: { blockSize: 10 } },
+      { type: 'reeded_glass', on: { ior: 1.8 }, rest: { ior: 1 }, fixed: { ribWidth: 24 } },
+      { type: 'reeded_glass', on: { ior: 1.4, frost: 0.6 }, rest: { ior: 1 }, fixed: { ribWidth: 24, grain: 3, ribType: 'wave', direction: 'horizontal' } },
+    ]
+    const always = CURVE_PRESETS[4].items[0].points.map((p) => ({ ...p, y: 1 }))
+    for (const fx of effects) {
+      const scene = (own: Record<string, unknown>, field?: { nodes: N[]; from: [string, string] }): [N[], E[]] => [
+        [img, ...(fx.nodes ?? []), ['fx', fx.type, { ...fx.fixed, ...own }], ...(field?.nodes ?? [])],
+        [['img', 'color', 'fx', fx.into ?? 'source'], ['fx', fx.out ?? 'color', 'out', 'color'], ...(fx.wires ?? []),
+          ...(field ? [[...field.from, 'fx', 'field'] as E] : [])]]
+      const at = (k: number) => Object.fromEntries(Object.entries(fx.on).map(([id, v]) => [id, (fx.rest?.[id] ?? 0) + (v - (fx.rest?.[id] ?? 0)) * k]))
+      const node = (o: Any) => ({ nodes: [['f', 'field', o] as N], from: ['f', 'field'] as [string, string] })
+      const name = `${fx.type}${fx.on.frost ? ' with frost' : ''}`
+      test(`${name}: strength 1 is the plain effect, 0 is the untouched picture, between is neither`, async () => {
+        const mids: number[][] = []
+        for (const b of BACKENDS) {
+          const plain = await draw(b, [img], [['img', 'color', 'out', 'color']]), full = await draw(b, ...scene(fx.on))
+          assert(diff(plain, full) > 4, 'the effect did nothing')
+          const one = diff(await draw(b, ...scene(fx.on, node({ curve: always }))), full)
+          assert(one < 0.05, `${b}: full strength is ${one.toFixed(3)} off the plain effect`)
+          const none = (await draw(b, ...scene(fx.on, node({ strength: 0 })))).reduce((m, v, i) => Math.max(m, Math.abs(v - plain[i])), 0)
+          assert(none <= 2, `${b}: at zero strength some pixel is ${none} of 255 off the untouched picture`)
+          const mid = await draw(b, ...scene(fx.on, node({ size: 116 })))
+          assert(diff(mid, plain) > 0.8 && diff(mid, full) > 0.8, `${b}: a fading Field changed nothing`)
+          mids.push(mid)
+        }
+        assert(diff(mids[0], mids[1]) < 1.5, `backends differ by ${diff(mids[0], mids[1])}`)
+      })
+      test(`${name}: any source drives it, by brightness times alpha`, async () => {
+        // Red separates brightness from "the red channel"; alpha 0.5 must count too.
+        const sources: Array<[string, N, string, number]> = [
+          ['colour', ['s', 'color_constant', { color: [1, 0, 0, 0.5] }], 'color', 0.2126 * 0.5],
+          ['number', ['s', 'float_constant', { value: 0.4 }], 'value', 0.4],
+          ['number above 1', ['s', 'float_constant', { value: 7 }], 'value', 1],
+          ['two numbers', ['s', 'vec2_constant', { x: 0.2, y: 0.9 }], 'value', 0.2 * 0.2126 + 0.9 * 0.7152],
+        ]
+        for (const b of BACKENDS) for (const [what, src, port, k] of sources) {
+          const d = diff(await draw(b, ...scene(fx.on, { nodes: [src], from: ['s', port] })), await draw(b, ...scene(at(k))))
+          assert(d < 0.1, `${b}: a ${what} is ${d.toFixed(3)} off the same settings typed by hand`)
+        }
+      })
+    }
+    test('a blurred picture drives Warp while the sharp one is its source', async () => {
+      const nodes: N[] = [img, ['bl', 'blur', { radius: 20 }], ['fx', 'warp', { strength: 0.4, srt_scale: 0.3 }]]
+      const wires: E[] = [['img', 'color', 'fx', 'source'], ['fx', 'color', 'out', 'color'], ['img', 'color', 'bl', 'source']]
+      const frames = []
+      for (const b of BACKENDS) {
+        const px = await draw(b, nodes, [...wires, ['bl', 'color', 'fx', 'field']])
+        assert(diff(px, await draw(b, nodes, wires)) > 1, `${b}: the blurred picture changed nothing`)
+        frames.push(px)
+      }
+      assert(diff(frames[0], frames[1]) < 1.5, `backends differ by ${diff(frames[0], frames[1])}`)
+    })
+    test('Pixelate reads a colour the same way: brightness times alpha, not the red channel', async () => {
+      const px: N = ['px', 'pixelate', { pixelSize: 32 }], wire: E[] = [['img', 'color', 'px', 'source'], ['px', 'color', 'out', 'color']]
+      const driven = (b: string, color: number[]) => draw(b, [img, px, ['s', 'color_constant', { color }]], [...wire, ['s', 'color', 'px', 'field']])
+      for (const b of BACKENDS) {
+        const plain = await draw(b, [img], [['img', 'color', 'out', 'color']])
+        const half = await driven(b, [0.5, 0.5, 0.5, 1])
+        assert(diff(half, plain) > 2, `${b}: half strength did nothing`)
+        assert(diff(await driven(b, [1, 1, 1, 0.5]), half) < 0.01, `${b}: alpha is not counted`)
+        assert(diff(await driven(b, [0, 0.7, 0, 1]), half) < 0.01, `${b}: green is not counted`)
+        assert(diff(await driven(b, [1, 0, 0, 1]), await driven(b, [0.2126, 0.2126, 0.2126, 1])) < 0.01, `${b}: red counts as full strength`)
+      }
+    })
     await run('field-gpu')
   } finally {
     await browser?.close()
