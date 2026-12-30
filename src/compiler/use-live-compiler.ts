@@ -17,6 +17,9 @@ import { nodeRegistry } from '../nodes/registry'
 import { resolveParams } from '../nodes/resolve-dynamic'
 import { buildSemanticKey, buildUniformKey, buildRendererKey } from './param-keys'
 
+/** One frame: how often a moving slider is uploaded. */
+const UNIFORM_INTERVAL_MS = 16
+
 /**
  * Hook that automatically compiles the shader graph when it changes.
  * Separates structural changes (recompile via Worker) from uniform slider
@@ -330,25 +333,22 @@ export function useLiveCompiler(
   }, [semanticKey, autoCompile, setCompiling])
 
   // --- Uniform effect: slider drag → fast-path upload, no recompile ---
-  // Fixed short debounce: upload cost is trivial (no codegen), so tying it to
-  // compile duration only made sliders laggy.
+  // At most one upload per frame, holding the values of that moment. A pending
+  // one is left to run: restarting it on every change would hold the picture
+  // still for as long as a drag keeps moving.
   useEffect(() => {
-    if (!autoCompile) return
-
-    if (uniformTimerRef.current) clearTimeout(uniformTimerRef.current)
+    if (!autoCompile || uniformTimerRef.current) return
     uniformTimerRef.current = setTimeout(() => {
       uniformTimerRef.current = undefined
       const values = collectCurrentUniformValues()
       if (values.length > 0) onUniformUpdateRef.current?.(values)
-    }, 50)
-
-    return () => {
-      if (uniformTimerRef.current) {
-        clearTimeout(uniformTimerRef.current)
-        uniformTimerRef.current = undefined
-      }
-    }
+    }, UNIFORM_INTERVAL_MS)
   }, [uniformKey, autoCompile, collectCurrentUniformValues])
+
+  useEffect(() => () => {
+    if (uniformTimerRef.current) clearTimeout(uniformTimerRef.current)
+    uniformTimerRef.current = undefined
+  }, [autoCompile])
 
   // --- Renderer effect: quality/anchor change → direct renderer call ---
   // Unconditional on key change: the old combined effect skipped this branch
