@@ -186,6 +186,17 @@ Adds a wirable handle on the left side of the node. When unwired, uses slider va
 
 **See:** `src/nodes/math/mix.ts` for simplest example.
 
+### Field input (where and how strongly an effect applies)
+
+For a node that changes a picture and has settings at which it does nothing. Add `FIELD_INPUT` (`src/nodes/field/field-input.ts`) to `inputs`, and `fieldRest` (the no-effect value) to each setting that makes up the effect:
+
+```typescript
+inputs: [{ id: 'source', /* ... */ }, FIELD_INPUT],
+params: [{ id: 'strength', fieldRest: 0, /* connectable float */ }],
+```
+
+When the input is wired, both compilers slide those settings from `fieldRest` to the value the user set; read them through `ctx.inputs.<id>` as always. Never blend the result with the source. Any output can feed it: strength is brightness × alpha, held to 0..1. Unwired, nothing is emitted, so the shader is unchanged. `ctx.fieldStrength` holds the strength, only when wired, for a node that is not quite clean at rest (Reeded Glass). A node that must read the Field somewhere other than its own pixel takes it as a texture instead (Pixelate). Add the node to the list in `scripts/verify-field-gpu.ts`.
+
 ### Gizmo (preview control points)
 
 Declare `gizmo?: GizmoConfig` on `NodeDefinition` to expose draggable on-canvas

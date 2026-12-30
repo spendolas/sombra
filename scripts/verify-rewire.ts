@@ -87,6 +87,13 @@ test('Warp: each output follows its own input', () => {
   expect(['g.color>out.color', 'uv.uv>s.coords'])
 })
 
+test('a Field is never what passes through', () => {
+  graph({ g: 'gradient', f: 'field', w: 'warp', m: 'arithmetic', out: 'fragment_output' },
+    ['g.color>w.source', 'f.field>w.field', 'w.color>out.color', 'w.warpedPhase>m.in_0'])
+  S().removeElements(['w'], [])
+  expect(['g.color>out.color'])
+})
+
 test('nothing is joined through a generator, a parameter, or an unrelated output', () => {
   graph({ t: 'time', uv: 'uv_transform', n: 'noise', r: 'color_ramp' }, ['t.time>n.phase', 'uv.uv>n.coords', 'n.value>r.t'])
   S().removeElements(['n'], [])

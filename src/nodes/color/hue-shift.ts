@@ -10,6 +10,7 @@
 
 import type { GLSLContext, NodeDefinition } from '../types'
 import { addFunction } from '../types'
+import { FIELD_INPUT } from '../field/field-input'
 import { variable, binary, call, declare, construct, literal, swizzle, raw } from '../../compiler/ir/types'
 import type { IRContext, IRExpr, IRFunction, IRStmt } from '../../compiler/ir/types'
 import { lowerNodeOutputToGLSL } from '../../compiler/ir/glsl-backend'
@@ -70,6 +71,7 @@ export const hueShiftNode: NodeDefinition = {
 
   inputs: [
     { id: 'color', label: 'Color', type: 'color', default: [0.5, 0.5, 0.5] },
+    FIELD_INPUT,
   ],
 
   outputs: [
@@ -78,15 +80,15 @@ export const hueShiftNode: NodeDefinition = {
 
   params: [
     {
-      id: 'shift', label: 'Shift', type: 'float', default: 0,
+      id: 'shift', fieldRest: 0, label: 'Shift', type: 'float', default: 0,
       min: -180, max: 180, step: 1, connectable: true, updateMode: 'uniform',
     },
     {
-      id: 'saturation', label: 'Saturation', type: 'float', default: 0,
+      id: 'saturation', fieldRest: 0, label: 'Saturation', type: 'float', default: 0,
       min: -100, max: 100, step: 1, connectable: true, updateMode: 'uniform',
     },
     {
-      id: 'lightness', label: 'Lightness', type: 'float', default: 0,
+      id: 'lightness', fieldRest: 0, label: 'Lightness', type: 'float', default: 0,
       min: -100, max: 100, step: 1, connectable: true, updateMode: 'uniform',
     },
   ],
