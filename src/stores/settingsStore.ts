@@ -58,6 +58,7 @@ interface SettingsState {
   setCompileDebounceMs: (ms: number) => void
   setPreviewMode: (mode: PreviewMode) => void
   setSplitDirection: (dir: SplitDirection) => void
+  dockPreview: (dir: SplitDirection) => void
   setFloatingPosition: (pos: { x: number; y: number }) => void
   setFloatingSize: (size: { width: number; height: number }) => void
   setSplitPct: (dir: SplitDirection, pct: number) => void
@@ -110,12 +111,26 @@ type SettingsActions = {
   setCompileDebounceMs: (ms: number) => void
   setPreviewMode: (mode: PreviewMode) => void
   setSplitDirection: (dir: SplitDirection) => void
+  dockPreview: (dir: SplitDirection) => void
   setFloatingPosition: (pos: { x: number; y: number }) => void
   setFloatingSize: (size: { width: number; height: number }) => void
   setSplitPct: (dir: SplitDirection, pct: number) => void
   toggleSplitSwapped: () => void
   setPreviewBackground: (bg: Partial<{ mode: PreviewBackgroundMode; color: string }>) => void
   reset: () => void
+}
+
+/**
+ * The side a floating preview covers most of: left or right for a horizontal
+ * split, top or bottom for a vertical one. Swapped means left / top. Dead centre
+ * covers both the same, so the side it was last docked to stands.
+ */
+function sideCovered({ floatingPosition: p, floatingSize: f }: SettingsState, dir: SplitDirection): Partial<SettingsState> {
+  const offCentre = dir === 'vertical'
+    ? p.y + f.height / 2 - window.innerHeight / 2
+    : p.x + f.width / 2 - window.innerWidth / 2
+  if (offCentre === 0) return {}
+  return dir === 'vertical' ? { verticalSplitSwapped: offCentre < 0 } : { horizontalSplitSwapped: offCentre < 0 }
 }
 
 /**
@@ -138,6 +153,12 @@ export const useSettingsStore = create<SettingsState>()(
       setCompileDebounceMs: (ms) => set({ compileDebounceMs: ms }),
       setPreviewMode: (mode) => set((s) => ({ previousPreviewMode: s.previewMode, previewMode: mode })),
       setSplitDirection: (dir) => set({ splitDirection: dir }),
+      dockPreview: (dir) => set((s) => ({
+        previousPreviewMode: s.previewMode,
+        previewMode: 'docked',
+        splitDirection: dir,
+        ...(s.previewMode === 'floating' ? sideCovered(s, dir) : {}),
+      })),
       setFloatingPosition: (pos) => set({ floatingPosition: pos }),
       setFloatingSize: (size) => set({ floatingSize: size }),
       setSplitPct: (dir, pct) => set(dir === 'vertical' ? { verticalSplitPct: pct } : { horizontalSplitPct: pct }),
