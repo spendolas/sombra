@@ -12,7 +12,7 @@ export function PreviewToolbar({ className }: PreviewToolbarProps) {
   const previousPreviewMode = useSettingsStore((s) => s.previousPreviewMode)
   const splitDirection = useSettingsStore((s) => s.splitDirection)
   const setPreviewMode = useSettingsStore((s) => s.setPreviewMode)
-  const setSplitDirection = useSettingsStore((s) => s.setSplitDirection)
+  const dockPreview = useSettingsStore((s) => s.dockPreview)
   const toggleSplitSwapped = useSettingsStore((s) => s.toggleSplitSwapped)
 
   const isDockedH = previewMode === 'docked' && splitDirection === 'horizontal'
@@ -52,13 +52,13 @@ export function PreviewToolbar({ className }: PreviewToolbarProps) {
           icon="rows"
           title="Vertical split"
           className={isDockedV ? activeSwap : inactive}
-          onClick={() => { if (isDockedV) { toggleSplitSwapped() } else { setPreviewMode('docked'); setSplitDirection('vertical') } }}
+          onClick={() => { if (isDockedV) { toggleSplitSwapped() } else { dockPreview('vertical') } }}
         />
         <IconButton
           icon="columns"
           title="Horizontal split"
           className={isDockedH ? activeSwap : inactive}
-          onClick={() => { if (isDockedH) { toggleSplitSwapped() } else { setPreviewMode('docked'); setSplitDirection('horizontal') } }}
+          onClick={() => { if (isDockedH) { toggleSplitSwapped() } else { dockPreview('horizontal') } }}
         />
         <IconButton
           icon="pip"
