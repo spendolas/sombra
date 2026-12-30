@@ -23,8 +23,10 @@ export function buildSemanticKey(nodes: Node<NodeData>[], edges: Edge<EdgeData>[
         const params = resolveParams(def, n.data.params)
         paramCount = params.length
         for (const p of params) {
-          if (p.updateMode === 'recompile')
-            structural[p.id] = n.data.params?.[p.id] ?? p.default
+          if (p.updateMode === 'recompile') {
+            const value = n.data.params?.[p.id] ?? p.default
+            structural[p.id] = p.structure ? p.structure(value) : value
+          }
         }
       }
       // Carry the param count alongside `structural` (not folded into it):

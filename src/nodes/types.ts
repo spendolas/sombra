@@ -92,6 +92,14 @@ export interface NodeParameter {
    */
   updateMode: 'recompile' | 'uniform' | 'renderer'
   /**
+   * For a 'recompile' param whose value holds more than the code depends on:
+   * the part it does depend on. Only a change in that part recompiles. The rest
+   * must reach the shader through uniform params (the ramp nodes' stops).
+   */
+  structure?: (value: unknown) => unknown
+  /** false = a uniform that is never an embed knob. */
+  knob?: false
+  /**
    * Extra fields copied onto this param's embed knob (src/embed/manifest.ts).
    * Used by the ramp stops (ramp-stops.ts): `group: 'stops'`, `index` = order
    * by position, `position` = the stop's position at publish time.

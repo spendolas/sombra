@@ -183,6 +183,7 @@ export function buildManifestWithClashes(
     // silently dropped its knob.
     const param = def ? resolveParams(def, nodeById.get(u.nodeId)?.data.params).find((p) => p.id === u.paramId) : undefined
     if (!param) continue // no metadata → skip (defensive)
+    if (param.knob === false) continue
 
     const nodeName = nodeNames.get(u.nodeId) ?? 'node'
     const nodeSlug = slugify(nodeName) || 'node'

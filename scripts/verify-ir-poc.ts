@@ -164,7 +164,7 @@ function ctx(
 }
 
 /**
- * The inputs the compilers hand a ramp node for its stop colours: one uniform
+ * The inputs the compilers hand a ramp node for its stops: one uniform
  * per hidden stop param, named exactly as glsl-generator/ir-compiler name them
  * (`uniformName(sanitizedId, param.id)`), derived from the node's own
  * dynamicParams — the same param set the compilers resolve.
@@ -173,7 +173,7 @@ function stopInputs(def: { dynamicParams?: (p: Record<string, unknown>) => Array
   nodeId: string, params: Record<string, unknown>): Record<string, string> {
   const out: Record<string, string> = {}
   for (const p of def.dynamicParams!(params)) {
-    if (p.id.startsWith('stop_') && p.updateMode === 'uniform' && !p.connectable) out[p.id] = uniformName(nodeId.replace(/-/g, '_'), p.id)
+    if (/^stop(pos|mid)?_/.test(p.id) && p.updateMode === 'uniform' && !p.connectable) out[p.id] = uniformName(nodeId.replace(/-/g, '_'), p.id)
   }
   return out
 }
@@ -901,7 +901,7 @@ function verify(
     console.log(`  [FAIL] GLSL: expected vec4 init assignment. Got:\n    ${refGLSL}`)
     gradOk = false
   }
-  if (!/node_grad_ppp666_color = mix\(node_grad_ppp666_color, u_grad_ppp666_stop_s1, smoothstep\(0\.0, 1\.0, grad_field_grad_ppp666\)\);/.test(refGLSL)) {
+  if (!/node_grad_ppp666_color = mix\(node_grad_ppp666_color, u_grad_ppp666_stop_s1, smoothstep\(u_grad_ppp666_stoppos_s0, u_grad_ppp666_stoppos_s1, grad_field_grad_ppp666\)\);/.test(refGLSL)) {
     console.log(`  [FAIL] GLSL: expected vec4 mix() carrying alpha over field. Got:\n    ${refGLSL}`)
     gradOk = false
   }
@@ -916,7 +916,7 @@ function verify(
     console.log(`  [FAIL] IR->WGSL: expected vec4f init. Got:\n    ${irWGSL}`)
     gradOk = false
   }
-  if (!/node_grad_ppp666_color = mix\(node_grad_ppp666_color, u_grad_ppp666_stop_s1, smoothstep\(0\.0, 1\.0, grad_field_grad_ppp666\)\);/.test(irWGSL)) {
+  if (!/node_grad_ppp666_color = mix\(node_grad_ppp666_color, u_grad_ppp666_stop_s1, smoothstep\(u_grad_ppp666_stoppos_s0, u_grad_ppp666_stoppos_s1, grad_field_grad_ppp666\)\);/.test(irWGSL)) {
     console.log(`  [FAIL] IR->WGSL: expected vec4f mix() carrying alpha over field. Got:\n    ${irWGSL}`)
     gradOk = false
   }
@@ -1199,7 +1199,7 @@ function verify(
     console.log(`  [FAIL] GLSL: expected vec4 init assignment. Got:\n    ${refGLSL}`)
     rampOk = false
   }
-  if (!/node_ramp_fff666_color = mix\(node_ramp_fff666_color, u_ramp_fff666_stop_s1, smoothstep\(0\.0, 1\.0, node_grad_aaa_value\)\);/.test(refGLSL)) {
+  if (!/node_ramp_fff666_color = mix\(node_ramp_fff666_color, u_ramp_fff666_stop_s1, smoothstep\(u_ramp_fff666_stoppos_s0, u_ramp_fff666_stoppos_s1, node_grad_aaa_value\)\);/.test(refGLSL)) {
     console.log(`  [FAIL] GLSL: expected vec4 mix() carrying alpha. Got:\n    ${refGLSL}`)
     rampOk = false
   }
@@ -1214,7 +1214,7 @@ function verify(
     console.log(`  [FAIL] IR->WGSL: expected vec4f init. Got:\n    ${irWGSL}`)
     rampOk = false
   }
-  if (!/node_ramp_fff666_color = mix\(node_ramp_fff666_color, u_ramp_fff666_stop_s1, smoothstep\(0\.0, 1\.0, node_grad_aaa_value\)\);/.test(irWGSL)) {
+  if (!/node_ramp_fff666_color = mix\(node_ramp_fff666_color, u_ramp_fff666_stop_s1, smoothstep\(u_ramp_fff666_stoppos_s0, u_ramp_fff666_stoppos_s1, node_grad_aaa_value\)\);/.test(irWGSL)) {
     console.log(`  [FAIL] IR->WGSL: expected vec4f mix() carrying alpha. Got:\n    ${irWGSL}`)
     rampOk = false
   }
@@ -1319,7 +1319,7 @@ function verify(
           const ramp = isRamp ? txt : txt.slice(txt.indexOf(`node_${sid}_color`))
           if (literalVec4.test(ramp)) problems.push(`${path}: a baked vec4 colour literal survives`)
           if ((ramp.match(/\bmix\(/g) ?? []).length !== stops.length - 1) problems.push(`${path}: ${(ramp.match(/\bmix\(/g) ?? []).length} mix() for ${stops.length} stops`)
-          if (setName === 'samepos' && interp !== 'constant' && !/step\(0\.5,/.test(ramp)) problems.push(`${path}: same-position pair not a hard step`)
+          if (setName === 'samepos' && interp !== 'constant' && !new RegExp(`\\bstep\\(u_${sid}_stoppos_s${byPos.filter((s) => s.position === 0.5)[1].k},`).test(ramp)) problems.push(`${path}: same-position pair not a hard step`)
         }
         if (problems.length) { console.log(`  [FAIL] ${nodeLabel}/${setName}/${interp}: ${problems.join('; ')}`); failed++ }
         else { console.log(`  [PASS] ${nodeLabel}/${setName}/${interp}: ${stops.length} stop uniforms, position order, no literals`); passed++ }
