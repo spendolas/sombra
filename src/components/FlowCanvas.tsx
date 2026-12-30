@@ -14,6 +14,7 @@ import { makeNodeId } from '../utils/node-id'
 import { useZoomShortcuts } from '@/components/use-canvas-zoom'
 import { ZoomSlider } from '@/components/zoom-slider'
 import { NodesPanelOverlay } from '@/components/NodesPanelOverlay'
+import { CanvasBackgroundControls } from '@/components/CanvasBackgroundPreview'
 import { CrossBackground } from '@/components/CrossBackground'
 import { getFitViewPadding } from '@/components/nodes-panel-layout'
 import { useSettingsStore } from '@/stores/settingsStore'
@@ -187,6 +188,8 @@ export function FlowCanvas({
   }, [getViewport, setViewport])
 
   const edgeTypes = EDGE_TYPES
+  // The preview is the canvas background: let it show through, without the grid.
+  const overPicture = useSettingsStore((s) => s.previewMode === 'background')
 
   // Track whether a reconnect succeeded
   const reconnectSuccessful = useRef(false)
@@ -453,10 +456,11 @@ export function FlowCanvas({
       minZoom={0.1}
       maxZoom={4}
       proOptions={{ hideAttribution: true }}
-      style={{ width: '100%', height: '100%', backgroundColor: 'var(--surface)' }}
+      style={{ width: '100%', height: '100%', backgroundColor: overPicture ? 'transparent' : 'var(--surface)' }}
     >
-      <CrossBackground gap={64} armLength={3} lineWidth={1} />
+      {!overPicture && <CrossBackground gap={64} armLength={3} lineWidth={1} />}
       <NodesPanelOverlay />
+      {overPicture && <CanvasBackgroundControls />}
       <ZoomSlider position="bottom-left" />
       <MiniMap
         className={ds.miniMap.root}

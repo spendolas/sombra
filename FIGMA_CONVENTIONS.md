@@ -169,7 +169,7 @@ Note: `Content=text, Style=solid` variants do not exist in Figma.
 
 | Figma Property | Figma Values | React Prop | React Type | Match Status |
 |---|---|---|---|---|
-| N/A | N/A | `previewMode` (from store) | `'docked' \| 'fullwindow' \| 'floating'` | **No Figma variant** — The Figma node `282:627` is a plain FRAME, not a COMPONENT_SET. It has no variant properties. In React, the toolbar derives its state from the Zustand settings store (`previewMode` + `splitDirection`). Active buttons get `ds.button.ghostActive`; inactive get `ds.button.ghost`. |
+| N/A | N/A | `previewMode` (from store) | `'docked' \| 'fullwindow' \| 'floating' \| 'background'` | **No Figma variant** — The Figma node `282:627` is a plain FRAME, not a COMPONENT_SET. It has no variant properties. In React, the toolbar derives its state from the Zustand settings store (`previewMode` + `splitDirection`). Active buttons get `ds.button.ghostActive`; inactive get `ds.button.ghost`. |
 
 ---
 

@@ -31,6 +31,8 @@ const NODE_TYPES = { shaderNode: ShaderNode } as const
 import { FlowCanvas } from './components/FlowCanvas'
 import { PreviewPanel } from './components/PreviewPanel'
 import { FloatingPreview } from './components/FloatingPreview'
+import { CanvasBackgroundPreview } from './components/CanvasBackgroundPreview'
+import { GizmoLayer } from './components/GizmoLayer'
 import { FullWindowOverlay } from './components/FullWindowOverlay'
 import { PreviewGizmoOverlay } from './components/PreviewGizmoOverlay'
 import { SrtGizmoOverlay } from './components/SrtGizmoOverlay'
@@ -166,6 +168,7 @@ function App() {
   const dockTargetRef = useRef<HTMLDivElement>(null)
   const floatTargetRef = useRef<HTMLDivElement>(null)
   const fullTargetRef = useRef<HTMLDivElement>(null)
+  const backgroundTargetRef = useRef<HTMLDivElement>(null)
 
   // Preview mode state
   const previewMode = useSettingsStore((s) => s.previewMode)
@@ -421,6 +424,7 @@ function App() {
       docked: dockTargetRef.current,
       floating: floatTargetRef.current,
       fullwindow: fullTargetRef.current,
+      background: backgroundTargetRef.current,
     }
     const target = targetMap[previewMode]
     if (target && canvas.parentElement !== target) {
@@ -637,6 +641,8 @@ function App() {
         <ResizablePanelGroup direction={splitDirection} className={isDocked && splitSwapped ? (splitDirection === 'vertical' ? '!flex-col-reverse' : '!flex-row-reverse') : undefined} onLayoutChanged={(layout) => { if (layout.preview != null) setSplitPct(splitDirection, layout.preview) }}>
           <ResizablePanel id="canvas" defaultSize={isDocked ? `${100 - splitPct}%` : '100%'} minSize="30%">
             <div className="relative w-full h-full">
+              {/* Behind the nodes; its controls live in FlowCanvas, above them */}
+              {previewMode === 'background' && <CanvasBackgroundPreview targetRef={backgroundTargetRef} />}
               <FlowCanvas
                 nodes={nodes}
                 edges={edges}
@@ -670,20 +676,24 @@ function App() {
 
         {/* Preview gizmo overlay — draggable control points for the selected
             node's gizmo (if any), tracking the live canvas rect across all
-            three preview targets regardless of previewMode. */}
-        <PreviewGizmoOverlay
-          dockTargetRef={dockTargetRef}
-          floatTargetRef={floatTargetRef}
-          fullTargetRef={fullTargetRef}
-        />
+            preview targets regardless of previewMode. */}
+        <GizmoLayer>
+          <PreviewGizmoOverlay
+            dockTargetRef={dockTargetRef}
+            floatTargetRef={floatTargetRef}
+            fullTargetRef={fullTargetRef}
+            backgroundTargetRef={backgroundTargetRef}
+          />
 
-        {/* SRT transform gizmo — plain v0 (QA the one-storage SRT model);
-            resolveSRT() owns all the math. Toggled from the preview toolbar. */}
-        <SrtGizmoOverlay
-          dockTargetRef={dockTargetRef}
-          floatTargetRef={floatTargetRef}
-          fullTargetRef={fullTargetRef}
-        />
+          {/* SRT transform gizmo — plain v0 (QA the one-storage SRT model);
+              resolveSRT() owns all the math. Toggled from the preview toolbar. */}
+          <SrtGizmoOverlay
+            dockTargetRef={dockTargetRef}
+            floatTargetRef={floatTargetRef}
+            fullTargetRef={fullTargetRef}
+            backgroundTargetRef={backgroundTargetRef}
+          />
+        </GizmoLayer>
 
         {/* Command palette overlay */}
         {commandPaletteOpen && (

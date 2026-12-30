@@ -41,11 +41,12 @@ interface SrtGizmoOverlayProps {
   dockTargetRef: RefObject<HTMLDivElement | null>
   floatTargetRef: RefObject<HTMLDivElement | null>
   fullTargetRef: RefObject<HTMLDivElement | null>
+  backgroundTargetRef: RefObject<HTMLDivElement | null>
 }
 
 type DragKind = 'free' | 'x' | 'y' | 'rotate' | 'scale'
 
-export function SrtGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetRef }: SrtGizmoOverlayProps) {
+export function SrtGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetRef, backgroundTargetRef }: SrtGizmoOverlayProps) {
   const previewMode = useSettingsStore((s) => s.previewMode)
   // Global coords-view switch (GizmoViewControl): 'off' hides the gizmo;
   // 'world'/'node' pick the frame the axes (and slider display) resolve in.
@@ -116,6 +117,7 @@ export function SrtGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetRef }
       docked: dockTargetRef.current,
       floating: floatTargetRef.current,
       fullwindow: fullTargetRef.current,
+      background: backgroundTargetRef.current,
     }
     const canvas = targetMap[previewMode]?.querySelector('canvas') ?? null
     canvasElRef.current = canvas
@@ -136,7 +138,7 @@ export function SrtGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetRef }
       window.removeEventListener('resize', updateRect)
       window.removeEventListener('scroll', updateRect, true)
     }
-  }, [active, previewMode, dockTargetRef, floatTargetRef, fullTargetRef])
+  }, [active, previewMode, dockTargetRef, floatTargetRef, fullTargetRef, backgroundTargetRef])
 
   useEffect(() => {
     if (!active) return
@@ -282,13 +284,13 @@ export function SrtGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetRef }
       {r.has.translate && (
         <>
           <div
-            className="absolute nodrag pointer-events-auto touch-none rounded-full cursor-grab"
+            className="absolute nodrag nopan pointer-events-auto touch-none rounded-full cursor-grab"
             style={{ left: tipX.x, top: tipX.y, width: 11, height: 11, background: AXIS_X_COLOR, transform: 'translate(-50%, -50%)' }}
             onPointerDown={startDrag('x')}
             title={`Offset along ${r.space} X`}
           />
           <div
-            className="absolute nodrag pointer-events-auto touch-none rounded-full cursor-grab"
+            className="absolute nodrag nopan pointer-events-auto touch-none rounded-full cursor-grab"
             style={{ left: tipY.x, top: tipY.y, width: 11, height: 11, background: AXIS_Y_COLOR, transform: 'translate(-50%, -50%)' }}
             onPointerDown={startDrag('y')}
             title={`Offset along ${r.space} Y`}
@@ -299,7 +301,7 @@ export function SrtGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetRef }
       {/* Scale handle (square) */}
       {showScale && (
         <div
-          className={cn('absolute nodrag pointer-events-auto touch-none', ds.gizmo.handle, 'rounded-none')}
+          className={cn('absolute nodrag nopan pointer-events-auto touch-none', ds.gizmo.handle, 'rounded-none')}
           style={{ left: scaleHandle.x, top: scaleHandle.y, transform: 'translate(-50%, -50%)' }}
           onPointerDown={startDrag('scale')}
           title="Scale"
@@ -309,7 +311,7 @@ export function SrtGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetRef }
       {/* Rotate handle (dot on the ring) */}
       {showRotate && (
         <div
-          className={cn('absolute nodrag pointer-events-auto touch-none', ds.gizmo.handle)}
+          className={cn('absolute nodrag nopan pointer-events-auto touch-none', ds.gizmo.handle)}
           style={{ left: rotHandle.x, top: rotHandle.y, transform: 'translate(-50%, -50%)' }}
           onPointerDown={startDrag('rotate')}
           title="Rotate (Shift = 15° snap)"
@@ -320,7 +322,7 @@ export function SrtGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetRef }
           it would sit on top of the start point; the axis tips still move it. */}
       {r.has.translate && !definition?.gizmo?.points.length && (
         <div
-          className={cn('absolute nodrag pointer-events-auto touch-none', ds.gizmo.center)}
+          className={cn('absolute nodrag nopan pointer-events-auto touch-none', ds.gizmo.center)}
           style={{ left: cx, top: cy, transform: 'translate(-50%, -50%)', cursor: moveCursor() }}
           onPointerDown={startDrag('free')}
           title="Offset (free)"
