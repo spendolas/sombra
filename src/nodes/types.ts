@@ -32,6 +32,8 @@ export interface PortDefinition {
    * handle.
    */
   internal?: boolean
+  /** An effect's Field input: strength is the source's brightness times its alpha (field/field-input.ts). */
+  isField?: boolean
 }
 
 /**
@@ -68,6 +70,8 @@ export interface NodeParameter {
   connectable?: boolean                              // If true, renders as wirable handle + inline slider
   /** With portsRenderedByComponent: the node's own body draws this control, so skip the generic row. */
   drawnByBody?: boolean
+  /** The value at which this setting does nothing. A wired Field input slides the setting from here to its own value. */
+  fieldRest?: number
   hidden?: boolean                                   // If true, param is not rendered in UI (internal state)
   warnAbove?: number                                  // Show performance hint when unwired value exceeds this
   warnHint?: string                                   // Extra advisory line shown under the warnAbove message (e.g. name a cheaper node)
@@ -121,6 +125,8 @@ export interface GLSLContext {
    *  and the node has a vec2 output: that same position in y-down pattern space. A node
    *  exporting a coordinate derives it from this and keeps sampling from native `coords`. */
   coordsYDown?: string
+  /** Set only when the node's Field input is wired: the 0..1 strength. The settings are already scaled by it. */
+  fieldStrength?: string
   /** True when compiling for a node mini-preview thumbnail (fixed 80×80, centre
    *  anchor). Nodes may render a canonical, placement-independent view — e.g. the
    *  gradient shows itself centred + fitted rather than at its pinned position. */

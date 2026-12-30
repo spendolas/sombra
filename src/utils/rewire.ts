@@ -20,7 +20,8 @@ import { resolveParams, userInputs } from '../nodes/resolve-dynamic'
 
 /** The ports that carry a node's content. Math has no input ports: it names the params that are. */
 function contentInputs(def: NodeDefinition, params: Record<string, unknown>): Array<{ id: string; type: PortType; default?: unknown }> {
-  const inputs = userInputs(def, params)
+  // A Field says where the effect applies: it is never the picture passing through.
+  const inputs = userInputs(def, params).filter((p) => !p.isField)
   if (inputs.length > 0 || !def.previewPorts) return inputs
   const ids = new Set(def.previewPorts(params))
   return resolveParams(def, params)

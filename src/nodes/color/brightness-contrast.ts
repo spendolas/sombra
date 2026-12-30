@@ -3,6 +3,7 @@
  */
 
 import type { NodeDefinition } from '../types'
+import { FIELD_INPUT } from '../field/field-input'
 import { variable, binary, literal, declare, construct, swizzle } from '../../compiler/ir/types'
 
 export const brightnessContrastNode: NodeDefinition = {
@@ -18,6 +19,7 @@ export const brightnessContrastNode: NodeDefinition = {
       type: 'color',
       default: [0.5, 0.5, 0.5],
     },
+    FIELD_INPUT,
   ],
 
   outputs: [
@@ -30,7 +32,7 @@ export const brightnessContrastNode: NodeDefinition = {
 
   params: [
     {
-      id: 'brightness',
+      id: 'brightness', fieldRest: 0,
       label: 'Brightness',
       type: 'float',
       default: 0.0,
@@ -41,7 +43,7 @@ export const brightnessContrastNode: NodeDefinition = {
       updateMode: 'uniform',
     },
     {
-      id: 'contrast',
+      id: 'contrast', fieldRest: 0,
       label: 'Contrast',
       type: 'float',
       default: 0.0,

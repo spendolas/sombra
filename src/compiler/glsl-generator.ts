@@ -8,14 +8,16 @@
  */
 
 import type { Node, Edge } from '@xyflow/react'
-import type { NodeData, EdgeData, GLSLContext, UniformSpec } from '../nodes/types'
+import type { NodeData, EdgeData, GLSLContext, PortType, UniformSpec } from '../nodes/types'
 import { nodeRegistry } from '../nodes/registry'
 import { resolveParams } from '../nodes/resolve-dynamic'
 import { topologicalSort, hasCycles } from './topological-sort'
 import { coerceType } from '../nodes/type-coercion'
+import { applyField } from '../nodes/field/field-input'
 import { expandMultiPassNodes, baseNodeId } from './expand-passes'
 import { resolvePassResolution, resolveOutputPassResolution } from './pass-resolution'
 import { emitSRT } from './ir/srt'
+import { lowerStmtToGLSL } from './ir/glsl-backend'
 import type { IRSpatialTransform } from './ir/types'
 import { nodesFeeding } from './reachability'
 import { assignTextureSlots, type PassLiveness } from './texture-slots'
@@ -461,6 +463,7 @@ export function generateNodeGlsl(
   const sanitizedNodeId = nodeId.replace(/-/g, '_')
   const preambleLines: string[] = []
   const textureSamplers: Record<string, string> = {}
+  let fieldSource: { name: string; type: PortType } | undefined
 
   // Texture boundary ports for this node (multi-pass)
   const boundariesForNode = textureBoundaries?.filter(b => b.consumerId === nodeId) || []
@@ -496,6 +499,7 @@ export function generateNodeGlsl(
       )
       if (sourcePort) {
         const sourceVarName = `node_${edge.source.replace(/-/g, '_')}_${edge.sourceHandle}`
+        if (inputPort.isField) fieldSource = { name: sourceVarName, type: sourcePort.type }
         if (sourcePort.type !== inputPort.type) {
           inputs[inputPort.id] = coerceType(sourceVarName, sourcePort.type, inputPort.type)
         } else {
@@ -587,6 +591,9 @@ export function generateNodeGlsl(
     inputs[param.id] = uName
   }
 
+  const field = fieldSource && applyField(sanitizedNodeId, resolveParams(definition, node.data.params), fieldSource, inputs)
+  if (field) preambleLines.push(...field.statements.map((s) => lowerStmtToGLSL(s, '')))
+
   // Framework SRT injection + own-content coordinate (see ir-compiler for the
   // full rationale — the two paths mirror each other).
   let spatialCoords: string | undefined
@@ -647,6 +654,7 @@ export function generateNodeGlsl(
     imageSamplers,
     spatialCoords,
     coordsYDown,
+    fieldStrength: field?.strength,
     isPreview,
   }
 

@@ -13,6 +13,7 @@ import {
 } from '../../compiler/ir/types'
 import { lowerStmtToGLSL } from '../../compiler/ir/glsl-backend'
 import { WIRED_PARAM } from '../../compiler/graph-prep'
+import { colorStrength } from './field-input'
 import { curveStatements, normalizeCurve } from './curve'
 
 export const FIELD_PARAMS: NodeParameter[] = [
@@ -79,10 +80,7 @@ function build(ctx: Pick<IRContext, 'nodeId' | 'inputs' | 'outputs' | 'params' |
     const px = op2('+', op2('*', v('u_resolution'), half), op2('*', v(e), vec(op('*', short, f(0.5)))))
     out.push(
       declare(n('t'), 'vec4', textureSample(sampler!, op2('/', nativeToYDown(px), v('u_viewport')), 'vec4', f(0))),
-      declare(n('q'), 'float', op('*', op('*',
-        call('dot', [swizzle(v(n('t')), 'xyz', 'vec3'), literal('vec3', [0.2126, 0.7152, 0.0722])], 'float'),
-        swizzle(v(n('t')), 'w', 'float')),
-      call('step', [reach, f(1)], 'float'))),
+      declare(n('q'), 'float', op('*', colorStrength(v(n('t'))), call('step', [reach, f(1)], 'float'))),
     )
   } else {
     out.push(declare(n('q'), 'float',
@@ -131,7 +129,7 @@ export const fieldNode: NodeDefinition = {
   description: 'Where an effect applies, and how strongly it fades out',
   portsRenderedByComponent: true,
   inputs: [
-    { id: 'shape', label: 'Shape', type: 'color', textureInput: true, default: [0, 0, 0, 1] },
+    { id: 'shape', label: 'Source', type: 'color', textureInput: true, default: [0, 0, 0, 1] },
     { id: 'position', label: 'Position', type: 'vec2', default: [0.5, 0.5] },
     { id: 'curve', label: 'Falloff Curve', type: 'curve' },
   ],

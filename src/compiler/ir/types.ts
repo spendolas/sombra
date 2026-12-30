@@ -421,6 +421,8 @@ export interface IRContext {
    * GLSLContext.
    */
   readonly coordsYDown?: string
+  /** Set only when the node's Field input is wired: the 0..1 strength. The settings are already scaled by it. */
+  readonly fieldStrength?: string
 }
 
 // ---------------------------------------------------------------------------
