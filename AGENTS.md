@@ -137,6 +137,8 @@ npm run verify:node-sections-ui # Transform gathered wires, open-on-drag (mouse+
 npm run verify:image-on-load-ui # saved image shows after a reload without touching the canvas, both backends (Chrome)
 npm run verify:image-crop-ui # Image node: SVG upload, crop editor drags, undo, reset, no recompile — live editor (Chrome)
 npm run verify:image-effects:gpu # Displace, Glitch, crop, Hue / Saturation, Trig phase, fractal Noise, Shape, Dither shapes: pixels on both backends (Chrome)
+npm run verify:curve                           # curve handles: the shader's pieces follow the true bezier; coordinates to text and back
+npm run verify:curve-editor-ui                 # curve editor: drag handles, point types, paste / copy coordinates, undo, picture follows — live editor (Chrome)
 npm run verify:field:gpu                       # Field, falloff curve, Pointer, Pixelate driven by a Field: pixels against the maths, both backends (Chrome)
 npm run verify:picture-parity:gpu              # every effect and pattern draws the same picture on both backends: scenes built from the registry (Chrome)
 npm run verify:node-previews-ui               # node previews show their own node, current state: edit mid-compile, deleted node, late frame, rejected draw, deep chains (Chrome)

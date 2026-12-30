@@ -291,7 +291,7 @@ are documented in [`docs/file-drop-formats.md`](docs/file-drop-formats.md).
 | `uv_transform` | UV Transform | `coords` (vec2, auto_uv) | `uv` (vec2) | `srt_scaleX` (connectable), `srt_scaleY` (connectable), `srt_rotate` (connectable), `srt_translateX` (connectable), `srt_translateY` (connectable) |
 | `color_constant` | Color | — | `color` (color, RGBA) | `color` |
 | `mouse` | Pointer | — | `position` (vec2), `velocity` (vec2), `active` (float, shown as Presence), `pressure` (float) | `smoothing` |
-| `curve` | Curve | — | `curve` (curve: points, not a per-pixel value) | `points` |
+| `curve` | Curve | — | `curve` (curve: points, not a per-pixel value) | `points`: `{x, y, kind: 'smooth'\|'corner'\|'step', in?: [dx, dy], out?: [dx, dy]}[]`; `in` / `out` are bezier handles as offsets, left out = automatic |
 | `field` | Field | `shape` (color, textureInput), `position` (vec2), `curve` (curve) | `field` (float) | `shapeType`, `x`, `y`, `size`, `rotate`, `inner`, `strength`, `curve` |
 | `float_constant` | Number | — | `value` (float) | `value` |
 | `vec2_constant` | Vec2 | — | `value` (vec2) | `x`, `y` |

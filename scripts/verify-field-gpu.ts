@@ -180,6 +180,26 @@ async function main() {
         assert(d < 1.5, `${b} is off by ${d.toFixed(2)} of 255`)
       }
     })
+    // Handled curves, against the bezier itself, solved here rather than by curve.ts.
+    const bezier = ([a, b, c, d]: number[], x: number) => {
+      const at = (p: number, q: number, s: number) => 3 * p * s * (1 - s) ** 2 + 3 * q * s * s * (1 - s) + s ** 3
+      let lo = 0, hi = 1
+      for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (at(a, c, m) < x) lo = m; else hi = m }
+      return Math.min(1, Math.max(0, at(b, d, lo)))
+    }
+    for (const n of [[0.83, 0, 0.17, 1], [0.34, 1.56, 0.64, 1], [0, 1, 0, 1], [0.7, -0.6, 0.3, 1.6]]) test(`a curve with handles (${n}) matches the bezier`, async () => {
+      const curve: CurvePoint[] = [{ x: 0, y: 0, kind: 'smooth', out: [n[0], n[1]] }, { x: 1, y: 1, kind: 'smooth', in: [n[2] - 1, n[3] - 1] }]
+      const want: number[] = []
+      for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+        const v = 255 * bezier(n, Math.max(0, 1 - Math.hypot(i + 0.5 - S / 2, j + 0.5 - S / 2) / 55))
+        want.push(v, v, v, 255)
+      }
+      assert(diff(want, expected({ size: 110, curve: CURVE_PRESETS[0].items[1].points })) > 2, 'the handles change nothing, so this proves nothing')
+      for (const b of BACKENDS) {
+        const d = diff(await draw(b, [['f', 'field', { size: 110, curve }]], [['f', 'field', 'out', 'color']]), want)
+        assert(d < 1, `${b} is off by ${d.toFixed(2)} of 255`)
+      }
+    })
     const two = CURVE_PRESETS.flatMap((g) => g.items).find((p) => p.name === 'Two Rings')!.points
     test('a wired Curve node wins over the Field\'s own curve', async () => {
       for (const b of BACKENDS) {
