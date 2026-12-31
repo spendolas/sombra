@@ -11,7 +11,7 @@ import { STOPS_PARAM, rampStatements, stopParams } from './ramp-stops'
 
 const STATIC_PARAMS: NodeParameter[] = [
   {
-    id: 'interpolation',
+    id: 'interpolation', drawnByBody: true,
     label: 'Interpolation',
     type: 'enum',
     default: 'smooth',

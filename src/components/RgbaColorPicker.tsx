@@ -154,6 +154,10 @@ interface Props {
   className?: string
   /** optional icon overlaid on the popover trigger swatch (e.g. 'pipette' for the export matte) */
   triggerIcon?: IconName
+  /** the popover trigger as a chip with the hex value written on it, as wide as its row */
+  triggerHex?: boolean
+  /** something beside the trigger that the open popover must not cover */
+  keepClear?: React.RefObject<HTMLElement | null>
 }
 
 /** One channel's number. A plain number applies as it is typed, a sum on Enter or leaving the field. */
@@ -184,7 +188,7 @@ function ChannelField({ label, value, max, onChange }: { label: string; value: n
   )
 }
 
-export function RgbaColorPicker({ value, onChange, mode = 'popover', showAlpha = true, label, className, triggerIcon }: Props) {
+export function RgbaColorPicker({ value, onChange, mode = 'popover', showAlpha = true, label, className, triggerIcon, triggerHex = false, keepClear }: Props) {
   const inline = mode === 'inline'
   const [hsv, setHsv] = useState<Hsv>(() => rgbToHsv(value[0], value[1], value[2]))
   const [view, setView] = useState<View>('hex')
@@ -233,16 +237,21 @@ export function RgbaColorPicker({ value, onChange, mode = 'popover', showAlpha =
     if (inline || !open) return
     const t = triggerRef.current, p = popoverRef.current; if (!t || !p) return
     const tr = t.getBoundingClientRect(), pr = p.getBoundingClientRect()
-    let top = tr.bottom + TRIGGER_GAP
+    const keep = keepClear?.current?.getBoundingClientRect()
+    let top = tr.bottom + TRIGGER_GAP, left = tr.left
     if (top + pr.height > window.innerHeight - VIEWPORT_MARGIN) {
-      const above = tr.top - TRIGGER_GAP - pr.height
-      top = above >= VIEWPORT_MARGIN ? above : Math.max(VIEWPORT_MARGIN, window.innerHeight - VIEWPORT_MARGIN - pr.height)
+      const above = Math.min(tr.top, keep?.top ?? tr.top) - TRIGGER_GAP - pr.height
+      if (above >= VIEWPORT_MARGIN) top = above
+      else {
+        top = Math.max(VIEWPORT_MARGIN, window.innerHeight - VIEWPORT_MARGIN - pr.height)
+        // No room above or below: beside it.
+        if (keep) left = keep.right + VIEWPORT_MARGIN + pr.width <= window.innerWidth - VIEWPORT_MARGIN ? keep.right + VIEWPORT_MARGIN : keep.left - VIEWPORT_MARGIN - pr.width
+      }
     }
-    let left = tr.left
     if (left + pr.width > window.innerWidth - VIEWPORT_MARGIN) left = window.innerWidth - VIEWPORT_MARGIN - pr.width
     left = Math.max(VIEWPORT_MARGIN, left)
     setPos({ top, left })
-  }, [inline, open])
+  }, [inline, open, keepClear])
   useEffect(() => {
     if (inline || !open) return
     const onDown = (e: PointerEvent) => {
@@ -415,18 +424,18 @@ export function RgbaColorPicker({ value, onChange, mode = 'popover', showAlpha =
   )
 
   return (
-    <div ref={rootRef} className={cn('relative nodrag', inline ? 'w-full' : 'w-fit', className)}>
-      {label && <label className="text-handle text-fg-dim">{label}</label>}
+    <div ref={rootRef} className={cn('relative nodrag', inline ? 'w-full' : triggerHex ? 'flex flex-1 min-w-0' : 'w-fit', className)}>
+      {label && !triggerHex && <label className="text-handle text-fg-dim">{label}</label>}
 
       {inline ? (
         <div className={cn(ds.colorPicker.body, 'w-full')}>{panelInner}</div>
       ) : (
-        <ColorSwatch ref={triggerRef} value={[r, g, b, a]} icon={triggerIcon}
+        <ColorSwatch ref={triggerRef} value={[r, g, b, a]} icon={triggerIcon} text={triggerHex ? toHex(rgb, a, a < 1) : undefined}
           onClick={() => (open ? setOpen(false) : openPopover())} aria-label={label ?? 'Color'} />
       )}
 
       {!inline && open && pos && createPortal(
-        <div ref={popoverRef} className={cn(ds.colorPicker.panel, 'fixed z-[1000]')}
+        <div ref={popoverRef} data-slot="color-picker" className={cn(ds.colorPicker.panel, 'fixed z-[1000]')}
           style={{ top: pos.top, left: pos.left }} onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
           {panelInner}
         </div>,

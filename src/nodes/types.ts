@@ -68,7 +68,7 @@ export interface NodeParameter {
   control?: 'anchor-grid' | 'segmented'
   showWhen?: Record<string, string | string[]>        // Only show when other params match (array = any of)
   connectable?: boolean                              // If true, renders as wirable handle + inline slider
-  /** With portsRenderedByComponent: the node's own body draws this control, so skip the generic row. */
+  /** The node's own body (`component`, or portsRenderedByComponent) draws this control, so skip the generic row. */
   drawnByBody?: boolean
   /** The value at which this setting does nothing. A wired Field input slides the setting from here to its own value. */
   fieldRest?: number

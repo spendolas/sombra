@@ -124,13 +124,19 @@ export const ds = {
     innerFrame: "flex flex-col pl-handle-offset pr-handle-offset gap-xs overflow-hidden flex-1",
   },
   gradientEditor: {
-    root: "flex flex-col gap-md",
-    bar: "bg-gradient:linear rounded-md border border-edge cursor-crosshair relative h-input-h",
-    stopMarkers: "relative h-icon-sm",
-    stopHandle: "bg-overlay-scrim rounded-full border-[2px] border-surface-elevated cursor-pointer transition-colors absolute w-handle h-handle hover:border-active",
-    stopHandleSelected: "bg-fg border-[2px] border-surface-elevated shadow-[0_0_4px_1px_rgba(99,102,241,0.8)]",
-    controlsRow: "flex flex-row items-center gap-md overflow-hidden",
-    positionText: "text-mono-value text-fg text-center",
+    root: "flex flex-col gap-sm nodrag nopan",
+    track: "select-none relative h-[42px] touch-none outline-none",
+    bar: "rounded-sm absolute overflow-hidden h-[32px] pointer-events-none inset-x-0 top-[5px] ring-1 ring-edge",
+    pin: "bg-surface-elevated rounded-full border-[2px] border-white absolute overflow-hidden w-[11px] h-[42px] top-0 -translate-x-1/2 cursor-[inherit] outline-none transition-[left] duration-75 motion-reduce:transition-none shadow-[0_0_0_1px_rgba(0,0,0,0.6),0_1px_4px_rgba(0,0,0,0.5)]",
+    pinSelected: "bg-surface-elevated rounded-full border-[2px] border-white absolute z-2 overflow-hidden w-[11px] h-[42px] top-0 -translate-x-1/2 cursor-[inherit] outline-none shadow-[0_0_0_1px_rgba(0,0,0,0.7),0_0_0_3px_var(--indigo)]",
+    pinGhost: "rounded-full border-[2px] border-white absolute overflow-hidden opacity-60 w-[11px] h-[42px] pointer-events-none top-0 -translate-x-1/2",
+    mid: "bg-white absolute z-1 w-[8px] h-[8px] pointer-events-none bottom-[1.5px] -translate-x-1/2 rotate-45 rounded-[1.5px] shadow-[0_0_0_1px_rgba(0,0,0,0.7)]",
+    tip: "bg-surface-elevated rounded-sm border border-edge px-sm text-mono-value text-fg absolute z-5 pointer-events-none -top-[25px] -translate-x-1/2 whitespace-nowrap shadow-md",
+    row: "flex flex-row gap-xs",
+    position: "bg-surface-raised rounded-sm border border-edge px-sm text-mono-value text-fg text-right h-select-h w-[52px] min-w-0 flex-none outline-none focus:border-indigo",
+    labelRow: "flex flex-row justify-between text-handle text-fg-dim pt-2xs",
+    labelValue: "text-fg",
+    presetGroup: "px-sm text-param text-fg-subtle pt-md pb-xs",
   },
   randomDisplay: {
     root: "flex flex-row items-center px-xs gap-md overflow-hidden nodrag",
@@ -156,6 +162,7 @@ export const ds = {
   },
   colorSwatch: {
     root: "bg-surface-alt rounded-sm border border-edge cursor-pointer transition-colors w-6 h-6 hover:border-active",
+    chip: "bg-surface-alt rounded-sm border border-edge text-mono-value cursor-pointer transition-colors h-select-h hover:border-active flex-1 min-w-0",
   },
   nodeParameters: {
     root: "flex flex-col gap-lg",
@@ -400,6 +407,11 @@ export const ds = {
     tooltipHint: "text-param text-fg-subtle",
     tickOut: "bg-warning rounded-xs absolute w-[2px] h-[12px] top-1/2 -translate-x-1/2 -translate-y-1/2",
     valueOut: "text-mono-value text-warning whitespace-nowrap",
+  },
+  copyPasteField: {
+    field: "bg-surface-raised rounded-sm border border-edge px-md text-mono-value text-fg h-select-h w-0 flex-1 min-w-0 text-ellipsis outline-none focus:border-indigo",
+    fieldInvalid: "bg-surface-raised rounded-sm border border-error px-md text-mono-value text-fg h-select-h w-0 flex-1 min-w-0 text-ellipsis outline-none",
+    copyInside: "flex flex-row items-center justify-center text-fg-dim cursor-pointer absolute w-6 hover:text-fg inset-y-0 right-0",
   },
 } as const;
 

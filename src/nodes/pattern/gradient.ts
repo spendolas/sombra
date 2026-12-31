@@ -182,7 +182,7 @@ export const gradientNode: NodeDefinition = {
       showWhen: { drawMode: 'stretch', gradientType: ['radial', 'angular', 'diamond'] },
     },
     {
-      id: 'interpolation',
+      id: 'interpolation', drawnByBody: true,
       label: 'Interpolation',
       type: 'enum',
       default: 'smooth',

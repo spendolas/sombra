@@ -426,7 +426,8 @@ export const ShaderNode = memo(({ id, data }: NodeProps) => {
   // color_constant's `color` param is excluded — its node body IS the inline
   // picker (rendered below), so it must not also appear as a generic row.
   // A node whose body component draws its own input handles also draws the
-  // connectable params beside them; the generic section keeps the rest.
+  // connectable params beside them, and any body draws the params marked
+  // `drawnByBody`; the generic section keeps the rest.
   const portsByComponent = !!definition.portsRenderedByComponent
   const PortsBody = portsByComponent ? NODE_BODIES[definition.type] : undefined
   const bodyParams = allParams.filter(
@@ -434,7 +435,8 @@ export const ShaderNode = memo(({ id, data }: NodeProps) => {
       !p.id.startsWith('srt_') &&
       isParamVisible(p, currentValues, allParams) &&
       !(definition.type === 'color_constant' && p.type === 'color') &&
-      !(portsByComponent && (p.connectable || p.drawnByBody))
+      !(portsByComponent && p.connectable) &&
+      !(p.drawnByBody && (portsByComponent || definition.component))
   )
 
   const connectableIds = new Set(
