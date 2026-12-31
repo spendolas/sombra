@@ -64,6 +64,7 @@ npm run verify:gradient-transform-ui          # Gradient: Scale / Rotate / Offse
 npm run verify:shape-ui                       # Shape: outline and handles lie on the rendered shape and drag, own SVG = built-in circle, reload, embed — live editor, both backends (Chrome)
 npm run verify:convert-fbm-ui                 # opening an old graph offers to turn FBM nodes into Noise: same picture, wires, one undo step — live editor (Chrome)
 npm run verify:floating-preview-ui         # a floating preview saved off screen slides back in at load; docks to the side it covers most (Chrome)
+npm run verify:canvas-background-ui         # preview as the canvas background: fills it, still while panning, nodes and handles above it work, both backends (Chrome)
 npm run verify:rewire                         # deleting a node joins the wires that ran through it: which input passes, chains, one undo step
 npm run verify:canvas-editing-ui              # rename by double-click, Shift-drag snapping, Shift+click select, delete + rewire — live editor (Chrome)
 npm run verify:slider-range-ui                # out-of-range mark on sliders and wired rows; every default inside its range — live editor (Chrome)
@@ -181,7 +182,7 @@ Each node is one file in `src/nodes/<category>/`, registered in `src/nodes/index
 ### State + UI
 
 - Zustand stores: `graphStore` (nodes/edges/undo-redo, persisted), `compilerStore` (shader output/errors), `settingsStore` (layout/preview mode, persisted), `previewStore` (per-node ImageBitmaps).
-- **Preview modes:** docked (vertical/horizontal split), floating (PiP), fullwindow (Esc returns to previous mode). A single `<canvas>` is reparented between target refs via `useEffect` — the effect must depend on both `previewMode` and `splitDirection`. FlowCanvas always stays mounted at the same JSX tree position to prevent viewport jumps.
+- **Preview modes:** docked (vertical/horizontal split), floating (PiP), background (fills the node canvas behind the nodes, gizmo handles between the two), fullwindow (Esc returns to previous mode). A single `<canvas>` is reparented between target refs via `useLayoutEffect` (before the gizmo overlays look for it) — the effect must depend on both `previewMode` and `splitDirection`. FlowCanvas always stays mounted at the same JSX tree position to prevent viewport jumps.
 - Layout: react-resizable-panels — palette (12%) | center | properties (12%); split sizes persisted per direction. Resize handles invisible (`bg-transparent hover:bg-edge-card`), wrapped in `ui/resizable.tsx`.
 - `Cmd+K` command palette for node search.
 

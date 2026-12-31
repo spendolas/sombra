@@ -59,6 +59,7 @@
     "verify:shape-ui": "tsx scripts/verify-shape-ui.ts",
     "verify:convert-fbm-ui": "tsx scripts/verify-convert-fbm-ui.ts",
     "verify:floating-preview-ui": "tsx scripts/verify-floating-preview-ui.ts",
+    "verify:canvas-background-ui": "tsx scripts/verify-canvas-background-ui.ts",
     "verify:rewire": "tsx scripts/verify-rewire.ts",
     "verify:canvas-editing-ui": "tsx scripts/verify-canvas-editing-ui.ts",
     "verify:edit-shortcuts-ui": "tsx scripts/verify-edit-shortcuts-ui.ts",

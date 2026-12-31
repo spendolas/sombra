@@ -51,6 +51,7 @@ export const icons = {
   trash: createIcon('trash', nodes.trash),
   triangleAlert: createIcon('triangleAlert', nodes.triangleAlert),
   undo: createIcon('undo', nodes.undo),
+  wallpaper: createIcon('wallpaper', nodes.wallpaper),
 } as const
 
 export type IconName = keyof typeof icons

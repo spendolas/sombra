@@ -644,7 +644,7 @@ console.log('Params:', noise.params)
 const settings = sombra.stores.settings.getState()
 
 // Switch preview mode
-settings.setPreviewMode('floating')     // or 'docked', 'fullwindow'
+settings.setPreviewMode('floating')     // or 'docked', 'fullwindow', 'background'
 settings.setSplitDirection('horizontal') // or 'vertical' (for docked mode)
 settings.dockPreview('horizontal')       // what the toolbar buttons do: dock; from floating, on the side the preview covers most
 

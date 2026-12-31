@@ -5,7 +5,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-export type PreviewMode = 'docked' | 'fullwindow' | 'floating'
+export type PreviewMode = 'docked' | 'fullwindow' | 'floating' | 'background'
 export type SplitDirection = 'vertical' | 'horizontal'
 export type PreviewBackgroundMode = 'checker' | 'solid' | 'none'
 
