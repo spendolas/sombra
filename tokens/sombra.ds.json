@@ -4231,7 +4231,7 @@
       "nodeFile": "src/nodes/color/hsv-to-rgb.ts"
     },
     "802:1951": {
-      "name": "Hue Shift",
+      "name": "Hue / Saturation",
       "category": "Color",
       "nodeFile": "src/nodes/color/hue-shift.ts"
     },
@@ -4354,6 +4354,26 @@
       "name": "Image",
       "category": "Input",
       "nodeFile": "src/nodes/input/image.ts"
+    },
+    "1064:10931": {
+      "name": "Displace",
+      "category": "Distort",
+      "nodeFile": "src/nodes/distort/displace.ts"
+    },
+    "1064:11026": {
+      "name": "Glitch",
+      "category": "Effect",
+      "nodeFile": "src/nodes/effect/glitch.ts"
+    },
+    "1064:11181": {
+      "name": "Field",
+      "category": "Field",
+      "nodeFile": "src/nodes/field/field.ts"
+    },
+    "1064:11317": {
+      "name": "Curve",
+      "category": "Field",
+      "nodeFile": "src/nodes/field/curve-node.ts"
     }
   },
   "scenes": {
