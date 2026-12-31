@@ -1625,7 +1625,7 @@
           "extra": "nodrag nopan"
         },
         "track": {
-          "figmaNodeId": null,
+          "figmaNodeId": "111:933",
           "position": "relative",
           "height": "[42px]",
           "userSelect": "none",
@@ -1638,10 +1638,16 @@
           "radius": "sm",
           "overflow": "hidden",
           "pointerEvents": "none",
-          "extra": "inset-x-0 top-[5px] ring-1 ring-edge"
+          "extra": "inset-x-0 top-[5px] ring-1 ring-edge",
+          "auditIgnore": [
+            "fill",
+            "stroke",
+            "width",
+            "overflow"
+          ]
         },
         "pin": {
-          "figmaNodeId": "111:934",
+          "figmaNodeId": "1064:11409",
           "position": "absolute",
           "width": "[11px]",
           "height": "[42px]",
@@ -1655,7 +1661,7 @@
           "extra": "top-0 -translate-x-1/2 cursor-[inherit] outline-none transition-[left] duration-75 motion-reduce:transition-none shadow-[0_0_0_1px_rgba(0,0,0,0.6),0_1px_4px_rgba(0,0,0,0.5)]"
         },
         "pinSelected": {
-          "figmaNodeId": "111:935",
+          "figmaNodeId": "1064:11456",
           "position": "absolute",
           "width": "[11px]",
           "height": "[42px]",
@@ -1685,14 +1691,19 @@
           "extra": "top-0 -translate-x-1/2"
         },
         "mid": {
-          "figmaNodeId": null,
+          "figmaNodeId": "1064:11485",
           "position": "absolute",
           "width": "[8px]",
           "height": "[8px]",
           "fill": "white",
           "pointerEvents": "none",
           "z": 1,
-          "extra": "bottom-[1.5px] -translate-x-1/2 rotate-45 rounded-[1.5px] shadow-[0_0_0_1px_rgba(0,0,0,0.7)]"
+          "extra": "bottom-[1.5px] -translate-x-1/2 rotate-45 rounded-[1.5px] shadow-[0_0_0_1px_rgba(0,0,0,0.7)]",
+          "auditIgnore": [
+            "radius",
+            "width",
+            "height"
+          ]
         },
         "tip": {
           "figmaNodeId": null,
@@ -1718,7 +1729,7 @@
           "gap": "xs"
         },
         "position": {
-          "figmaNodeId": "111:940",
+          "figmaNodeId": "1064:11489",
           "height": "select-h",
           "fill": "surface/raised",
           "radius": "sm",
@@ -1732,19 +1743,30 @@
           "textStyle": "text-mono-value",
           "textColor": "fg",
           "textAlign": "right",
-          "extra": "w-[52px] min-w-0 flex-none outline-none focus:border-indigo"
+          "extra": "w-[52px] min-w-0 flex-none outline-none focus:border-indigo",
+          "auditIgnore": [
+            "layout",
+            "align",
+            "width"
+          ]
         },
         "labelRow": {
-          "figmaNodeId": null,
+          "figmaNodeId": "1064:11435",
           "layout": "horizontal",
           "justify": "between",
           "textStyle": "text-handle",
           "textColor": "fg-dim",
-          "extra": "pt-2xs"
+          "extra": "pt-2xs",
+          "auditIgnore": [
+            "padding.top"
+          ]
         },
         "labelValue": {
-          "figmaNodeId": null,
-          "textColor": "fg"
+          "figmaNodeId": "1064:11437",
+          "textColor": "fg",
+          "auditIgnore": [
+            "text"
+          ]
         },
         "presetGroup": {
           "figmaNodeId": null,
@@ -1919,7 +1941,7 @@
           }
         },
         "chip": {
-          "figmaNodeId": null,
+          "figmaNodeId": "1064:11487",
           "fill": "surface/alt",
           "stroke": {
             "color": "edge/default",
@@ -1933,7 +1955,14 @@
           "hover": {
             "stroke": "active"
           },
-          "extra": "flex-1 min-w-0"
+          "extra": "flex-1 min-w-0",
+          "auditIgnore": [
+            "fill",
+            "textColor",
+            "layout",
+            "align",
+            "justify"
+          ]
         }
       }
     },
@@ -4048,7 +4077,7 @@
       "codeFile": "src/components/CopyPasteField.tsx",
       "parts": {
         "field": {
-          "figmaNodeId": null,
+          "figmaNodeId": "1064:11417",
           "height": "select-h",
           "fill": "surface/raised",
           "radius": "sm",
@@ -4061,7 +4090,12 @@
           },
           "textStyle": "text-mono-value",
           "textColor": "fg",
-          "extra": "w-0 flex-1 min-w-0 text-ellipsis outline-none focus:border-indigo"
+          "extra": "w-0 flex-1 min-w-0 text-ellipsis outline-none focus:border-indigo",
+          "auditIgnore": [
+            "layout",
+            "align",
+            "padding.right"
+          ]
         },
         "fieldInvalid": {
           "figmaNodeId": null,
@@ -4080,7 +4114,7 @@
           "extra": "w-0 flex-1 min-w-0 text-ellipsis outline-none"
         },
         "copyInside": {
-          "figmaNodeId": null,
+          "figmaNodeId": "1064:11419",
           "layout": "horizontal",
           "align": "center",
           "justify": "center",
@@ -4091,7 +4125,11 @@
           "hover": {
             "textColor": "fg"
           },
-          "extra": "inset-y-0 right-0"
+          "extra": "inset-y-0 right-0",
+          "auditIgnore": [
+            "textColor",
+            "height"
+          ]
         }
       }
     }

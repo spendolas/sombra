@@ -35,7 +35,7 @@
 | HSV to RGB | `123:1832` | Color | 3 (h, s, v) | 1 (rgb) | 0 | 0 | — |
 | Hue Shift | `802:1951` | Color | 1 (color) | 1 (result) | 1 (shift) | 0 | — |
 | Brightness/Contrast | `123:1833` | Color | 1 (color) | 1 (result) | 2 (brightness, contrast) | 0 | — |
-| Color Ramp | `123:1834` | Color | 1 (value) | 1 (color) | 0 | 0 | ColorRampEditor |
+| Color Ramp | `123:1824` | Color | 1 (value) | 1 (color) | 0 | 0 | ColorRampEditor |
 | Stack | `987:2111` | Color | 1 per layer (`layer_<id>`, color; drawn by the layer list) | 1 (color) | 2 per layer (opacity, mask; drawn by the layer list) | 1 (Blend space, segmented) | StackLayerList (`portsRenderedByComponent`) |
 | Dither | `123:1825` | Effect | 1 (color) | 1 (result) | 2 (pixelSize, dither) | 1 (shape) | — |
 | Quantize UV | `123:1827` | Transform | 0 | 1 (uv) | 1 (pixelSize) | 0 | — |
