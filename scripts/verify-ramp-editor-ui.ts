@@ -3,7 +3,7 @@
  * real pointer, finger and keyboard, down to the picture.
  *
  * Run: npm run verify:ramp-editor-ui   (needs Chrome; CHROME_PATH picks another binary)
- * RENDERER=webgpu runs it on WebGPU, which needs a real GPU. RAMP_SHOTS=<dir> saves screenshots.
+ * BACKEND=webgpu runs it on WebGPU, which needs a real GPU. RAMP_SHOTS=<dir> saves screenshots.
  */
 import { createServer, type ViteDevServer } from 'vite'
 import { chromium, type Browser } from 'playwright-core'
@@ -13,7 +13,7 @@ import type { Interpolation, RampStop } from '../src/nodes/color/ramp-stops'
 
 const ROOT = resolve(import.meta.dirname, '..')
 const SHOTS = process.env.RAMP_SHOTS
-const RENDERER = process.env.RENDERER ?? 'webgl2'
+const BACKEND = process.env.BACKEND ?? 'webgl2'
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any
 type Point = { x: number; y: number }
@@ -33,7 +33,7 @@ async function main() {
     page.on('pageerror', (e) => errors.push(e.message))
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
     await page.addInitScript({ content: 'globalThis.__name = globalThis.__name || ((f) => f);' })
-    await page.goto(`${url}?renderer=${RENDERER}`)
+    await page.goto(BACKEND === 'webgl2' ? `${url}?backend=webgl2` : url)
     await page.waitForFunction(() => !!(window as Any).__sombra?.renderer, null, { timeout: 30000 })
     await page.evaluate(() => {
       const w = window as Any
@@ -121,6 +121,10 @@ async function main() {
     const four = [S('a', 0, '2B1B6B'), S('b', 0.3, 'B5338A'), S('c', 0.7, 'FF6F61'), S('d', 1, 'FFC371')]
     const two = four.filter((s) => s.id === 'a' || s.id === 'd')
 
+    test(`the pictures come from ${BACKEND}`, async () => {
+      const backend = await page.evaluate(() => (window as Any).__sombra.renderer.backend)
+      assert(backend === BACKEND, `they come from ${backend}`)
+    })
     for (const type of ['gradient', 'color_ramp']) {
       test(`${type}: the bar is what the picture gets, in every interpolation`, async () => {
         const hard = [S('a', 0.05, '2B1B6B', 0.75), S('b', 0.4, 'FF6F61'), S('c', 0.4, '0B3954'), S('d', 0.8, 'FFC371', 0.2), S('e', 0.95, '3FD0C9')]
@@ -399,11 +403,11 @@ async function main() {
       assert(inner.length === 0, `saved ${inner}`)
     })
     test('no errors on the page', () => assert(!errors.length, errors.join('; ')))
-    await run('ramp-editor-ui')
+    await run(`ramp-editor-ui (${BACKEND})`)
   } finally {
-    await browser?.close()
-    await server?.close()
+    // Closing Chrome can hang on some Macs after everything has passed.
+    await Promise.race([Promise.all([browser?.close(), server?.close()]), new Promise((r) => setTimeout(r, 5000))])
   }
 }
 
-main().catch((e) => { console.error(e); process.exit(1) })
+main().then(() => process.exit(0)).catch((e) => { console.error(e); process.exit(1) })

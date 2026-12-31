@@ -47,7 +47,7 @@ npm run verify:image-effects:gpu              # Displace, Glitch, crop, Hue / Sa
 npm run verify:curve                           # curve handles: the shader's pieces follow the true bezier; coordinates to text and back
 npm run verify:curve-editor-ui                 # curve editor: drag handles, point types, paste / copy coordinates, undo, picture follows — live editor (Chrome)
 npm run verify:ramp-edit                       # gradient editor, offline: moving, adding, reversing, spacing, presets, gradients to text and back
-npm run verify:ramp-editor-ui                 # gradient editor: bar = picture, pins, midpoints, picker, presets on hover, paste, keyboard, touch, no recompile — live editor (Chrome; RENDERER=webgpu too)
+npm run verify:ramp-editor-ui                 # gradient editor: bar = picture, pins, midpoints, picker, presets on hover, paste, keyboard, touch, no recompile — live editor (Chrome; BACKEND=webgpu too)
 npm run verify:field:gpu                       # Field, falloff curve, Pointer, every effect with a Field input (full, off, between, any source): pixels against the maths, both backends (Chrome)
 npm run verify:picture-parity:gpu              # every effect and pattern draws the same picture on both backends: scenes built from the registry (Chrome)
 npm run verify:node-previews-ui               # node previews show their own node, current state: edit mid-compile, deleted node, late frame, rejected draw, deep chains (Chrome)
