@@ -460,7 +460,10 @@ or a 4-tuple `[r, g, b, a]`. A stop may carry an `id` (alphanumeric, unique in
 the node); stops without one resolve to `s0`, `s1`, … by array index, and the
 ramp editor writes ids back on its next edit. Each stop colour compiles to a
 hidden uniform param `stop_<id>` (an embed knob `<node>-stop-<n>`, n by
-position); edit colours through `stops`, not through `stop_*`:
+position); edit colours through `stops`, not through `stop_*`. An optional `mid`
+(0.05 to 0.95, default 0.5) is where the blend to the next stop is halfway. Moving
+a stop or a midpoint only uploads uniforms; a new order, a shared place, or a
+midpoint set or cleared recompiles:
 
 ```js
 sombra.setParams(rampId, {

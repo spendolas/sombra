@@ -229,14 +229,15 @@ type "color"  glslType "vec4"  default [r, g, b, a]  group "stops"  index n  pos
 
 A ramp labelled `site.palette` gives `site-palette-stop-0…`. Set one with
 `handle.set('site-palette-stop-2', [r, g, b, a])` — alpha included, no recompile,
-no extra pass; a 3-tuple is padded to alpha 1 as for any colour knob. Positions
-and the interpolation mode stay **baked** (they decide the sort order and the
-step/smoothstep shape), so a host can recolour and dissolve stops but not move
-them. Interpolation between stops is **straight** RGBA and premultiplication
+no extra pass; a 3-tuple is padded to alpha 1 as for any colour knob. Positions,
+midpoints and the interpolation mode are **not** knobs: the shader is built for
+one order of the stops, and a host could put them out of it. A host can recolour
+and dissolve stops but not move them. Interpolation between stops is **straight** RGBA and premultiplication
 happens only at the Output node: with smooth/linear interpolation a stop at
 alpha 0 still pulls its neighbours' RGB toward its own RGB before its alpha
 weights it; hard-edged (`constant`) ramps are unaffected. Stop uniforms are
-named from internal stop ids (`u_<node>_stop_<id>`) — address stops by key or
+named from internal stop ids (`u_<node>_stop_<id>`, and `_stoppos_<id>` /
+`_stopmid_<id>` for the place and midpoint) — address stops by key or
 `(nodeId, 'stop-<n>')`, never by uniform name. Stop knobs are additive: an old
 (0.1.0) player plays a new artifact unchanged, because uniforms are applied from
 `plan.userUniforms` whatever the manifest says. Gates: `verify:ramp-knobs`

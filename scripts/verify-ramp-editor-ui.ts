@@ -3,7 +3,7 @@
  * real pointer, finger and keyboard, down to the picture.
  *
  * Run: npm run verify:ramp-editor-ui   (needs Chrome; CHROME_PATH picks another binary)
- * RENDERER=webgpu runs it on WebGPU, in a window. RAMP_SHOTS=<dir> saves screenshots.
+ * RENDERER=webgpu runs it on WebGPU, which needs a real GPU. RAMP_SHOTS=<dir> saves screenshots.
  */
 import { createServer, type ViteDevServer } from 'vite'
 import { chromium, type Browser } from 'playwright-core'
@@ -26,7 +26,7 @@ async function main() {
     await server.listen()
     const url = server.resolvedUrls?.local[0]
     if (!url) throw new Error('vite gave no local URL')
-    browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, channel: process.env.CHROME_PATH ? undefined : 'chrome', headless: RENDERER === 'webgl2' })
+    browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, channel: process.env.CHROME_PATH ? undefined : 'chrome', headless: true })
     const ctx = await browser.newContext({ viewport: { width: 1400, height: 1000 }, deviceScaleFactor: SHOTS ? 2 : 1, hasTouch: true, permissions: ['clipboard-read', 'clipboard-write'] })
     const page = await ctx.newPage()
     const errors: string[] = []

@@ -98,6 +98,9 @@ That's it. The node appears in the palette, compiles to GLSL, and renders on the
 | `connectable` | `boolean` | No | If true, renders as wirable handle + inline slider |
 | `showWhen` | `Record<string, string>` | No | Only visible when other params match values |
 | `hidden` | `boolean` | No | If true, stored in data but not rendered |
+| `drawnByBody` | `boolean` | No | The node's own body draws this control, so there is no generic row for it |
+| `structure` | `(value) => unknown` | No | With `updateMode: 'recompile'`: the part of the value the code depends on. A change that leaves it equal only uploads uniforms |
+| `knob` | `false` | No | Keeps a uniform param out of the embed manifest |
 
 ### Port types
 
@@ -339,13 +342,17 @@ when another stored param is its source of truth.
 **See:** `src/nodes/color/stack.ts`.
 
 **Color Ramp / Gradient stops** use the same mechanism: `dynamicParams` returns
-the static params plus one hidden `color` param per stop
-(`stop_<stopId>`, `updateMode: 'uniform'`, `default` = the stop's RGBA, label
-`Stop <n>` by position, `knobMeta: { group: 'stops', index, position }` for the
-embed manifest) — `stopColorParams()` in `src/nodes/color/ramp-stops.ts`.
-`params.stops` stays the only stored copy; glsl()/ir() read each colour through
-`stopUniform(ctx.inputs, stop)`, which throws if the compiler did not resolve
-it. Every reader of `params.stops` (both nodes and `ColorRampEditor`) goes
+the static params plus hidden uniform params for every stop — `stopParams()` in
+`src/nodes/color/ramp-stops.ts`: its colour (`stop_<stopId>`, label `Stop <n>` by
+position, `knobMeta: { group: 'stops', index, position }` for the embed
+manifest), its place (`stoppos_<stopId>`) and a shifted midpoint
+(`stopmid_<stopId>`). The last two have `knob: false`, which keeps a param out of
+the embed manifest. `params.stops` stays the only stored copy; both generators
+use `rampStatements()`, which throws if the compiler did not resolve a uniform.
+`stops` is an `updateMode: 'recompile'` param with `structure`: a function that
+returns the part of the value the code depends on (here the order, shared places,
+and which stops have a midpoint), so a drag that leaves it alone only uploads.
+Every reader of `params.stops` (both nodes and `ColorRampEditor`) goes
 through `normalizeStops()`: stable alphanumeric stop ids (id-less legacy stops
 resolve to `s<stored index>`), RGBA colours, the black→white fallback. New stops
 get `newStopId()` — never reuse an id.
@@ -667,7 +674,7 @@ Key variable collections (full IDs in Claude memory file `figma-ds.md`):
 | `domain_warp` | Domain Warp | Noise | `noise/domain-warp.ts` | connectable (strength, freq, seed), enum (noiseType), auto_uv, warpedPhase output, addFunction |
 | `hsv_to_rgb` | HSV to RGB | Color | `color/hsv-to-rgb.ts` | GLSL helper function |
 | `brightness_contrast` | Brightness/Contrast | Color | `color/brightness-contrast.ts` | connectable |
-| `color_ramp` | Color Ramp | Color | `color/color-ramp.ts` | enum, hidden param, dynamicParams (per-stop colour uniforms), custom component (ColorRampEditor), presets |
+| `color_ramp` | Color Ramp | Color | `color/color-ramp.ts` | enum, hidden param, dynamicParams (per-stop uniforms), custom component (ColorRampEditor), drawnByBody, structure |
 | `dither` | Dither | Effect | `postprocess/pixel-grid.ts` | connectable (pixelSize, threshold, dither), enum (shape: square/circle/diamond/triangle), addFunction (bayer + SDF), gl_FragCoord, showWhen |
 | `quantize_uv` | Quantize UV | Effect | `postprocess/quantize-uv.ts` | connectable (pixelSize), gl_FragCoord, frozen-ref UV output |
 | `fragment_output` | Output | Output | `output/fragment-output.ts` | master output (one per graph) |
