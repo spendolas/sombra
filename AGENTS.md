@@ -155,6 +155,7 @@ npm run verify:gradient-transform-ui          # Gradient: Scale / Rotate / Offse
 npm run verify:shape-ui                       # Shape: outline and handles lie on the rendered shape and drag, own SVG = built-in circle, reload, embed — live editor, both backends (Chrome)
 npm run verify:convert-fbm-ui                 # opening an old graph offers to turn FBM nodes into Noise: same picture, wires, one undo step — live editor (Chrome)
 npm run verify:floating-preview-ui         # a floating preview saved off screen slides back in at load; docks to the side it covers most (Chrome)
+npm run verify:canvas-background-ui         # preview as the canvas background: fills it, still while panning, nodes and handles above it work, both backends (Chrome)
 npm run verify:rewire                         # deleting a node joins the wires that ran through it: which input passes, chains, one undo step
 npm run verify:canvas-editing-ui              # rename by double-click, Shift-drag snapping, Shift+click select, delete + rewire — live editor (Chrome)
 npm run verify:slider-range-ui                # out-of-range mark on sliders and wired rows; every default inside its range — live editor (Chrome)
@@ -361,7 +362,7 @@ Multi-mode preview system with toolbar, floating window, and layout refinements.
 - **Preview toolbar**: 4-icon pill (Rows2, Columns2, PictureInPicture2, Scan) — active state `bg-indigo`, inactive hover `bg-white/15`, cursor-pointer on inactive, cursor-default on active
 - **Floating preview**: Draggable via invisible top strip, resizable from all 4 corners + 4 edges, viewport-clamped resize, position/size persisted
 - **Per-direction split sizes**: `verticalSplitPct`/`horizontalSplitPct` in settings store, persisted independently via `onLayoutChanged`
-- **Canvas reparenting**: Single `<canvas>` moved between dock/float/fullwindow target refs. Reparenting effect depends on both `previewMode` and `splitDirection`
+- **Canvas reparenting**: Single `<canvas>` moved between dock/float/fullwindow target refs. Reparenting is a layout effect (it must run before the gizmo overlays look for the canvas) and depends on both `previewMode` and `splitDirection`
 - **Stable FlowCanvas mount**: FlowCanvas always renders at the same JSX tree position (inside a single `ResizablePanelGroup`) regardless of preview mode. The docked preview panel is conditionally rendered beside it. This prevents viewport jumping when switching modes.
 - **Esc behavior**: Fullwindow Esc returns to `previousPreviewMode` (tracked in store), guards against looping back to fullwindow
 - **Borderless panels**: Resize handles `bg-transparent hover:bg-edge-card`, no panel border classes
