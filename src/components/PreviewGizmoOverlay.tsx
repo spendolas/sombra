@@ -4,8 +4,8 @@
  * declares a `gizmo` (see `GizmoConfig`/`GizmoPoint` in `../nodes/types`).
  *
  * Mounted once from App.tsx (see mount comment there). The canvas is
- * reparented between three target containers depending on `previewMode`
- * (docked/floating/fullwindow) — this overlay is handed all three target
+ * reparented between four target containers depending on `previewMode`
+ * (docked/floating/fullwindow/background) — this overlay is handed all the target
  * refs, picks the active one via `previewMode`, and locates the live
  * `<canvas>` child to read its rect. Position is `fixed` (viewport-relative,
  * matching `getBoundingClientRect()`) so the overlay works regardless of
@@ -154,6 +154,7 @@ interface PreviewGizmoOverlayProps {
   dockTargetRef: RefObject<HTMLDivElement | null>
   floatTargetRef: RefObject<HTMLDivElement | null>
   fullTargetRef: RefObject<HTMLDivElement | null>
+  backgroundTargetRef: RefObject<HTMLDivElement | null>
 }
 
 type DragState =
@@ -169,7 +170,7 @@ function figureOf(definition: NodeDefinition | undefined, params: Record<string,
   }, params)
 }
 
-export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetRef }: PreviewGizmoOverlayProps) {
+export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetRef, backgroundTargetRef }: PreviewGizmoOverlayProps) {
   const previewMode = useSettingsStore((s) => s.previewMode)
   const nodes = useGraphStore((s) => s.nodes)
   const edges = useGraphStore((s) => s.edges)
@@ -249,6 +250,7 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
       docked: dockTargetRef.current,
       floating: floatTargetRef.current,
       fullwindow: fullTargetRef.current,
+      background: backgroundTargetRef.current,
     }
     const container = targetMap[previewMode]
     const canvas = container?.querySelector('canvas') ?? null
@@ -275,7 +277,7 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
       window.removeEventListener('resize', updateRect)
       window.removeEventListener('scroll', updateRect, true)
     }
-  }, [gizmoActive, previewMode, dockTargetRef, floatTargetRef, fullTargetRef])
+  }, [gizmoActive, previewMode, dockTargetRef, floatTargetRef, fullTargetRef, backgroundTargetRef])
 
   // Follow the preview live: the docked/floating/full-window panel (or its
   // canvas) can move/resize without a discrete resize/scroll event — panel
@@ -562,7 +564,7 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
           <div
             key={point.id}
             className={cn(
-              'absolute nodrag pointer-events-auto touch-none',
+              'absolute nodrag nopan pointer-events-auto touch-none',
               isCenter ? ds.gizmo.center : ds.gizmo.handle,
               markerShapeClass(point.shape),
             )}
@@ -587,7 +589,7 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
           <div
             key={`figure-${handle.id}`}
             title={handle.title}
-            className={cn('absolute nodrag pointer-events-auto touch-none', ds.gizmo.handle, markerShapeClass(handle.marker))}
+            className={cn('absolute nodrag nopan pointer-events-auto touch-none', ds.gizmo.handle, markerShapeClass(handle.marker))}
             style={{
               left: pos.x - canvasRect.left,
               top: pos.y - canvasRect.top,
@@ -614,7 +616,7 @@ export function PreviewGizmoOverlay({ dockTargetRef, floatTargetRef, fullTargetR
           <div
             key={handle.id}
             className={cn(
-              'absolute nodrag pointer-events-auto touch-none',
+              'absolute nodrag nopan pointer-events-auto touch-none',
               ds.gizmo.handle,
               markerShapeClass(handle.shape),
             )}

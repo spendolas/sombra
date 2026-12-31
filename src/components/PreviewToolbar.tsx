@@ -21,7 +21,7 @@ export function PreviewToolbar({ className }: PreviewToolbarProps) {
   const active = ds.button.ghostActive
   const inactive = ds.button.ghost
   // Split buttons keep a secondary action while active (re-click swaps sides),
-  // so they stay clickable; floating has no secondary action → default cursor.
+  // so they stay clickable; floating and background have no secondary action → default cursor.
   const activeSwap = cn(ds.button.ghostActive, 'cursor-pointer')
 
   // In fullwindow mode, only show a collapse button
@@ -65,6 +65,12 @@ export function PreviewToolbar({ className }: PreviewToolbarProps) {
           title="Floating"
           className={previewMode === 'floating' ? active : inactive}
           onClick={() => setPreviewMode('floating')}
+        />
+        <IconButton
+          icon="wallpaper"
+          title="Canvas background"
+          className={previewMode === 'background' ? active : inactive}
+          onClick={() => setPreviewMode('background')}
         />
       </div>
       <div className={ds.previewToolbar.root}>
