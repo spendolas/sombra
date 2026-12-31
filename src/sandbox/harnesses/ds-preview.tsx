@@ -31,6 +31,8 @@ import {
 import { IconButton } from '@/components/IconButton'
 import { RgbaColorPicker } from '@/components/RgbaColorPicker'
 import { icons, type IconName } from '@/components/icons'
+import { ColorRampEditor } from '@/components/ColorRampEditor'
+import { rampPreset } from '@/nodes/color/ramp-presets'
 import { cn } from '@/lib/utils'
 import { ds } from '@/generated/ds'
 import { getPortColor } from '@/utils/port-colors'
@@ -816,36 +818,10 @@ function OrganismsSection() {
       <SubSection title="gradientEditor">
         <div className="flex flex-col gap-4 w-56">
           <Cell dsComponent="gradientEditor" dsVariant="2-stop" label="2 stops">
-            <div className={ds.gradientEditor.root}>
-              <div
-                className={ds.gradientEditor.bar}
-                style={{ background: 'linear-gradient(to right, #0f0f1a, #6366f1)' }}
-              />
-              <div className={ds.gradientEditor.stopMarkers}>
-                <div className={ds.gradientEditor.stopHandle} style={{ left: 0 }} />
-                <div className={cn(ds.gradientEditor.stopHandle, ds.gradientEditor.stopHandleSelected)} style={{ left: 'calc(100% - 12px)' }} />
-              </div>
-              <div className={ds.gradientEditor.controlsRow}>
-                <span className={ds.gradientEditor.positionText}>0.00</span>
-              </div>
-            </div>
+            <ColorRampEditor nodeId="ds-preview" data={{ stops: [{ position: 0, color: [0.06, 0.06, 0.1, 1] }, { position: 1, color: [0.39, 0.4, 0.95, 1] }] }} />
           </Cell>
           <Cell dsComponent="gradientEditor" dsVariant="4-stop" label="4 stops">
-            <div className={ds.gradientEditor.root}>
-              <div
-                className={ds.gradientEditor.bar}
-                style={{ background: 'linear-gradient(to right, #0f0f1a, #252538 33%, #6366f1 66%, #e8e8f0)' }}
-              />
-              <div className={ds.gradientEditor.stopMarkers}>
-                <div className={ds.gradientEditor.stopHandle} style={{ left: 0 }} />
-                <div className={ds.gradientEditor.stopHandle} style={{ left: '33%' }} />
-                <div className={cn(ds.gradientEditor.stopHandle, ds.gradientEditor.stopHandleSelected)} style={{ left: '66%' }} />
-                <div className={ds.gradientEditor.stopHandle} style={{ left: 'calc(100% - 12px)' }} />
-              </div>
-              <div className={ds.gradientEditor.controlsRow}>
-                <span className={ds.gradientEditor.positionText}>0.66</span>
-              </div>
-            </div>
+            <ColorRampEditor nodeId="ds-preview" data={{ stops: rampPreset('Sunset')!.stops }} />
           </Cell>
         </div>
       </SubSection>

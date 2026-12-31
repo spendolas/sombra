@@ -68,7 +68,7 @@ export interface NodeParameter {
   control?: 'anchor-grid' | 'segmented'
   showWhen?: Record<string, string | string[]>        // Only show when other params match (array = any of)
   connectable?: boolean                              // If true, renders as wirable handle + inline slider
-  /** With portsRenderedByComponent: the node's own body draws this control, so skip the generic row. */
+  /** The node's own body (`component`, or portsRenderedByComponent) draws this control, so skip the generic row. */
   drawnByBody?: boolean
   /** The value at which this setting does nothing. A wired Field input slides the setting from here to its own value. */
   fieldRest?: number
@@ -91,6 +91,14 @@ export interface NodeParameter {
    *   Use for: quality tiers, render mode switches.
    */
   updateMode: 'recompile' | 'uniform' | 'renderer'
+  /**
+   * For a 'recompile' param whose value holds more than the code depends on:
+   * the part it does depend on. Only a change in that part recompiles. The rest
+   * must reach the shader through uniform params (the ramp nodes' stops).
+   */
+  structure?: (value: unknown) => unknown
+  /** false = a uniform that is never an embed knob. */
+  knob?: false
   /**
    * Extra fields copied onto this param's embed knob (src/embed/manifest.ts).
    * Used by the ramp stops (ramp-stops.ts): `group: 'stops'`, `index` = order

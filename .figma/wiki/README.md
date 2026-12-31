@@ -67,7 +67,7 @@ V2 was rebuilt from scratch using a **code-driven approach**: every Figma compon
 | [connectable-param-row.md](molecules/connectable-param-row.md) | `106:311` | 2 | ShaderNode.tsx (inline) | ✅ |
 | [preview-toolbar.md](molecules/preview-toolbar.md) | `106:352` | 4 | PreviewToolbar.tsx | ✅ |
 | [zoom-bar.md](molecules/zoom-bar.md) | `111:930` | — | zoom-slider.tsx | ✅ |
-| [gradient-editor.md](molecules/gradient-editor.md) | `111:949` | — | ColorRampEditor.tsx | ✅ |
+| [gradient-editor.md](molecules/gradient-editor.md) | `111:949` | 2 | ColorRampEditor.tsx | ✅ |
 | [random-display.md](molecules/random-display.md) | `111:954` | — | RandomDisplay.tsx | ✅ |
 | [minimap.md](molecules/minimap.md) | `111:963` | — | FlowCanvas.tsx (MiniMap) | ✅ |
 | [graph-toolbar.md](molecules/graph-toolbar.md) | `268:1427` | — | GraphToolbar.tsx | ✅ |

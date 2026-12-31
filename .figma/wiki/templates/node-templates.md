@@ -35,7 +35,7 @@
 | HSV to RGB | `123:1832` | Color | 3 (h, s, v) | 1 (rgb) | 0 | 0 | — |
 | Hue / Saturation | `802:1951` | Color | 2 (color, field) | 1 (result) | 3 (shift, saturation, lightness) | 0 | — |
 | Brightness/Contrast | `123:1823` | Color | 2 (color, field) | 1 (result) | 2 (brightness, contrast) | 1 (preserve alpha) | — |
-| Color Ramp | `123:1834` | Color | 1 (value) | 1 (color) | 0 | 1 (interpolation) | ColorRampEditor |
+| Color Ramp | `123:1824` | Color | 1 (value) | 1 (color) | 0 | 0 | ColorRampEditor |
 | Stack | `987:2111` | Color | 1 per layer (`layer_<id>`, color; drawn by the layer list) | 1 (color) | 2 per layer (opacity, mask; drawn by the layer list) | 1 (Blend space, segmented) | StackLayerList (`portsRenderedByComponent`) |
 | Dither | `123:1825` | Effect | 1 (color) | 1 (result) | 2 (pixelSize, dither) | 1 (shape) | — |
 | Pixelate | `123:1827` | Effect | 2 (source, field) | 2 (color, uv) | 1 (pixelSize) | 0 | — |
@@ -52,7 +52,7 @@
 Full node card with: header "Noise", output (Value float), inputs (Coords vec2, Phase float), connectable params (Scale, Seed with sliders), regular param (Noise Type enum select).
 
 ### Color Ramp Template
-Full node card with: header "Color Ramp", output (Color vec3), input (Value float), regular param (Interpolation enum), custom component (ColorRampEditor with gradient bar, stops, +/- buttons, preset dropdown).
+Full node card with: header "Color Ramp", output (Color vec3), input (Value float), custom component (ColorRampEditor with preset menu, gradient bar with pins, one row for the selected stop or the whole gradient, interpolation buttons).
 
 ### Stack Template (`987:2111`, Templates page, Color section)
 Full node card with: header "Stack", preview (shown only when a visible layer has content — none when empty or every layer is hidden), output (Color), then the **layer list** in place of input rows: a "Layers" header with `+`, one card per layer top-first (layer line with source handle, name, "← source", eye; blend-mode select, greyed on the bottom visible layer; opacity row with handle + slider; mask row with handle), or the "Add a layer" hole when empty. Below a divider: **Blend space** segmented control (sRGB | Linear), spanning the text column. Components: Stack Layer `982:5693`, Stack Empty `982:5702`, Stack Drop Slot `982:5703`, Segmented Control `983:5889`; placement board `983:5896` (column B), empty-state board `979:4841` (column B).

@@ -1621,80 +1621,161 @@
         "root": {
           "figmaNodeId": "111:949",
           "layout": "vertical",
-          "gap": "md"
+          "gap": "sm",
+          "extra": "nodrag nopan"
+        },
+        "track": {
+          "figmaNodeId": "111:933",
+          "position": "relative",
+          "height": "[42px]",
+          "userSelect": "none",
+          "extra": "touch-none outline-none"
         },
         "bar": {
           "figmaNodeId": "111:932",
-          "position": "relative",
-          "height": "input-h",
-          "radius": "md",
+          "position": "absolute",
+          "height": "[32px]",
+          "radius": "sm",
+          "overflow": "hidden",
+          "pointerEvents": "none",
+          "extra": "inset-x-0 top-[5px] ring-1 ring-edge",
+          "auditIgnore": [
+            "fill",
+            "stroke",
+            "width",
+            "overflow"
+          ]
+        },
+        "pin": {
+          "figmaNodeId": "1064:11409",
+          "position": "absolute",
+          "width": "[11px]",
+          "height": "[42px]",
+          "radius": "full",
+          "fill": "surface/elevated",
+          "stroke": {
+            "color": "white",
+            "weight": 2
+          },
+          "overflow": "hidden",
+          "extra": "top-0 -translate-x-1/2 cursor-[inherit] outline-none transition-[left] duration-75 motion-reduce:transition-none shadow-[0_0_0_1px_rgba(0,0,0,0.6),0_1px_4px_rgba(0,0,0,0.5)]"
+        },
+        "pinSelected": {
+          "figmaNodeId": "1064:11456",
+          "position": "absolute",
+          "width": "[11px]",
+          "height": "[42px]",
+          "radius": "full",
+          "fill": "surface/elevated",
+          "stroke": {
+            "color": "white",
+            "weight": 2
+          },
+          "overflow": "hidden",
+          "z": 2,
+          "extra": "top-0 -translate-x-1/2 cursor-[inherit] outline-none shadow-[0_0_0_1px_rgba(0,0,0,0.7),0_0_0_3px_var(--indigo)]"
+        },
+        "pinGhost": {
+          "figmaNodeId": null,
+          "position": "absolute",
+          "width": "[11px]",
+          "height": "[42px]",
+          "radius": "full",
+          "stroke": {
+            "color": "white",
+            "weight": 2
+          },
+          "overflow": "hidden",
+          "opacity": 60,
+          "pointerEvents": "none",
+          "extra": "top-0 -translate-x-1/2"
+        },
+        "mid": {
+          "figmaNodeId": "1064:11485",
+          "position": "absolute",
+          "width": "[8px]",
+          "height": "[8px]",
+          "fill": "white",
+          "pointerEvents": "none",
+          "z": 1,
+          "extra": "bottom-[1.5px] -translate-x-1/2 rotate-45 rounded-[1.5px] shadow-[0_0_0_1px_rgba(0,0,0,0.7)]",
+          "auditIgnore": [
+            "radius",
+            "width",
+            "height"
+          ]
+        },
+        "tip": {
+          "figmaNodeId": null,
+          "position": "absolute",
+          "fill": "surface/elevated",
           "stroke": {
             "color": "edge/default",
             "weight": 1
           },
-          "cursor": "crosshair",
-          "fill": "gradient:linear",
-          "auditIgnore": [
-            "width.mode",
-            "width.px"
-          ]
-        },
-        "stopMarkers": {
-          "figmaNodeId": "111:933",
-          "position": "relative",
-          "height": "icon-sm",
-          "auditIgnore": [
-            "width.mode",
-            "width.px"
-          ]
-        },
-        "stopHandle": {
-          "figmaNodeId": "111:934",
-          "position": "absolute",
-          "width": "handle",
-          "height": "handle",
-          "radius": "full",
-          "stroke": {
-            "color": "surface/elevated",
-            "weight": 2
+          "radius": "sm",
+          "padding": {
+            "x": "sm"
           },
-          "cursor": "pointer",
-          "transition": "colors",
-          "hover": {
-            "stroke": "active"
-          },
-          "fill": "overlay/scrim"
-        },
-        "stopHandleSelected": {
-          "figmaNodeId": "111:935",
-          "effects": [
-            {
-              "type": "shadow",
-              "class": "shadow-[0_0_4px_1px_rgba(99,102,241,0.8)]"
-            }
-          ],
-          "fill": "fg/default",
-          "stroke": {
-            "color": "surface/elevated",
-            "weight": 2
-          }
-        },
-        "controlsRow": {
-          "figmaNodeId": "111:938",
-          "layout": "horizontal",
-          "gap": "md",
-          "align": "center",
-          "overflow": "hidden",
-          "auditIgnore": [
-            "width.mode",
-            "width.px"
-          ]
-        },
-        "positionText": {
-          "figmaNodeId": "111:940",
           "textStyle": "text-mono-value",
           "textColor": "fg",
-          "textAlign": "center"
+          "pointerEvents": "none",
+          "z": 5,
+          "extra": "-top-[25px] -translate-x-1/2 whitespace-nowrap shadow-md"
+        },
+        "row": {
+          "figmaNodeId": "111:938",
+          "layout": "horizontal",
+          "gap": "xs"
+        },
+        "position": {
+          "figmaNodeId": "1064:11489",
+          "height": "select-h",
+          "fill": "surface/raised",
+          "radius": "sm",
+          "stroke": {
+            "color": "edge/default",
+            "weight": 1
+          },
+          "padding": {
+            "x": "sm"
+          },
+          "textStyle": "text-mono-value",
+          "textColor": "fg",
+          "textAlign": "right",
+          "extra": "w-[52px] min-w-0 flex-none outline-none focus:border-indigo",
+          "auditIgnore": [
+            "layout",
+            "align",
+            "width"
+          ]
+        },
+        "labelRow": {
+          "figmaNodeId": "1064:11435",
+          "layout": "horizontal",
+          "justify": "between",
+          "textStyle": "text-handle",
+          "textColor": "fg-dim",
+          "extra": "pt-2xs",
+          "auditIgnore": [
+            "padding.top"
+          ]
+        },
+        "labelValue": {
+          "figmaNodeId": "1064:11437",
+          "textColor": "fg",
+          "auditIgnore": [
+            "text"
+          ]
+        },
+        "presetGroup": {
+          "figmaNodeId": null,
+          "textStyle": "text-param",
+          "textColor": "fg-subtle",
+          "padding": {
+            "x": "sm"
+          },
+          "extra": "pt-md pb-xs"
         }
       }
     },
@@ -1841,7 +1922,7 @@
       "name": "Color Swatch",
       "type": "atom",
       "dsKey": "colorSwatch",
-      "codeFile": "src/components/ColorRampEditor.tsx",
+      "codeFile": "src/components/ColorSwatch.tsx",
       "parts": {
         "root": {
           "figmaNodeId": "354:12",
@@ -1858,6 +1939,30 @@
           "hover": {
             "stroke": "active"
           }
+        },
+        "chip": {
+          "figmaNodeId": "1064:11487",
+          "fill": "surface/alt",
+          "stroke": {
+            "color": "edge/default",
+            "weight": 1
+          },
+          "radius": "sm",
+          "height": "select-h",
+          "textStyle": "text-mono-value",
+          "cursor": "pointer",
+          "transition": "colors",
+          "hover": {
+            "stroke": "active"
+          },
+          "extra": "flex-1 min-w-0",
+          "auditIgnore": [
+            "fill",
+            "textColor",
+            "layout",
+            "align",
+            "justify"
+          ]
         }
       }
     },
@@ -3962,6 +4067,69 @@
           "textStyle": "text-mono-value",
           "textColor": "warning",
           "extra": "whitespace-nowrap"
+        }
+      }
+    },
+    "cpf:1": {
+      "name": "Copy Paste Field",
+      "type": "molecule",
+      "dsKey": "copyPasteField",
+      "codeFile": "src/components/CopyPasteField.tsx",
+      "parts": {
+        "field": {
+          "figmaNodeId": "1064:11417",
+          "height": "select-h",
+          "fill": "surface/raised",
+          "radius": "sm",
+          "stroke": {
+            "color": "edge/default",
+            "weight": 1
+          },
+          "padding": {
+            "x": "md"
+          },
+          "textStyle": "text-mono-value",
+          "textColor": "fg",
+          "extra": "w-0 flex-1 min-w-0 text-ellipsis outline-none focus:border-indigo",
+          "auditIgnore": [
+            "layout",
+            "align",
+            "padding.right"
+          ]
+        },
+        "fieldInvalid": {
+          "figmaNodeId": null,
+          "height": "select-h",
+          "fill": "surface/raised",
+          "radius": "sm",
+          "stroke": {
+            "color": "color/error",
+            "weight": 1
+          },
+          "padding": {
+            "x": "md"
+          },
+          "textStyle": "text-mono-value",
+          "textColor": "fg",
+          "extra": "w-0 flex-1 min-w-0 text-ellipsis outline-none"
+        },
+        "copyInside": {
+          "figmaNodeId": "1064:11419",
+          "layout": "horizontal",
+          "align": "center",
+          "justify": "center",
+          "position": "absolute",
+          "textColor": "fg-dim",
+          "width": "6",
+          "cursor": "pointer",
+          "hover": {
+            "textColor": "fg"
+          },
+          "extra": "inset-y-0 right-0",
+          "auditIgnore": [
+            "textColor",
+            "height"
+          ]
         }
       }
     }

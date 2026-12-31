@@ -10,7 +10,7 @@ import { useGraphStore } from '@/stores/graphStore'
 import { useParamPreview } from '@/stores/paramPreviewStore'
 import { CURVE_PRESETS, HANDLE_Y, MAX_POINTS, bezierAt, bezierParam, curveBeziers, curveSegments, evalCurve, normalizeCurve, presetName, type Bezier, type CurvePoint, type Offset, type PointKind } from '@/nodes/field/curve'
 import { curveText, parseCurve } from '@/nodes/field/curve-text'
-import { icons } from '@/components/icons'
+import { CopyPasteField } from '@/components/CopyPasteField'
 import { cn } from '@/lib/utils'
 import { ds } from '@/generated/ds'
 
@@ -137,69 +137,6 @@ function insertPoint(pts: CurvePoint[], x: number): { points: CurvePoint[]; inde
   points[index] = { ...add, in: from(l2, add), out: from(r1, add) }
   points[index + 1] = { ...b, in: from(r2, b) }
   return { points, index }
-}
-
-/** The curve as coordinates: copy them, or paste others over them. */
-function Coordinates({ points, onChange }: { points: CurvePoint[]; onChange: (points: CurvePoint[]) => void }) {
-  const text = curveText(points)
-  const [draft, setDraft] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [copied, setCopied] = useState(false)
-  const input = useRef<HTMLInputElement>(null)
-  const commit = (value: string): boolean => {
-    if (value.trim() === text) { setDraft(null); setError(null); return true }
-    try {
-      onChange(parseCurve(value))
-      setDraft(null)
-      setError(null)
-      return true
-    } catch (e) {
-      setDraft(value)
-      setError(e instanceof Error ? e.message : String(e))
-      return false
-    }
-  }
-  const copy = () => {
-    navigator.clipboard.writeText(text).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
-    }, () => input.current?.select())
-  }
-  return (
-    <>
-      <div className="flex gap-xs" data-slot="curve-coordinates">
-        <input
-          ref={input}
-          value={draft ?? text}
-          aria-label="Bezier coordinates"
-          title="Bezier coordinates. Paste four numbers, or an SVG path."
-          aria-invalid={error !== null}
-          spellCheck={false}
-          autoComplete="off"
-          className={cn('w-0 flex-1 min-w-0 h-select-h px-md bg-surface-raised rounded-sm border text-mono-value text-fg outline-none', error ? 'border-error' : 'border-edge focus:border-indigo')}
-          onFocus={(e) => e.currentTarget.select()}
-          onChange={(e) => { setDraft(e.target.value); setError(null) }}
-          onPaste={(e) => {
-            // A paste over everything is a whole curve, so it takes effect at once.
-            const el = e.currentTarget
-            if (el.selectionStart !== 0 || el.selectionEnd !== el.value.length) return
-            e.preventDefault()
-            commit(e.clipboardData.getData('text'))
-          }}
-          onBlur={() => { if (draft !== null && !error) commit(draft) }}
-          onKeyDown={(e) => {
-            e.stopPropagation()
-            if (e.key === 'Enter' && commit(e.currentTarget.value)) e.currentTarget.blur()
-            if (e.key === 'Escape') { setDraft(null); setError(null) }
-          }}
-        />
-        <button type="button" title="Copy" aria-label="Copy coordinates" className={cn(ds.segmented.segment, 'flex-none w-select-h')} onClick={copy}>
-          {copied ? <icons.check className="w-3.5 h-3.5 text-success" /> : <icons.copy className="w-3.5 h-3.5" />}
-        </button>
-      </div>
-      {error && <span role="alert" className="text-param text-error">{error}</span>}
-    </>
-  )
 }
 
 export function CurveEditor({ value, onChange, onPreview }: {
@@ -346,7 +283,16 @@ export function CurveEditor({ value, onChange, onPreview }: {
           </g>
         ))}
       </svg>
-      {sel === null ? <Coordinates points={points} onChange={onChange} /> : (
+      {sel === null ? (
+        <CopyPasteField
+          data-slot="curve-coordinates"
+          text={curveText(points)}
+          label="Bezier coordinates"
+          copyLabel="Copy coordinates"
+          title="Bezier coordinates. Paste four numbers, or an SVG path."
+          onCommit={(text) => onChange(parseCurve(text))}
+        />
+      ) : (
         <div className="flex gap-xs" data-slot="curve-point-tools">
           {KINDS.map(({ kind, label, icon }) => (
             <button
@@ -379,7 +325,7 @@ export function CurveNodeBody({ nodeId, data }: { nodeId: string; data: Record<s
       <CurveEditor
         value={data.points}
         onChange={(points) => updateNodeData(nodeId, { params: { ...data, points } })}
-        onPreview={(points) => preview('points', points as never)}
+        onPreview={(points) => preview('points', points)}
       />
     </div>
   )

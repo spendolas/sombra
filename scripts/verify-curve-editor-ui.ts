@@ -30,7 +30,7 @@ async function main() {
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
     await page.addInitScript({ content: 'globalThis.__name = globalThis.__name || ((f) => f);' })
-    await page.goto(`${url}?renderer=webgl2`)
+    await page.goto(`${url}?backend=webgl2`)
     await page.waitForFunction(() => !!(window as Any).__sombra?.renderer, null, { timeout: 30000 })
 
     const open = async (points: CurvePoint[] | 0) => {

@@ -13,12 +13,7 @@ import { variable, call, binary, literal, declare, assign, swizzle, construct, t
 import { emitSRT } from '../../compiler/ir/srt'
 import { lowerNodeOutputToGLSL } from '../../compiler/ir/glsl-backend'
 import type { IRContext, IRSpatialTransform, IRStmt, IRExpr } from '../../compiler/ir/types'
-import { normalizeStops, sortStops, stopColorParams, stopUniform } from '../color/ramp-stops'
-
-/** Format number as GLSL float literal */
-function flt(n: number): string {
-  return Number.isInteger(n) ? `${n}.0` : `${n}`
-}
+import { STOPS_PARAM, rampStatements, stopParams } from '../color/ramp-stops'
 
 const TRANSFORMS = { transforms: ['scale', 'rotate', 'translate'] } satisfies SpatialConfig
 
@@ -187,7 +182,7 @@ export const gradientNode: NodeDefinition = {
       showWhen: { drawMode: 'stretch', gradientType: ['radial', 'angular', 'diamond'] },
     },
     {
-      id: 'interpolation',
+      id: 'interpolation', drawnByBody: true,
       label: 'Interpolation',
       type: 'enum',
       default: 'smooth',
@@ -198,18 +193,10 @@ export const gradientNode: NodeDefinition = {
       ],
       updateMode: 'recompile',
     },
-    {
-      id: 'stops',
-      label: 'Stops',
-      type: 'float',
-      default: 0,
-      hidden: true,
-      updateMode: 'recompile',
-    },
+    STOPS_PARAM,
   ],
-  // The static params + one hidden uniform `color` param per stop (Stop 0..N-1
-  // by position) — appended last, so every existing param keeps its order.
-  dynamicParams: (params) => [...(gradientNode.params ?? []), ...stopColorParams(params)],
+  // The stops' own params come last, so every other param keeps its order.
+  dynamicParams: (params) => [...(gradientNode.params ?? []), ...stopParams(params)],
 
   // Two gizmo sets, gated by drawMode: 'p*' in px (Pinned, frozen) and 'p*uv'
   // in UV (Stretch, resize-tracking). No top-level showWhen — one set is always
@@ -259,7 +246,6 @@ export const gradientNode: NodeDefinition = {
     const { inputs, outputs, params } = ctx
     const gradType = (params.gradientType as string) || 'linear'
     const drawMode = (params.drawMode as string) || 'stretch'
-    const interp = (params.interpolation as string) || 'smooth'
     const id = ctx.nodeId.replace(/-/g, '_')
     const field = `grad_field_${id}`
 
@@ -412,37 +398,7 @@ export const gradientNode: NodeDefinition = {
 
     lines.push(`float ${outputs.value} = ${field};`)
 
-    // Stops by position (equal positions keep stored order); missing/unusable →
-    // black-white. Colours are runtime uniforms (ramp-stops.ts), positions baked.
-    const stops = sortStops(normalizeStops(params.stops))
-
-    const c = outputs.color
-    const t = field
-
-    // Initialize with first stop color
-    lines.push(`vec4 ${c} = ${stopUniform(inputs, stops[0], 'gradient')};`)
-
-    // Chain mix() calls for each subsequent stop
-    for (let i = 1; i < stops.length; i++) {
-      const prev = stops[i - 1]
-      const curr = stops[i]
-      const colorExpr = stopUniform(inputs, curr, 'gradient')
-
-      let factor: string
-      if (Math.abs(curr.position - prev.position) < 0.0001) {
-        // Same position — hard step regardless of mode
-        factor = `step(${flt(curr.position)}, ${t})`
-      } else if (interp === 'smooth') {
-        factor = `smoothstep(${flt(prev.position)}, ${flt(curr.position)}, ${t})`
-      } else if (interp === 'linear') {
-        factor = `clamp((${t} - ${flt(prev.position)}) / (${flt(curr.position)} - ${flt(prev.position)}), 0.0, 1.0)`
-      } else {
-        // constant
-        factor = `step(${flt(curr.position)}, ${t})`
-      }
-
-      lines.push(`${c} = mix(${c}, ${colorExpr}, ${factor});`)
-    }
+    lines.push(...glslLines(rampStatements(inputs, params, field, outputs.color, 'gradient')))
 
     return lines.join('\n  ')
   },
@@ -450,7 +406,6 @@ export const gradientNode: NodeDefinition = {
   ir: (ctx) => {
     const gradType = (ctx.params.gradientType as string) || 'linear'
     const drawMode = (ctx.params.drawMode as string) || 'stretch'
-    const interp = (ctx.params.interpolation as string) || 'smooth'
     const coords = variable(ctx.inputs.coords)
     const id = ctx.nodeId.replace(/-/g, '_')
     const field = `grad_field_${id}`
@@ -740,52 +695,7 @@ export const gradientNode: NodeDefinition = {
 
     statements.push(declare(ctx.outputs.value, 'float', variable(field)))
 
-    // Stops by position (equal positions keep stored order); missing/unusable →
-    // black-white. Colours are runtime uniforms (ramp-stops.ts), positions baked.
-    const stops = sortStops(normalizeStops(ctx.params.stops))
-
-    const c = ctx.outputs.color
-    const t = variable(field)
-
-    // Initialize with first stop color
-    statements.push(declare(c, 'vec4', variable(stopUniform(ctx.inputs, stops[0], 'gradient'))))
-
-    // Chain mix() calls for each subsequent stop
-    for (let i = 1; i < stops.length; i++) {
-      const prev = stops[i - 1]
-      const curr = stops[i]
-      const colorExpr: IRExpr = variable(stopUniform(ctx.inputs, curr, 'gradient'))
-
-      let factor: IRExpr
-      if (Math.abs(curr.position - prev.position) < 0.0001) {
-        // Same position — hard step
-        factor = call('step', [literal('float', curr.position), t], 'float')
-      } else if (interp === 'smooth') {
-        factor = call('smoothstep', [
-          literal('float', prev.position),
-          literal('float', curr.position),
-          t,
-        ], 'float')
-      } else if (interp === 'linear') {
-        // clamp((t - prev) / (curr - prev), 0.0, 1.0)
-        factor = call('clamp', [
-          binary('/',
-            binary('-', t, literal('float', prev.position), 'float'),
-            literal('float', curr.position - prev.position),
-            'float',
-          ),
-          literal('float', 0.0),
-          literal('float', 1.0),
-        ], 'float')
-      } else {
-        // constant
-        factor = call('step', [literal('float', curr.position), t], 'float')
-      }
-
-      statements.push(
-        assign(c, call('mix', [variable(c), colorExpr, factor], 'vec4')),
-      )
-    }
+    statements.push(...rampStatements(ctx.inputs, ctx.params, field, ctx.outputs.color, 'gradient'))
 
     return {
       statements,

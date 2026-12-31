@@ -27,31 +27,33 @@ const to255 = (x: number) => Math.round(x * 255)
 // given alpha, so a translucent colour picks a light glyph — a dark glyph would
 // vanish once the transparent checker shows through.
 const CHECKER_BACKDROP_L = 0.18
-const contrastInk = (r: number, g: number, b: number, a: number) => {
-  const lColor = 0.2126 * r + 0.7152 * g + 0.0722 * b
-  const l = a * lColor + (1 - a) * CHECKER_BACKDROP_L
-  return l > 0.55 ? 'var(--surface)' : 'var(--fg-dim)'
-}
+const inkLightness = (r: number, g: number, b: number, a: number) =>
+  a * (0.2126 * r + 0.7152 * g + 0.0722 * b) + (1 - a) * CHECKER_BACKDROP_L
+const contrastInk = (r: number, g: number, b: number, a: number) => (inkLightness(r, g, b, a) > 0.55 ? 'var(--surface)' : 'var(--fg-dim)')
+/** Small text needs more: it turns dark as soon as dark reads better, and is bright until then. */
+const textInk = (r: number, g: number, b: number, a: number) => (inkLightness(r, g, b, a) > 0.45 ? 'var(--surface)' : 'var(--fg)')
 
 type ColorSwatchProps = Omit<React.ComponentProps<'button'>, 'color' | 'value'> & {
   /** normalized [r,g,b,a] floats (0-1) */
   value: [number, number, number, number]
   /** optional DS icon overlaid on the swatch */
   icon?: IconName
+  /** written over the colour; the swatch becomes a chip as wide as its row */
+  text?: string
 }
 
 export const ColorSwatch = forwardRef<HTMLButtonElement, ColorSwatchProps>(
-  ({ value, icon, className, ...props }, ref) => {
+  ({ value, icon, text, className, ...props }, ref) => {
     const [r, g, b, a] = value
     const Icon = icon ? icons[icon] : null
     return (
       <button ref={ref} type="button" style={CHECKER_STYLE}
-        className={cn(ds.colorSwatch.root, 'block relative overflow-hidden focus-visible:outline-2 focus-visible:outline-indigo-hover', className)}
+        className={cn(text ? ds.colorSwatch.chip : ds.colorSwatch.root, 'block relative overflow-hidden focus-visible:outline-2 focus-visible:outline-indigo-hover', className)}
         {...props}>
         <span className="absolute inset-0" style={{ background: `rgba(${to255(r)}, ${to255(g)}, ${to255(b)}, ${a})` }} />
-        {Icon && (
-          <span className="absolute inset-0 flex items-center justify-center pointer-events-none" style={{ color: contrastInk(r, g, b, a) }}>
-            <Icon className="size-icon-sm" />
+        {(Icon || text) && (
+          <span className="absolute inset-0 flex items-center justify-center pointer-events-none" style={{ color: (text ? textInk : contrastInk)(r, g, b, a) }}>
+            {Icon ? <Icon className="size-icon-sm" /> : text}
           </span>
         )}
       </button>

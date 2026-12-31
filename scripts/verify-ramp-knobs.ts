@@ -17,9 +17,16 @@
  *       same uniform names — on two separate loads; ids survive edits; a
  *       minted id is fresh.
  *
- * Plus the guarantees the ids rest on: every stop param stays out of the
- * stored params (params.stops is the single source of truth), and positions /
- * interpolation remain compile-time (no position uniform, no extra pass).
+ *   (e) what recompiles: moving a stop, its midpoint or its colour does not;
+ *       a new order, a shared place, a midpoint set or cleared, and the
+ *       interpolation do. Positions and midpoints are uniforms but not knobs.
+ *   (f) the maths: the statements both shaders are lowered from, run on the CPU,
+ *       give what the editor's bar draws (rampColor), midpoints and hard edges
+ *       included; and a ramp without midpoints is the smoothstep / linear / step
+ *       chain it always was.
+ *
+ * Plus the guarantee the ids rest on: every stop param stays out of the stored
+ * params (params.stops is the single source of truth).
  *
  * Run: npm run verify:ramp-knobs
  */
@@ -28,13 +35,14 @@ import { initializeNodeLibrary } from '../src/nodes'
 import { nodeRegistry } from '../src/nodes/registry'
 import { defaultParams } from '../src/nodes/default-params'
 import { resolveParams } from '../src/nodes/resolve-dynamic'
-import { normalizeStops, newStopId, stopParamId, DEFAULT_RAMP_STOPS } from '../src/nodes/color/ramp-stops'
+import { INTERPOLATIONS, normalizeStops, newStopId, rampColor, rampStatements, sortStops, stopParamId, stopParams, DEFAULT_RAMP_STOPS, type ColorStop, type RampStop } from '../src/nodes/color/ramp-stops'
+import type { IRExpr } from '../src/compiler/ir/types'
 import { publishScene } from '../src/embed/publish'
 import { decodeArtifact } from '../src/embed/artifact'
 import { compileGraph } from '../src/compiler/glsl-generator'
 import { compileGraphIR } from '../src/compiler/ir-compiler'
 import { exportToFile, importFromFile, encodeSombraPackage, decodeSombraPackage } from '../src/utils/sombra-file'
-import { buildSemanticKey } from '../src/compiler/param-keys'
+import { buildSemanticKey, buildUniformKey } from '../src/compiler/param-keys'
 import type { NodeData, EdgeData } from '../src/nodes/types'
 import { test, run, assert } from './blur-bakeoff/lib/test-util'
 
@@ -119,14 +127,19 @@ for (const type of ['color_ramp', 'gradient'] as const) {
       const lit = `vec4(${c.map(f).join(', ')})`
       assert(!frag.includes(lit), `baked colour literal ${lit} still in the shader`)
     }
-    // Positions stay compile-time: no position uniform, still one pass.
-    assert(!/stop_\w*pos/i.test(frag) && art.plan.passes.length === 1, 'positions became uniforms or a pass was added')
+    // Positions are uniforms the plan uploads, but never knobs; still one pass.
+    for (const { k, position } of byPosition) {
+      const u = art.plan.userUniforms.find((x) => x.name === `u_ramp_stoppos_s${k}`)
+      assert(u?.value === position && frag.includes(`uniform float u_ramp_stoppos_s${k};`), `stop ${k}'s position is not in the plan`)
+    }
+    assert(!pub.manifest.some((k) => /stoppos|stopmid/.test(k.uniform)), 'a position became a knob')
+    assert(art.plan.passes.length === 1, 'a pass was added')
     // And the WGSL path reads the same uniforms.
     const wgsl = compileGraphIR(g.nodes, g.edges)!.passes.map((p) => p.shaderCode).join('\n')
     for (const k of knobs) assert(wgsl.includes(`uniforms.${k.uniform}`), `WGSL does not read ${k.uniform}`)
   })
 
-  test(`${type}: the stop params never enter the stored params; a stop colour edit still recompiles (editor behaviour unchanged)`, () => {
+  test(`${type}: the stop params never enter the stored params; a stop colour edit is an upload, not a recompile`, () => {
     const g = rampGraph(type)
     const params = g.nodes.find((n) => n.id === 'ramp')!.data.params
     assert(!Object.keys(params).some((k) => k.startsWith('stop_')), 'defaultParams materialised a stop param')
@@ -135,7 +148,8 @@ for (const type of ['color_ramp', 'gradient'] as const) {
     const before = buildSemanticKey(g.nodes, g.edges)
     const edited = g.nodes.map((n) => n.id === 'ramp'
       ? { ...n, data: { ...n.data, params: { ...n.data.params, stops: STOPS.map((s, k) => (k === 2 ? { ...s, color: [0, 0, 1, 1] } : s)) } } } : n)
-    assert(buildSemanticKey(edited, g.edges) !== before, 'a stop colour edit no longer changes the semantic key')
+    assert(buildSemanticKey(edited, g.edges) === before, 'a stop colour edit recompiles')
+    assert(buildUniformKey(edited) !== buildUniformKey(g.nodes), 'a stop colour edit is not uploaded')
   })
 }
 
@@ -197,8 +211,78 @@ test('the hidden stop params are hidden, uniform, non-connectable — no new UI,
   for (const type of ['color_ramp', 'gradient']) {
     const def = nodeRegistry.get(type)!
     const ps = resolveParams(def, { stops: STOPS }).filter((p) => p.id.startsWith('stop_'))
+    assert(resolveParams(def, { stops: STOPS }).filter((p) => /^stop(pos|mid)_/.test(p.id)).every((p) => p.hidden && p.knob === false && p.updateMode === 'uniform' && !p.connectable), `${type}: an inner stop param is visible, a knob or not a uniform`)
     assert(ps.length === STOPS.length, `${type}: ${ps.length} stop params`)
     assert(ps.every((p) => p.hidden && p.updateMode === 'uniform' && !p.connectable && p.type === 'color'), `${type}: a stop param is visible, connectable or not a uniform colour`)
+  }
+})
+
+test('(e) moving a stop or its midpoint uploads; a new order, a shared place or a midpoint set recompiles', () => {
+  const keys = (edit: (s: ColorStop[]) => ColorStop[], extra = {}) => {
+    const g = rampGraph('color_ramp', undefined, edit(structuredClone(STOPS) as ColorStop[]), extra)
+    return { semantic: buildSemanticKey(g.nodes, g.edges), uniform: buildUniformKey(g.nodes) }
+  }
+  const at = (k: number, change: Partial<ColorStop>) => (s: ColorStop[]) => s.map((q, i) => (i === k ? { ...q, ...change } : q))
+  const base = keys((s) => s), mid = keys(at(3, { mid: 0.3 }))
+  const moved = keys(at(2, { position: 0.6 }))
+  assert(moved.semantic === base.semantic && moved.uniform !== base.uniform, 'moving a stop recompiles, or uploads nothing')
+  const midMoved = keys(at(3, { mid: 0.7 }))
+  assert(midMoved.semantic === mid.semantic && midMoved.uniform !== mid.uniform, 'moving a midpoint recompiles, or uploads nothing')
+  assert(mid.semantic !== base.semantic, 'setting a midpoint does not recompile')
+  assert(keys(at(3, { mid: 0.5 })).semantic === base.semantic, 'a midpoint in the middle is not the same as none')
+  assert(keys(at(2, { position: 0.8 })).semantic !== base.semantic, 'a new order does not recompile')
+  assert(keys(at(2, { position: 0.75 })).semantic !== base.semantic, 'two stops in one place do not recompile')
+  assert(keys((s) => s, { interpolation: 'linear' }).semantic !== base.semantic, 'interpolation does not recompile')
+})
+
+/** Runs the ramp's statements as the GPU would, colours and positions read from its uniforms. */
+function runStatements(stops: ColorStop[], interpolation: string, t: number): number[] {
+  const params = { stops, interpolation }
+  const env = new Map<string, unknown>([['t', t], ...stopParams(params).map((p): [string, unknown] => [p.id, p.default])])
+  const ss = (a: number, b: number, x: number) => { const v = Math.min(1, Math.max(0, (x - a) / (b - a))); return v * v * (3 - 2 * v) }
+  const F: Record<string, (...a: never[]) => unknown> = {
+    step: (e: number, x: number) => (x < e ? 0 : 1), smoothstep: ss, clamp: (x: number, a: number, b: number) => Math.min(b, Math.max(a, x)),
+    pow: Math.pow, mix: (a: number[], b: number[], f: number) => a.map((v, k) => v + (b[k] - v) * f),
+  }
+  const ev = (e: IRExpr): unknown => {
+    if (e.kind === 'variable') return env.get(e.name)
+    if (e.kind === 'literal') return e.value
+    if (e.kind === 'call') return F[e.name](...(e.args.map(ev) as never[]))
+    if (e.kind === 'binary') { const a = ev(e.left) as number, b = ev(e.right) as number; return e.op === '/' ? a / b : e.op === '-' ? a - b : NaN }
+    throw new Error(`unexpected ${e.kind}`)
+  }
+  const inputs = Object.fromEntries([...env.keys()].map((k) => [k, k]))
+  for (const s of rampStatements(inputs, params, 't', 'out', 'test')) {
+    if (s.kind === 'declare') env.set(s.name, ev(s.value!))
+    else if (s.kind === 'assign') env.set(s.name, ev(s.value))
+    else throw new Error(`unexpected ${s.kind}`)
+  }
+  return env.get('out') as number[]
+}
+
+test('(f) the editor bar and the shader statements agree, with midpoints, hard edges and every interpolation', () => {
+  let seed = 7, mids = 0, edges = 0
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  for (let n = 0; n < 600; n++) {
+    const stops: ColorStop[] = Array.from({ length: 2 + Math.floor(rnd() * 5) }, () => ({
+      position: Math.round(rnd() * 12) / 12, color: [rnd(), rnd(), rnd(), rnd()], ...(rnd() < 0.5 && { mid: 0.05 + rnd() * 0.9 }),
+    }))
+    const sorted: RampStop[] = sortStops(normalizeStops(stops))
+    mids += sorted.filter((s) => s.mid !== undefined).length
+    edges += sorted.filter((s, i) => i > 0 && s.position === sorted[i - 1].position).length
+    for (const mode of INTERPOLATIONS) for (let k = 0; k < 8; k++) {
+      const t = rnd() * 1.2 - 0.1, a = runStatements(stops, mode, t), b = rampColor(sorted, mode, t)
+      assert(a.every((v, i) => Math.abs(v - b[i]) < 1e-9), `${mode} at ${t}: shader ${a} vs bar ${b} for ${JSON.stringify(sorted)}`)
+    }
+  }
+  assert(mids > 300 && edges > 100, `too few midpoints (${mids}) or hard edges (${edges}) were tried`)
+})
+
+test('(f) a midpoint puts the halfway colour where it stands, and only there', () => {
+  const two = (mid?: number): ColorStop[] => [{ position: 0.2, color: [0, 0, 0, 1], ...(mid && { mid }) }, { position: 0.8, color: [1, 1, 1, 1] }]
+  for (const mode of ['smooth', 'linear']) {
+    for (const mid of [0.1, 0.35, 0.8]) assert(Math.abs(runStatements(two(mid), mode, 0.2 + 0.6 * mid)[0] - 0.5) < 1e-9, `${mode}: not halfway at its midpoint ${mid}`)
+    assert(Math.abs(runStatements(two(0.8), mode, 0.5)[0] - 0.5) > 0.2, `${mode}: a moved midpoint changes nothing`)
   }
 })
 

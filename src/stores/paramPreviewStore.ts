@@ -39,12 +39,12 @@ export function withParamPreview(nodes: Node<NodeData>[], preview: ParamPreview 
     : n))
 }
 
-/** `(paramId, value | null)` for a node's dropdowns: try a value, or stop trying. */
+/** `(paramId, value | null)` for a node's menus: try a value, or stop trying. */
 export function useParamPreview(nodeId: string) {
   const setPreview = useParamPreviewStore((state) => state.setPreview)
   const clearPreview = useParamPreviewStore((state) => state.clearPreview)
   return useCallback(
-    (paramId: string, value: string | null) => {
+    (paramId: string, value: unknown) => {
       if (value === null) clearPreview()
       else setPreview({ nodeId, params: { [paramId]: value } })
     },

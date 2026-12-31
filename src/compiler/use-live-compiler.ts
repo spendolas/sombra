@@ -13,7 +13,12 @@ import type { UniformSpec } from '../nodes/types'
 import type { RenderPass } from './glsl-generator'
 import type { CompileResponse } from './compiler.worker'
 import CompilerWorker from './compiler.worker?worker'
+import { nodeRegistry } from '../nodes/registry'
+import { resolveParams } from '../nodes/resolve-dynamic'
 import { buildSemanticKey, buildUniformKey, buildRendererKey } from './param-keys'
+
+/** One frame: how often a moving slider is uploaded. */
+const UNIFORM_INTERVAL_MS = 16
 
 /**
  * Hook that automatically compiles the shader graph when it changes.
@@ -75,6 +80,9 @@ export function useLiveCompiler(
   // Track last compiled uniform specs for the fast path
   const lastUniformsRef = useRef<UniformSpec[]>([])
   const lastSemanticKeyRef = useRef('')
+  // The structure of the graph now, and of the code the renderer has.
+  const semanticKeyRef = useRef('')
+  const compiledKeyRef = useRef('')
 
   // Dynamic debounce — adapts to actual compile duration
   const lastCompileDuration = useRef(initialDebounceMs)
@@ -103,6 +111,7 @@ export function useLiveCompiler(
     const nodeMap = new Map(nodesRef.current.map((n) => [n.id, n]))
 
     const values: Array<{ name: string; value: number | number[] }> = []
+    const dynamic = new Map<string, Map<string, unknown>>() // node → its params' defaults
     for (const spec of specs) {
       // Skip if this param is now wired (no uniform needed)
       if (wiredTargets.has(`${spec.nodeId}:${spec.paramId}`)) continue
@@ -113,7 +122,17 @@ export function useLiveCompiler(
       const currentValue = node.data.params?.[spec.paramId]
       if (currentValue !== undefined) {
         values.push({ name: spec.name, value: currentValue as number | number[] })
-      } else {
+        continue
+      }
+      // A per-instance param's value can be its default (a ramp stop's colour and
+      // place, read out of `stops`). It fits only the code built for that same
+      // structure: two stops that just swapped places must wait for the compile.
+      const def = nodeRegistry.get(node.data.type)
+      if (def?.dynamicParams && semanticKeyRef.current === compiledKeyRef.current) {
+        let own = dynamic.get(node.id)
+        if (!own) dynamic.set(node.id, own = new Map(resolveParams(def, node.data.params).map((p) => [p.id, p.default])))
+        values.push({ name: spec.name, value: (own.get(spec.paramId) ?? spec.value) as number | number[] })
+      } else if (!def?.dynamicParams) {
         values.push({ name: spec.name, value: spec.value })
       }
     }
@@ -169,6 +188,7 @@ export function useLiveCompiler(
           setErrors([{ message: result.wgslError, severity: 'error' as const }])
         }
         lastUniformsRef.current = result.userUniforms
+        compiledKeyRef.current = lastSemanticKeyRef.current
 
         onCompileRef.current?.({
           success: true,
@@ -241,6 +261,7 @@ export function useLiveCompiler(
 
   // Derive semantic key from only structural (recompile-mode) data
   const semanticKey = useMemo(() => buildSemanticKey(nodes, edges), [nodes, edges])
+  semanticKeyRef.current = semanticKey
 
   // Derive uniform key from uniform-mode param values only
   const uniformKey = useMemo(() => buildUniformKey(nodes), [nodes])
@@ -312,25 +333,22 @@ export function useLiveCompiler(
   }, [semanticKey, autoCompile, setCompiling])
 
   // --- Uniform effect: slider drag → fast-path upload, no recompile ---
-  // Fixed short debounce: upload cost is trivial (no codegen), so tying it to
-  // compile duration only made sliders laggy.
+  // At most one upload per frame, holding the values of that moment. A pending
+  // one is left to run: restarting it on every change would hold the picture
+  // still for as long as a drag keeps moving.
   useEffect(() => {
-    if (!autoCompile) return
-
-    if (uniformTimerRef.current) clearTimeout(uniformTimerRef.current)
+    if (!autoCompile || uniformTimerRef.current) return
     uniformTimerRef.current = setTimeout(() => {
       uniformTimerRef.current = undefined
       const values = collectCurrentUniformValues()
       if (values.length > 0) onUniformUpdateRef.current?.(values)
-    }, 50)
-
-    return () => {
-      if (uniformTimerRef.current) {
-        clearTimeout(uniformTimerRef.current)
-        uniformTimerRef.current = undefined
-      }
-    }
+    }, UNIFORM_INTERVAL_MS)
   }, [uniformKey, autoCompile, collectCurrentUniformValues])
+
+  useEffect(() => () => {
+    if (uniformTimerRef.current) clearTimeout(uniformTimerRef.current)
+    uniformTimerRef.current = undefined
+  }, [autoCompile])
 
   // --- Renderer effect: quality/anchor change → direct renderer call ---
   // Unconditional on key change: the old combined effect skipped this branch
