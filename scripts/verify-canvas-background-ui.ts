@@ -151,12 +151,13 @@ async function main() {
       })
 
       t('switching mode keeps the handles of the selected node', async () => {
-        await button('Floating').click()
-        await page.waitForTimeout(300)
-        assert(await handle().isVisible(), 'none on the floating preview')
-        await button('Canvas background').click()
-        await page.waitForTimeout(300)
-        assert(await handle().isVisible(), 'none on the background')
+        for (const mode of ['docked', 'floating', 'fullwindow', 'docked', 'floating', 'background']) {
+          await page.evaluate((m) => (window as Any).__sombra.stores.settings.getState().setPreviewMode(m), mode)
+          await page.waitForTimeout(300)
+          assert(await handle().isVisible(), `none in ${mode}`)
+          const c = await canvasBox(), a = (await handle().boundingBox())!
+          assert(a.x >= c.x - 8 && a.y >= c.y - 8 && a.x < c.x + c.width && a.y < c.y + c.height, `off the picture in ${mode}`)
+        }
       })
 
       t('F shows the picture alone, Esc comes back here', async () => {

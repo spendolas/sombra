@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
 import { ReactFlowProvider } from '@xyflow/react'
 import type { Connection } from '@xyflow/react'
 import type { ShaderRenderer, PreviewRenderer, QualityTier } from './renderer/types'
@@ -415,8 +415,9 @@ function App() {
     smoothing: () => (useGraphStore.getState().nodes.find((n) => n.data.type === 'mouse')?.data.params.smoothing as number | undefined) ?? 0.3,
   }), [])
 
-  // Reparent canvas into the active target container
-  useEffect(() => {
+  // Reparent canvas into the active target container. A layout effect, so it is
+  // there before the gizmo overlays' effects look for it in the new container.
+  useLayoutEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
 

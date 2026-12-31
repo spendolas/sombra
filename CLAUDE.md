@@ -178,7 +178,7 @@ Each node is one file in `src/nodes/<category>/`, registered in `src/nodes/index
 ### State + UI
 
 - Zustand stores: `graphStore` (nodes/edges/undo-redo, persisted), `compilerStore` (shader output/errors), `settingsStore` (layout/preview mode, persisted), `previewStore` (per-node ImageBitmaps).
-- **Preview modes:** docked (vertical/horizontal split), floating (PiP), background (fills the node canvas behind the nodes, gizmo handles between the two), fullwindow (Esc returns to previous mode). A single `<canvas>` is reparented between target refs via `useEffect` — the effect must depend on both `previewMode` and `splitDirection`. FlowCanvas always stays mounted at the same JSX tree position to prevent viewport jumps.
+- **Preview modes:** docked (vertical/horizontal split), floating (PiP), background (fills the node canvas behind the nodes, gizmo handles between the two), fullwindow (Esc returns to previous mode). A single `<canvas>` is reparented between target refs via `useLayoutEffect` (before the gizmo overlays look for it) — the effect must depend on both `previewMode` and `splitDirection`. FlowCanvas always stays mounted at the same JSX tree position to prevent viewport jumps.
 - Layout: react-resizable-panels — palette (12%) | center | properties (12%); split sizes persisted per direction. Resize handles invisible (`bg-transparent hover:bg-edge-card`), wrapped in `ui/resizable.tsx`.
 - `Cmd+K` command palette for node search.
 

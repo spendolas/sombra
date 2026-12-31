@@ -360,7 +360,7 @@ Multi-mode preview system with toolbar, floating window, and layout refinements.
 - **Preview toolbar**: 4-icon pill (Rows2, Columns2, PictureInPicture2, Scan) — active state `bg-indigo`, inactive hover `bg-white/15`, cursor-pointer on inactive, cursor-default on active
 - **Floating preview**: Draggable via invisible top strip, resizable from all 4 corners + 4 edges, viewport-clamped resize, position/size persisted
 - **Per-direction split sizes**: `verticalSplitPct`/`horizontalSplitPct` in settings store, persisted independently via `onLayoutChanged`
-- **Canvas reparenting**: Single `<canvas>` moved between dock/float/fullwindow target refs. Reparenting effect depends on both `previewMode` and `splitDirection`
+- **Canvas reparenting**: Single `<canvas>` moved between dock/float/fullwindow target refs. Reparenting is a layout effect (it must run before the gizmo overlays look for the canvas) and depends on both `previewMode` and `splitDirection`
 - **Stable FlowCanvas mount**: FlowCanvas always renders at the same JSX tree position (inside a single `ResizablePanelGroup`) regardless of preview mode. The docked preview panel is conditionally rendered beside it. This prevents viewport jumping when switching modes.
 - **Esc behavior**: Fullwindow Esc returns to `previousPreviewMode` (tracked in store), guards against looping back to fullwindow
 - **Borderless panels**: Resize handles `bg-transparent hover:bg-edge-card`, no panel border classes
