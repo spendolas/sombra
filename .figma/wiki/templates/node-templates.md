@@ -4,7 +4,7 @@
 
 24 node templates on the Figma Templates page. Each template is a **COMPONENT** that composes child instances (Node Header, Labeled Handles, Connectable Param Rows, Float Sliders, Enum Selects, etc.) configured for that node type.
 
-> **Figma ID drift:** the `Figma ID` column below is stale for the pre-2026-07 rows (e.g. HSV to RGB / Brightness are `123:1832` / `123:1833` here but `123:1822` / `123:1823` in `tokens/sombra.ds.json` + live Figma). The DB (`nodeTemplates`) is the authoritative map. Newly added rows (Hue Shift, `802:1951`) use the real live IDs. Re-audit this table against the DB when convenient.
+> **Figma ID drift:** the `Figma ID` column below is stale for the pre-2026-07 rows (e.g. HSV to RGB / Brightness are `123:1832` / `123:1833` here but `123:1822` / `123:1823` in `tokens/sombra.ds.json` + live Figma). The DB (`nodeTemplates`) is the authoritative map. The rows for Warp, Hue / Saturation, Brightness/Contrast, Reeded Glass, Pixelate, Displace, Glitch, Field and Curve use the real live IDs. Re-audit this table against the DB when convenient.
 
 **Figma Page:** Templates
 **Figma URL:** [Open Templates page](https://www.figma.com/design/rkjKvEFljv5OkNzmAIHKVa/Sombra?node-id=44:3164)
@@ -31,14 +31,19 @@
 | Noise (Fractal on) | `123:1813` | Noise | 2 (coords, phase) | 1 (value) | 4 (octaves, lacunarity, gain, seed) + Transform | 2 (noiseType, fractalMode) | Was FBM; that node is retired |
 | Shape | `1037:11252` | Pattern | 1 (coords) | 2 (mask, distance) | 5 (size, points, inner, roundness, softness; by shape) + Transform | 1 (shape) | Shape: Star |
 | Shape (Custom) | `1054:11500`, no file yet `1054:11396` | Pattern | 1 (coords) | 2 (mask, distance) | 2 (size, softness) + Transform | 1 (shape) | Shape: Custom; file name, Replace, Clear or an Upload SVG button |
-| Warp UV | `123:1814` | Transform | 2 (coords, phase) | 2 (warped, warpedPhase) | 3 (strength, frequency, seed) | 1 (noiseType) | — |
+| Warp | `123:1814` | Distort | 4 (source, coords, phase, field) | 3 (color, warped, warpedPhase) | 2 (strength, seed) + Transform | 3 (noiseType, depth, edge) | — |
 | HSV to RGB | `123:1832` | Color | 3 (h, s, v) | 1 (rgb) | 0 | 0 | — |
-| Hue Shift | `802:1951` | Color | 1 (color) | 1 (result) | 1 (shift) | 0 | — |
-| Brightness/Contrast | `123:1833` | Color | 1 (color) | 1 (result) | 2 (brightness, contrast) | 0 | — |
+| Hue / Saturation | `802:1951` | Color | 2 (color, field) | 1 (result) | 3 (shift, saturation, lightness) | 0 | — |
+| Brightness/Contrast | `123:1823` | Color | 2 (color, field) | 1 (result) | 2 (brightness, contrast) | 1 (preserve alpha) | — |
 | Color Ramp | `123:1834` | Color | 1 (value) | 1 (color) | 0 | 1 (interpolation) | ColorRampEditor |
 | Stack | `987:2111` | Color | 1 per layer (`layer_<id>`, color; drawn by the layer list) | 1 (color) | 2 per layer (opacity, mask; drawn by the layer list) | 1 (Blend space, segmented) | StackLayerList (`portsRenderedByComponent`) |
 | Dither | `123:1825` | Effect | 1 (color) | 1 (result) | 2 (pixelSize, dither) | 1 (shape) | — |
-| Quantize UV | `123:1827` | Transform | 0 | 1 (uv) | 1 (pixelSize) | 0 | — |
+| Pixelate | `123:1827` | Effect | 2 (source, field) | 2 (color, uv) | 1 (pixelSize) | 0 | — |
+| Reeded Glass | `518:93` | Effect | 2 (source, field) | 2 (color, coords) | 6 (rib width, ior, curvature, bow, frost, grain) + Transform | 2 (direction, rib type) | Rib Type: Straight |
+| Displace | `1064:10931` | Distort | 3 (source, map, field) | 1 (color) | 2 (strength x, strength y) | 2 (map uses, edge) | — |
+| Glitch | `1064:11026` | Effect | 2 (source, field) | 1 (color) | 6 (amount, block size, rgb split, scan lines, speed, seed) | 1 (edge) | — |
+| Field | `1064:11181` | Field | 3 (source, position, falloff curve) | 1 (field) | 3 (size, inner offset, strength) | 3 (shape, x, y) | Shape: Circle; curve editor with handles and coordinates row |
+| Curve | `1064:11317` | Field | 0 | 1 (curve) | 0 | 0 | Curve editor with handles and coordinates row |
 | Output | `123:1828` | Output | 1 (color) | 0 | 0 | 0 | — |
 
 ## Representative Screenshots
