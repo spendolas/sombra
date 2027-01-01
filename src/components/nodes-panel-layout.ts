@@ -22,7 +22,7 @@ const OPEN_LEFT = NODES_PANEL_MARGIN + NODES_CARD_WIDTH + 32
  * (per-side px padding is native in React Flow v12) so framing/zooming never
  * tucks nodes under the card. Closed → the normal 20% breathing room.
  */
-export function getFitViewPadding(nodesPanelOpen: boolean): FitViewOptions['padding'] {
+export function getFitViewPadding(nodesPanelOpen: boolean): NonNullable<FitViewOptions['padding']> {
   if (!nodesPanelOpen) return 0.2
   return { left: `${OPEN_LEFT}px`, top: '64px', right: '48px', bottom: '48px' }
 }

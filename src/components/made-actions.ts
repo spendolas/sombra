@@ -1,6 +1,7 @@
 /** Make node, Unpack and going back up: the buttons and shortcuts share these. */
 import { useEffect, useRef } from 'react'
-import { useReactFlow } from '@xyflow/react'
+import { useReactFlow, useStoreApi } from '@xyflow/react'
+import { showLevel } from '@/components/level-transition'
 import { useGraphStore } from '@/stores/graphStore'
 import { useNaming } from '@/stores/namingStore'
 import { canFold } from '@/made/edit'
@@ -43,13 +44,14 @@ export function useMadeShortcuts(): void {
   }, [])
 }
 
-/** How long the canvas takes to shrink into its card (`duration-200` in CanvasCard). */
-const CARD_MS = 200
-
-/** Each level keeps its own place: opening frames the insides, going back returns to where you were. */
+/**
+ * Each level keeps its own place: opening frames the insides, going back returns
+ * to where you were. The level stays hidden (level-transition.ts) until it is there.
+ */
 export function useLevelViewport(frame: () => void): void {
   const level = useGraphStore((s) => s.path.join('/'))
   const { getViewport, setViewport, getNodes } = useReactFlow()
+  const store = useStoreApi()
   const places = useRef(new Map<string, ReturnType<typeof getViewport>>())
   const last = useRef(level)
   // Kept in a ref: a new `frame` in the middle of opening must not cancel the framing.
@@ -58,26 +60,25 @@ export function useLevelViewport(frame: () => void): void {
   useEffect(() => {
     if (last.current === level) return
     places.current.set(last.current, getViewport())
-    const back = last.current.startsWith(level)
+    const place = last.current.startsWith(level) ? places.current.get(level) : undefined
     last.current = level
-    const place = places.current.get(level)
-    if (back && place) { void setViewport(place); return }
     let raf = 0, tries = 0
-    // The canvas still holds the nodes of the level just left for a frame or two.
-    const drawn = () => {
+    const next = (then: () => void) => { raf = requestAnimationFrame(then) }
+    // For a frame or two the canvas still holds the nodes of the level just left, and its old size.
+    const ready = () => {
       const on = new Map(getNodes().map((n) => [n.id, n]))
+      const { domNode, width, height } = store.getState()
       return useGraphStore.getState().nodes.every((n) => on.get(n.id)?.measured?.width)
+        && (!domNode || (domNode.offsetWidth === width && domNode.offsetHeight === height))
     }
-    // Keep them framed while the canvas shrinks into its card.
-    const follow = (until: number) => {
-      frameNow.current()
-      if (performance.now() < until) raf = requestAnimationFrame(() => follow(until))
+    const settle = () => {
+      if (tries++ < 60 && !ready()) { next(settle); return }
+      if (place) void setViewport(place)
+      else frameNow.current()
+      // One frame for React to draw the nodes there, then show them.
+      next(() => next(showLevel))
     }
-    const whenMeasured = () => {
-      if (tries++ < 60 && !drawn()) raf = requestAnimationFrame(whenMeasured)
-      else follow(performance.now() + CARD_MS + 50)
-    }
-    raf = requestAnimationFrame(whenMeasured)
+    next(settle)
     return () => cancelAnimationFrame(raf)
-  }, [level, getViewport, setViewport, getNodes])
+  }, [level, getViewport, setViewport, getNodes, store])
 }

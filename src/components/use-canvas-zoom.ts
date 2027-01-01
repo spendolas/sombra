@@ -4,7 +4,7 @@
  */
 
 import { useCallback, useEffect } from 'react'
-import { useReactFlow } from '@xyflow/react'
+import { getViewportForBounds, useReactFlow, useStoreApi, type Rect } from '@xyflow/react'
 import { getFitViewPadding } from '@/components/nodes-panel-layout'
 import { useGraphStore } from '@/stores/graphStore'
 import { useSettingsStore } from '@/stores/settingsStore'
@@ -15,12 +15,32 @@ const DURATION = 300
 /** One small node would otherwise fill the canvas at 400%. */
 const SELECTION_MAX_ZOOM = 2
 
+/**
+ * What the nodes cover as drawn, in canvas units. React Flow's own bounds leave
+ * out a preview that sits above its node, so its fit ends up too high.
+ */
+function drawnBounds(canvas: HTMLElement): Rect | null {
+  const plane = canvas.querySelector('.react-flow__viewport')
+  const cards = [...canvas.querySelectorAll('.react-flow__node header')].map((h) => h.parentElement!.getBoundingClientRect())
+  if (!plane || cards.length === 0) return null
+  // The plane has no size of its own: its corner is the canvas origin.
+  const origin = plane.getBoundingClientRect()
+  const { a: zoom } = new DOMMatrix(getComputedStyle(plane).transform)
+  const x = Math.min(...cards.map((r) => r.left)), y = Math.min(...cards.map((r) => r.top))
+  const right = Math.max(...cards.map((r) => r.right)), bottom = Math.max(...cards.map((r) => r.bottom))
+  return { x: (x - origin.x) / zoom, y: (y - origin.y) / zoom, width: (right - x) / zoom, height: (bottom - y) / zoom }
+}
+
 export function useCanvasZoom() {
-  const { fitView, zoomTo } = useReactFlow()
+  const { fitView, zoomTo, setViewport } = useReactFlow()
+  const store = useStoreApi()
 
   const frameFor = useCallback((duration: number) => {
-    void fitView({ padding: getFitViewPadding(useSettingsStore.getState().nodesPanelOpen), duration })
-  }, [fitView])
+    const { domNode, width, height, minZoom, maxZoom } = store.getState()
+    const bounds = domNode && drawnBounds(domNode)
+    if (!bounds) return
+    void setViewport(getViewportForBounds(bounds, width, height, minZoom, maxZoom, getFitViewPadding(useSettingsStore.getState().nodesPanelOpen)), { duration })
+  }, [store, setViewport])
   const frameAll = useCallback(() => frameFor(DURATION), [frameFor])
   const frameAllNow = useCallback(() => frameFor(0), [frameFor])
 

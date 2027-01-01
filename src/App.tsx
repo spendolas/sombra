@@ -646,9 +646,8 @@ function App() {
             floaty overlay inside FlowCanvas; Properties panel was retired. */}
         <ResizablePanelGroup direction={splitDirection} className={isDocked && splitSwapped ? (splitDirection === 'vertical' ? '!flex-col-reverse' : '!flex-row-reverse') : undefined} onLayoutChanged={(layout) => { if (layout.preview != null) setSplitPct(splitDirection, layout.preview) }}>
           <ResizablePanel id="canvas" defaultSize={isDocked ? `${100 - splitPct}%` : '100%'} minSize="30%">
-            <CanvasCard>
-              {/* Behind the nodes; its controls live in FlowCanvas, above them */}
-              {previewMode === 'background' && <CanvasBackgroundPreview targetRef={backgroundTargetRef} />}
+            {/* Behind the nodes; its controls live in FlowCanvas, above them */}
+            <CanvasCard behind={previewMode === 'background' && <CanvasBackgroundPreview targetRef={backgroundTargetRef} />}>
               <FlowCanvas
                 nodes={nodes}
                 edges={edges}

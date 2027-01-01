@@ -64,7 +64,11 @@ async function main() {
     const node = (id: string) => page.locator(`.react-flow__node[data-id="${id}"]`)
     const handle = (id: string, port: string) => node(id).locator(`.react-flow__handle[data-handleid="${port}"]`)
     const pill = page.locator('[data-slot="selection-pill"]')
-    const settle = () => page.waitForTimeout(450)
+    const settle = async () => {
+      await page.waitForTimeout(450)
+      // A level that is still opening or closing is drawn twice.
+      await page.waitForFunction(() => !document.querySelector('[data-slot="made-still"]'))
+    }
     const press = async (key: string) => { await page.keyboard.press(key); await settle() }
     const shot = async (name: string) => { if (SHOTS) await page.screenshot({ path: resolve(SHOTS, `${name}.png`) }) }
     const state = () => page.evaluate(() => {
@@ -166,8 +170,8 @@ async function main() {
       assert(s.path.length === 1, 'it did not open')
       assert(s.nodes.length === 5, `${s.nodes.length} nodes inside`)
       assert(await page.locator('[data-slot="made-frame"]').count() === 1, 'no frame')
-      const card = (await page.locator('[data-slot="made-card"]').boundingBox())!
-      const room = (await page.locator('[data-slot="made-card"]').locator('..').boundingBox())!
+      const card = (await page.locator('[data-slot~="made-card"]').boundingBox())!
+      const room = (await page.locator('[data-slot~="made-card"]').locator('..').boundingBox())!
       assert(Math.abs(card.x - room.x - 16) < 0.5 && Math.abs(room.height - card.height - 32) < 0.5, 'the canvas does not float 16 px in')
       for (const b of await page.locator('.react-flow__node').evaluateAll((all) => all.map((el) => { const r = el.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom } }))) {
         assert(b.l >= card.x && b.t >= card.y && b.r <= card.x + card.width && b.b <= card.y + card.height, `a node is outside the card: ${JSON.stringify(b)}`)
@@ -223,8 +227,53 @@ async function main() {
       assert((await state()).path.length === 1, 'Escape left the node with a menu open')
       await press('Escape')
       assert((await state()).path.length === 0, 'Escape did not go back')
-      assert(await page.locator('[data-slot="made-card"]').count() === 0, 'the canvas still floats')
+      assert(await page.locator('[data-slot~="made-card"]').count() === 0, 'the canvas still floats')
       await shot('4-outside')
+    })
+
+    for (const mode of ['docked', 'background']) test(`opening grows out of the node and closing goes back to it, with nothing out of place (${mode})`, async () => {
+      await page.evaluate((m) => (window as Any).__sombra.stores.settings.getState().setPreviewMode(m), mode)
+      await settle()
+      await press('Shift+Digit1')
+      /** What every frame showed, read after it was painted. */
+      const watch = (act: 'open' | 'close') => page.evaluate(async ([id, act]) => {
+        const graph = (window as Any).__sombra.stores.graph.getState()
+        const plane = document.querySelector('.react-flow__viewport') as HTMLElement
+        const live = document.querySelector('[data-slot~="canvas-live"]') as HTMLElement
+        const box = (el: Element | null) => { const r = el?.getBoundingClientRect(); return r ? [r.x, r.y, r.width, r.height] : null }
+        const from = box(document.querySelector(`.react-flow__node[data-id="${id}"] header`)?.parentElement ?? live)!
+        const sizes = () => [...document.querySelectorAll('canvas')].filter((c) => !c.closest('.react-flow, [data-slot="made-edge"]')).map((c) => `${c.width}x${c.height}`).join()
+        const shown = new Set<string>(), picture = new Set([sizes()]), edges: number[][] = []
+        let blank = 0
+        if (act === 'open') graph.openNode(id); else graph.closeTo(0)
+        const end = performance.now() + 1500
+        while (performance.now() < end) {
+          await new Promise((next) => requestAnimationFrame(() => setTimeout(next)))
+          const visible = live.style.opacity !== '0'
+          if (visible) shown.add(plane.style.transform)
+          else if (!document.querySelector('[data-slot="made-still"]')) blank++
+          picture.add(sizes())
+          const edge = box(document.querySelector('[data-slot="made-edge"]'))
+          if (edge) edges.push(edge)
+        }
+        const to = box(document.querySelector(`.react-flow__node[data-id="${id}"] header`)?.parentElement ?? live)!
+        return { from, to, shown: [...shown], picture: [...picture], edges, blank, left: document.querySelectorAll('[data-slot="made-still"], [data-slot="made-edge"]').length }
+      }, [first, act] as const)
+      const before = await page.evaluate(() => (document.querySelector('.react-flow__viewport') as HTMLElement).style.transform)
+      for (const act of ['open', 'close'] as const) {
+        const r = await watch(act)
+        assert(r.edges.length >= 4, `${act}: only ${r.edges.length} frames of movement`)
+        const widths = r.edges.map((e) => e[2])
+        assert(widths.every((w, i) => i === 0 || (act === 'open' ? w >= widths[i - 1] - 0.5 : w <= widths[i - 1] + 0.5)), `${act}: it does not ${act === 'open' ? 'grow' : 'shrink'} steadily: ${widths.map(Math.round)}`)
+        const [small, big] = act === 'open' ? [r.from, r.to] : [r.to, r.from]
+        assert(r.edges.every((e) => e[0] >= big[0] - 1 && e[0] <= small[0] + 1 && e[2] >= small[2] - 1 && e[2] <= big[2] + 1), `${act}: it left the way between the node and the card`)
+        assert(r.shown.length === 1, `${act}: the nodes were shown in ${r.shown.length} places: ${r.shown}`)
+        assert(r.picture.length === 1, `${act}: the picture changed size: ${r.picture}`)
+        assert(r.blank === 0 && r.left === 0, `${act}: ${r.blank} empty frames, ${r.left} leftovers`)
+        if (act === 'close') assert(r.shown[0] === before, `back at ${r.shown[0]}, was ${before}`)
+      }
+      await page.evaluate(() => (window as Any).__sombra.stores.settings.getState().setPreviewMode('docked'))
+      await settle()
     })
 
     /** Press the slider with this label at a fraction of its width, and drag a little. */

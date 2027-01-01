@@ -14,7 +14,7 @@ import { say } from '../stores/noticeStore'
 import { addsEnd, wireAllowed } from '../made/edit'
 import { madeIdOf } from '../made/types'
 import { makeNodeId } from '../utils/node-id'
-import { MadeFrame, SelectionPill } from '@/components/MadeBar'
+import { NoticeLine, SelectionPill } from '@/components/MadeBar'
 import { useLevelViewport, useMadeShortcuts } from '@/components/made-actions'
 import { useCanvasZoom, useZoomShortcuts } from '@/components/use-canvas-zoom'
 import { ZoomSlider } from '@/components/zoom-slider'
@@ -492,7 +492,7 @@ export function FlowCanvas({
         zoomable
       />
     </ReactFlow>
-    <MadeFrame />
+    <NoticeLine />
     {fileDropState && <FileDropOverlay state={fileDropState} />}
     {fileDropDialog && <FileDropDialog state={fileDropDialog} onResolve={resolveFileDropDialog} />}
     <ConvertFbmDialog />
