@@ -132,7 +132,7 @@ export function FlowCanvas({
   useGraphClipboard(wrapperRef)
   useZoomShortcuts()
   useMadeShortcuts()
-  useLevelViewport(useCanvasZoom().frameAll)
+  useLevelViewport(useCanvasZoom().frameAllNow)
   const onSnapPointerDown = useSnapDrag()
   const shiftSelect = useShiftSelect()
   const prevSize = useRef<{ w: number; h: number } | null>(null)

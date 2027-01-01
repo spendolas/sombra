@@ -43,12 +43,18 @@ export function useMadeShortcuts(): void {
   }, [])
 }
 
+/** How long the canvas takes to shrink into its card (`duration-200` in CanvasCard). */
+const CARD_MS = 200
+
 /** Each level keeps its own place: opening frames the insides, going back returns to where you were. */
 export function useLevelViewport(frame: () => void): void {
   const level = useGraphStore((s) => s.path.join('/'))
   const { getViewport, setViewport, getNodes } = useReactFlow()
   const places = useRef(new Map<string, ReturnType<typeof getViewport>>())
   const last = useRef(level)
+  // Kept in a ref: a new `frame` in the middle of opening must not cancel the framing.
+  const frameNow = useRef(frame)
+  useEffect(() => { frameNow.current = frame }, [frame])
   useEffect(() => {
     if (last.current === level) return
     places.current.set(last.current, getViewport())
@@ -57,11 +63,21 @@ export function useLevelViewport(frame: () => void): void {
     const place = places.current.get(level)
     if (back && place) { void setViewport(place); return }
     let raf = 0, tries = 0
+    // The canvas still holds the nodes of the level just left for a frame or two.
+    const drawn = () => {
+      const on = new Map(getNodes().map((n) => [n.id, n]))
+      return useGraphStore.getState().nodes.every((n) => on.get(n.id)?.measured?.width)
+    }
+    // Keep them framed while the canvas shrinks into its card.
+    const follow = (until: number) => {
+      frameNow.current()
+      if (performance.now() < until) raf = requestAnimationFrame(() => follow(until))
+    }
     const whenMeasured = () => {
-      if (tries++ < 60 && getNodes().some((n) => !n.measured?.width)) raf = requestAnimationFrame(whenMeasured)
-      else frame()
+      if (tries++ < 60 && !drawn()) raf = requestAnimationFrame(whenMeasured)
+      else follow(performance.now() + CARD_MS + 50)
     }
     raf = requestAnimationFrame(whenMeasured)
     return () => cancelAnimationFrame(raf)
-  }, [level, frame, getViewport, setViewport, getNodes])
+  }, [level, getViewport, setViewport, getNodes])
 }

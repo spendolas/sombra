@@ -18,9 +18,11 @@ const SELECTION_MAX_ZOOM = 2
 export function useCanvasZoom() {
   const { fitView, zoomTo } = useReactFlow()
 
-  const frameAll = useCallback(() => {
-    void fitView({ padding: getFitViewPadding(useSettingsStore.getState().nodesPanelOpen), duration: DURATION })
+  const frameFor = useCallback((duration: number) => {
+    void fitView({ padding: getFitViewPadding(useSettingsStore.getState().nodesPanelOpen), duration })
   }, [fitView])
+  const frameAll = useCallback(() => frameFor(DURATION), [frameFor])
+  const frameAllNow = useCallback(() => frameFor(0), [frameFor])
 
   const frameSelection = useCallback(() => {
     const nodes = useGraphStore.getState().nodes.filter((n) => n.selected)
@@ -35,7 +37,7 @@ export function useCanvasZoom() {
 
   const zoomToActualSize = useCallback(() => { void zoomTo(1, { duration: DURATION }) }, [zoomTo])
 
-  return { frameAll, frameSelection, zoomToActualSize }
+  return { frameAll, frameAllNow, frameSelection, zoomToActualSize }
 }
 
 export function useZoomShortcuts(): void {

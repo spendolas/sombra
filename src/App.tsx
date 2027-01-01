@@ -30,6 +30,7 @@ const textureFailed = (err: unknown) => console.error('[Sombra] A picture in the
 
 // Module-level constant — prevents React Flow from remounting all nodes on re-render
 const NODE_TYPES = { shaderNode: ShaderNode } as const
+import { CanvasCard } from './components/CanvasCard'
 import { FlowCanvas } from './components/FlowCanvas'
 import { PreviewPanel } from './components/PreviewPanel'
 import { FloatingPreview } from './components/FloatingPreview'
@@ -645,7 +646,7 @@ function App() {
             floaty overlay inside FlowCanvas; Properties panel was retired. */}
         <ResizablePanelGroup direction={splitDirection} className={isDocked && splitSwapped ? (splitDirection === 'vertical' ? '!flex-col-reverse' : '!flex-row-reverse') : undefined} onLayoutChanged={(layout) => { if (layout.preview != null) setSplitPct(splitDirection, layout.preview) }}>
           <ResizablePanel id="canvas" defaultSize={isDocked ? `${100 - splitPct}%` : '100%'} minSize="30%">
-            <div className="relative w-full h-full">
+            <CanvasCard>
               {/* Behind the nodes; its controls live in FlowCanvas, above them */}
               {previewMode === 'background' && <CanvasBackgroundPreview targetRef={backgroundTargetRef} />}
               <FlowCanvas
@@ -657,7 +658,7 @@ function App() {
                 onConnect={onConnect}
                 onAddNode={addNode}
               />
-            </div>
+            </CanvasCard>
           </ResizablePanel>
           {isDocked && (
             <>

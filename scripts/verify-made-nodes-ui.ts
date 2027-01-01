@@ -166,6 +166,12 @@ async function main() {
       assert(s.path.length === 1, 'it did not open')
       assert(s.nodes.length === 5, `${s.nodes.length} nodes inside`)
       assert(await page.locator('[data-slot="made-frame"]').count() === 1, 'no frame')
+      const card = (await page.locator('[data-slot="made-card"]').boundingBox())!
+      const room = (await page.locator('[data-slot="made-card"]').locator('..').boundingBox())!
+      assert(Math.abs(card.x - room.x - 16) < 0.5 && Math.abs(room.height - card.height - 32) < 0.5, 'the canvas does not float 16 px in')
+      for (const b of await page.locator('.react-flow__node').evaluateAll((all) => all.map((el) => { const r = el.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom } }))) {
+        assert(b.l >= card.x && b.t >= card.y && b.r <= card.x + card.width && b.b <= card.y + card.height, `a node is outside the card: ${JSON.stringify(b)}`)
+      }
       assert((await page.locator('[data-slot="made-breadcrumb"]').textContent())!.includes('Melt'), 'no breadcrumb')
       assert(await picture() === loose, 'the picture changed')
     })
@@ -217,6 +223,7 @@ async function main() {
       assert((await state()).path.length === 1, 'Escape left the node with a menu open')
       await press('Escape')
       assert((await state()).path.length === 0, 'Escape did not go back')
+      assert(await page.locator('[data-slot="made-card"]').count() === 0, 'the canvas still floats')
       await shot('4-outside')
     })
 

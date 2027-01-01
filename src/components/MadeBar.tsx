@@ -117,13 +117,13 @@ export function SelectionPill() {
   )
 }
 
-/** The frame around the canvas while a made node is open, and the line that says why something did not happen. */
+/** The edge of the floating canvas while a made node is open (CanvasCard), and the line that says why something did not happen. */
 export function MadeFrame() {
   const inside = useGraphStore((s) => s.path.length > 0)
   const text = useNotice((s) => s.text)
   return (
     <>
-      {inside && <div data-slot="made-frame" className="absolute inset-0 z-[5] pointer-events-none border-2 border-indigo" />}
+      {inside && <div data-slot="made-frame" className="absolute inset-0 z-[5] pointer-events-none rounded-lg border border-edge-card" />}
       <div role="status" className={cn('absolute bottom-xl left-1/2 -translate-x-1/2 z-10 pointer-events-none rounded-md bg-surface-elevated px-lg py-sm text-body text-fg transition-opacity', text ? 'opacity-100' : 'opacity-0')}>{text}</div>
     </>
   )

@@ -202,6 +202,7 @@ The UI says "Make node" and "My nodes", never "subgraph". A made node is a canva
 
 - **Compiler, worker and renderers never see one.** `flattenDoc` (`flatten.ts`) swaps them for plain nodes on the main thread before compile, thumbnails, export, embed and the viewer. Anything that reads the graph for the picture must use `currentFlatGraph()` / `useFlatGraph()` (`stores/flat-graph.ts`), not the store's `nodes`.
 - **The store's `nodes` / `edges` are the OPEN level.** `path` = the copies opened through, `root` = the main canvas while inside. For the whole shader use `graphDocument()` / `documentOf(state)`.
+- While one is open, `CanvasCard` floats the node canvas 16 px in on a plain backdrop, in every preview layout.
 - A pin is a wire from the inner Inputs node (`made_in`); menus and checkboxes, which have no handle, use `input.links`.
 - `stores/myNodesStore.ts` = My nodes in localStorage. A shader always carries its own copies; `rev` decides when Update shows, and it is never automatic.
 - Everything read from a file, link, clipboard or storage goes through `read-made.ts`.
