@@ -120,11 +120,11 @@ export function showLevel(): void {
   // The edge, shadow and backdrop that travel with the window.
   const edge = document.createElement('div')
   edge.dataset.slot = 'made-edge'
-  edge.className = 'absolute z-20 overflow-hidden border border-edge-card pointer-events-none'
+  edge.className = 'absolute z-20 overflow-hidden pointer-events-none'
   const look = (b: Box) => ({ left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px`, borderRadius: `${radius(b)}px`, boxShadow: ring(b === full ? 1 : 0) })
   // The node grows with it, and gives way to its insides.
   const scaled = (b: Box) => ({ transform: `scale(${b.w / node.width})` })
-  node.copy.style.cssText += `;position:absolute;left:-1px;top:-1px;width:${node.width}px;transform-origin:0 0`
+  node.copy.style.cssText += `;position:absolute;left:0;top:0;width:${node.width}px;transform-origin:0 0`
   edge.append(node.copy)
 
   // The window itself, onto the level inside: live when opening, the still copy when closing.

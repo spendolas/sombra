@@ -28,7 +28,7 @@ export function CanvasCard({ behind, children }: { behind?: ReactNode; children:
         ref={frame}
         hidden={!inside}
         data-slot="made-frame"
-        className="absolute inset-[16px] rounded-[24px] border border-edge-card pointer-events-none shadow-[0_2px_6px_rgb(0_0_0/0.55),0_6px_16px_rgb(0_0_0/0.45),0_0_0_9999px_var(--surface-elevated)]"
+        className="absolute inset-[16px] rounded-[24px] pointer-events-none shadow-[0_2px_6px_rgb(0_0_0/0.55),0_6px_16px_rgb(0_0_0/0.45),0_0_0_9999px_var(--surface-elevated)]"
       />
     </div>
   )
