@@ -51,7 +51,7 @@ async function main() {
       s.clearGraph()
       const g = s.createNode('gradient', { x: 5, y: 7 })
       const inv = s.createNode('invert', { x: 330, y: 111 })
-      const out = s.createNode('fragment_output', { x: 660, y: 50 })
+      const out = s.createNode('fragment_output', { x: 860, y: 50 })
       s.connect(g, inv, 'color', 'color')
       s.connect(inv, out, 'result', 'color')
       return { g, inv, out }
