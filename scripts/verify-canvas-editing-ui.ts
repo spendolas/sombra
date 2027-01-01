@@ -77,6 +77,8 @@ async function main() {
       return { x: b.x + 4, y: b.y + b.height / 2 }
     }
     const onGrid = (p: { x: number; y: number }) => p.x % SNAP_GRID[0] === 0 && p.y % SNAP_GRID[1] === 0
+    /** After a drag the drag library swallows clicks until its own zero timer fires; let it. */
+    const dragOver = () => page.evaluate(() => new Promise((done) => setTimeout(done, 0)))
     /** Drag by the title; `shift` = held before the press, or pressed halfway. */
     const drag = async (id: string, dx: number, dy: number, shift?: 'before' | 'during', name?: string) => {
       const p = await grip(id)
@@ -93,6 +95,7 @@ async function main() {
       })
       await page.mouse.up()
       if (shift) await page.keyboard.up('Shift')
+      await dragOver()
       return ring
     }
 
@@ -158,6 +161,7 @@ async function main() {
       await page.mouse.move(p.x + 50, p.y + 40, { steps: 6 })
       await page.mouse.up()
       await page.keyboard.up('Shift')
+      await dragOver()
       const b = await graph()
       const moved = b.nodes.map((n: Any, i: number) => [n.x - a.nodes[i].x, n.y - a.nodes[i].y])
       assert(moved[0][0] !== 0, 'the group did not move')
