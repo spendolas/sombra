@@ -21,6 +21,7 @@ export function useShiftSelect() {
 
   const onClick = useCallback((e: MouseEvent) => {
     if (!e.shiftKey || !(e.target instanceof Element) || !e.target.closest('.react-flow__pane')) return
+    if (e.target.closest('[data-slot="selection-pill"]')) return // it floats over the nodes
     const from = press.current
     if (!from || Math.hypot(e.clientX - from[0], e.clientY - from[1]) >= MOVED) return
     // After a box selection, the group's own handle covers its nodes: look under it.
