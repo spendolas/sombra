@@ -20,8 +20,7 @@ const EASING = 'cubic-bezier(0.3, 0, 0.1, 1)'
 /** Give up on a level that never gets measured. */
 const MAX_WAIT_MS = 1500
 
-const SHADOW = '0 2px 6px rgb(0 0 0 / 0.55), 0 6px 16px rgb(0 0 0 / 0.45)'
-const ring = (shown: number) => `${SHADOW}, 0 0 0 9999px color-mix(in srgb, var(--surface-elevated) ${shown * 100}%, transparent)`
+const ring = (shown: number) => `0 2px 6px rgb(0 0 0 / ${0.55 * shown}), 0 6px 16px rgb(0 0 0 / ${0.45 * shown}), 0 0 0 9999px color-mix(in srgb, var(--surface-elevated) ${shown * 100}%, transparent)`
 
 interface Box { x: number; y: number; w: number; h: number }
 interface Parts { root: HTMLElement; live: HTMLElement; frame: HTMLElement }
@@ -142,14 +141,15 @@ export function showLevel(): void {
     play(still, [{ opacity: 1 }, { opacity: 0 }], { duration: OPEN_MS * 0.6 })
   } else {
     while (still.childElementCount > 1) still.lastElementChild!.remove()
-    play(still, [{ opacity: 1 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }])
-    play(live, [{ opacity: 0 }, { opacity: 1 }], { duration: CLOSE_MS * 0.5 })
+    // One after the other, or both levels show through each other.
+    play(still, [{ opacity: 1 }, { opacity: 0, offset: 0.35 }, { opacity: 0 }])
+    play(live, [{ opacity: 0 }, { opacity: 0, offset: 0.3 }, { opacity: 1, offset: 0.8 }, { opacity: 1 }])
   }
   root.append(edge)
   play(inner, [clip(from), clip(to)])
   play(edge, [look(from), look(to)])
   play(node.copy, [scaled(from), scaled(to)])
-  play(node.copy, open ? [{ opacity: 1 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }])
+  play(node.copy, open ? [{ opacity: 1 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1, offset: 0.35 }, { opacity: 1 }])
 
   stop = () => {
     for (const a of running) a.cancel()
