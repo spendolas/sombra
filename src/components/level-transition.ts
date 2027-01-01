@@ -38,6 +38,7 @@ interface Pending {
 let parts: Parts | null = null
 let pending: Pending | null = null
 let stop: (() => void) | null = null
+let giveUp: ReturnType<typeof setTimeout> | undefined
 let serial = 0
 
 const boxOf = (el: Element, root: Element): Box => {
@@ -91,7 +92,7 @@ function leave(open: boolean, nodeId: string): void {
   pending = { open, nodeId, still, node: open ? copyNode(nodeId) : null }
   parts.root.append(still)
   parts.live.style.opacity = '0'
-  const giveUp = setTimeout(() => stop?.(), MAX_WAIT_MS)
+  giveUp = setTimeout(() => stop?.(), MAX_WAIT_MS)
   stop = () => {
     clearTimeout(giveUp)
     still.remove()
@@ -103,6 +104,7 @@ function leave(open: boolean, nodeId: string): void {
 /** The new level is on screen, measured and in its place: show it. */
 export function showLevel(): void {
   if (!pending || !parts || !stop) return
+  clearTimeout(giveUp) // it only guards the wait, not the movement
   const { open, still } = pending
   const { root, live, frame } = parts
   const node = pending.node ?? copyNode(pending.nodeId)
