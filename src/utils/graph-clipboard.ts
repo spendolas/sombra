@@ -15,12 +15,16 @@
 import type { Node, Edge } from '@xyflow/react'
 import type { NodeData, EdgeData } from '../nodes/types'
 import { labelSlug, NODE_LABEL_MAX, normalizeNodeLabel } from '../nodes/node-label'
+import { isEndType, madeIdOf, usedDefs, type MadeDefs } from '../made/types'
+import { writeMade } from '../made/read-made'
 import { makeNodeId } from './node-id'
 import { importFromFile, SOMBRA_FILE_VERSION } from './sombra-file'
 
 export interface GraphPart {
   nodes: Node<NodeData>[]
   edges: Edge<EdgeData>[]
+  /** What is inside the made nodes among them (src/made), when they go to another shader. */
+  made?: MadeDefs
 }
 
 export interface Point {
@@ -36,7 +40,7 @@ const SINGLETON_TYPE = 'fragment_output'
 
 /** The selected nodes and every wire into them. */
 export function selectedPart(nodes: Node<NodeData>[], edges: Edge<EdgeData>[]): GraphPart {
-  const picked = nodes.filter((n) => n.selected)
+  const picked = nodes.filter((n) => n.selected && !isEndType(n.data.type))
   const ids = new Set(picked.map((n) => n.id))
   return { nodes: picked, edges: edges.filter((e) => ids.has(e.target)) }
 }
@@ -93,7 +97,7 @@ export function clonePart(part: GraphPart, existing: Node<NodeData>[], origin: P
 
   const newIds = new Map<string, string>()
   const nodes = source.map((n): Node<NodeData> => {
-    const id = makeNodeId(n.data.type)
+    const id = makeNodeId(madeIdOf(n.data.type) === null ? n.data.type : 'made')
     newIds.set(n.id, id)
     // Deep copy: params hold arrays (ramp stops, Stack layers) that must not be shared.
     const data = structuredClone(n.data)
@@ -134,11 +138,13 @@ export function clonePart(part: GraphPart, existing: Node<NodeData>[], origin: P
 
 /** Clipboard text for a part. */
 export function serializePart(part: GraphPart): string {
+  const made = writeMade(usedDefs(part.nodes, part.made ?? {}))
   return JSON.stringify({
     sombra: SOMBRA_FILE_VERSION,
     nodes: part.nodes.map(({ id, type, position, data }) => ({ id, type, position, data })),
     edges: part.edges.map(({ id, type, source, target, sourceHandle, targetHandle, data }) =>
       ({ id, type, source, target, sourceHandle, targetHandle, data })),
+    ...(made.length > 0 ? { made } : {}),
   })
 }
 
@@ -147,7 +153,7 @@ export function serializePart(part: GraphPart): string {
  * Throws when it claims to be Sombra nodes but fails validation. A wire from
  * outside the part survives only when `existing` holds its source.
  */
-export function parsePart(text: string, existing: Node<NodeData>[]): GraphPart | null {
+export function parsePart(text: string, existing: Node<NodeData>[], existingMade: MadeDefs = {}): GraphPart | null {
   if (!text.trimStart().startsWith('{')) return null
   let json: unknown
   try {
@@ -156,17 +162,22 @@ export function parsePart(text: string, existing: Node<NodeData>[]): GraphPart |
     return null
   }
   if (!json || typeof json !== 'object' || !('sombra' in json)) return null
-  const file = json as { nodes?: unknown; edges?: unknown }
+  const file = json as { nodes?: unknown; edges?: unknown; made?: unknown }
   if (!Array.isArray(file.nodes) || !Array.isArray(file.edges)) return null
   // Validate the wires from outside against the live nodes they start at.
   const own = new Set(file.nodes.map((n) => n?.id))
   const wanted = new Set(file.edges.map((e) => e?.source))
   const sources = existing.filter((n) => wanted.has(n.id) && !own.has(n.id))
-  const imported = importFromFile({ ...file, nodes: [...file.nodes, ...sources] })
+  // A made node this shader already has stays as it is here, so check against that one.
+  const made = [
+    ...(Array.isArray(file.made) ? file.made.filter((d) => !existingMade[String(d?.id)]) : []),
+    ...writeMade(existingMade),
+  ]
+  const imported = importFromFile({ ...file, nodes: [...file.nodes, ...sources], ...(made.length > 0 ? { made } : {}) })
   const nodes = imported.nodes.filter((n) => own.has(n.id))
   const edges = imported.edges.filter((e) => own.has(e.target))
   if (nodes.some((n) => !Number.isFinite(n.position.x) || !Number.isFinite(n.position.y))) {
     throw new Error('Invalid nodes: position must be numeric')
   }
-  return nodes.length > 0 ? { nodes, edges } : null
+  return nodes.length > 0 ? { nodes, edges, made: usedDefs(nodes, imported.made) } : null
 }

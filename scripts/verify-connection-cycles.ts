@@ -213,7 +213,7 @@ test('13 · the walk terminates on a graph that is ALREADY cyclic', () => {
 })
 
 test('14 · the canvas reaches the cycle check, through the predicate it delegates to', () => {
-  // Two links in one chain, asserted separately so a break names its own end.
+  // Three links in one chain, asserted separately so a break names its own end.
   // The rule moved out of FlowCanvas into connection-validity.ts; the scan
   // followed it rather than being deleted, because what it guards is unchanged:
   // a helper that passes its own tests while nothing wires it to the canvas.
@@ -223,10 +223,14 @@ test('14 · the canvas reaches the cycle check, through the predicate it delegat
   // Up to the end of that useCallback, i.e. its dependency array.
   const end = canvas.indexOf('  )', start)
   const body = canvas.slice(start, end)
-  assert(/isConnectionValid\s*\(/.test(body),
-    'isValidConnection does not call isConnectionValid — the canvas validates nothing')
-  assert(/\[[^\]]*\bedges\b[^\]]*\]/.test(body),
-    'isValidConnection must depend on `edges`, or it validates against a stale graph')
+  assert(/wireAllowed\s*\(\s*useGraphStore\.getState\(\)/.test(body),
+    'isValidConnection does not ask wireAllowed about the live graph — the canvas validates nothing, or a stale one')
+
+  // wireAllowed adds the circles that make an input or output; every other wire goes on to the predicate.
+  const made = readFileSync(resolve(ROOT, 'src/made/edit.ts'), 'utf8')
+  const allowed = made.slice(made.indexOf('export function wireAllowed'))
+  assert(/isConnectionValid\s*\(c, s\.nodes, s\.edges/.test(allowed.slice(0, allowed.indexOf('\n}'))),
+    'wireAllowed does not call isConnectionValid with the graph')
 
   const predicate = readFileSync(resolve(ROOT, 'src/nodes/connection-validity.ts'), 'utf8')
   assert(/wouldCreateCycle\s*\(/.test(predicate),

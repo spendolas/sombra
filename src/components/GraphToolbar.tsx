@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useRef, useState, lazy, Suspense } from 'react'
 import { useReactFlow } from '@xyflow/react'
 import { IconButton } from '@/components/IconButton'
-import { useGraphStore } from '@/stores/graphStore'
+import { graphDocument, useGraphStore } from '@/stores/graphStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { getFitViewPadding } from '@/components/nodes-panel-layout'
 import {
@@ -18,7 +18,7 @@ import {
   extractSombraThumbnail,
   encodeCompactHash,
 } from '@/utils/sombra-file'
-import { normalizeGraphImages } from '@/utils/process-image'
+import { normalizeDocumentImages } from '@/utils/process-image'
 import { canvasCovered } from '@/utils/canvas-covered'
 import { isTextEntry } from '@/utils/text-entry'
 import { ds } from '@/generated/ds'
@@ -39,7 +39,7 @@ export function GraphToolbar() {
   const pendingOpenRef = useRef<{ name: string; payload: unknown } | null>(null)
 
   const handleSave = useCallback(async () => {
-    const { nodes, edges } = useGraphStore.getState()
+    const { nodes, edges, made } = graphDocument()
     const sombra = (window as unknown as {
       __sombra?: {
         captureThumbnail?: () => Promise<string | null>
@@ -48,7 +48,7 @@ export function GraphToolbar() {
     const thumbnail = sombra?.captureThumbnail ? await sombra.captureThumbnail() : null
     const file = exportToFile(nodes, edges, thumbnail
       ? { mimeType: thumbnail.startsWith('data:image/webp') ? 'image/webp' : 'image/png', dataUrl: thumbnail }
-      : undefined)
+      : undefined, made)
     downloadSombraFile(file)
   }, [])
 
@@ -59,11 +59,11 @@ export function GraphToolbar() {
     if (!confirmed || !pending) return
 
     try {
-      const { nodes, edges } = importFromFile(pending.payload)
+      const doc = importFromFile(pending.payload)
       // Downscale/re-encode any large embedded image (e.g. a .sombra carrying a
       // 67MB source) — the same import processing an uploaded file gets.
-      const normalized = await normalizeGraphImages(nodes)
-      useGraphStore.getState().loadGraph(normalized, edges)
+      const { nodes, edges, made } = await normalizeDocumentImages(doc)
+      useGraphStore.getState().loadGraph(nodes, edges, made)
       offerFbmConversion()
       setTimeout(() => fitView({ padding: getFitViewPadding(useSettingsStore.getState().nodesPanelOpen), duration: 300 }), 50)
     } catch (err) {
@@ -91,8 +91,8 @@ export function GraphToolbar() {
   }, [])
 
   const handleShare = useCallback(async () => {
-    const { nodes, edges } = useGraphStore.getState()
-    const hash = encodeCompactHash(nodes, edges)
+    const { nodes, edges, made } = graphDocument()
+    const hash = encodeCompactHash(nodes, edges, made)
     const url = `${location.origin}${import.meta.env.BASE_URL}viewer.html#g=${hash}`
     try {
       await navigator.clipboard.writeText(url)

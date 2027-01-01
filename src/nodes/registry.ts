@@ -9,6 +9,16 @@ import type { NodeDefinition } from './types'
  */
 class NodeRegistry {
   private nodes = new Map<string, NodeDefinition>()
+  /** Definitions of the open document's made nodes (src/made). Found by `get`, never listed. */
+  private made = new Map<string, NodeDefinition>()
+
+  setMade(definitions: NodeDefinition[]): void {
+    this.made = new Map(definitions.map((d) => [d.type, d]))
+  }
+
+  getMade(): NodeDefinition[] {
+    return [...this.made.values()]
+  }
 
   /**
    * Register a node definition
@@ -35,7 +45,7 @@ class NodeRegistry {
    * @returns Node definition or undefined if not found
    */
   get(type: string): NodeDefinition | undefined {
-    return this.nodes.get(type)
+    return this.nodes.get(type) ?? this.made.get(type)
   }
 
   /**
@@ -79,7 +89,7 @@ class NodeRegistry {
    * @returns True if node type is registered
    */
   has(type: string): boolean {
-    return this.nodes.has(type)
+    return this.nodes.has(type) || this.made.has(type)
   }
 
   /**

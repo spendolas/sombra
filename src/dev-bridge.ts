@@ -6,7 +6,8 @@
  * Loaded once in main.tsx after the node library initialises.
  */
 
-import { useGraphStore } from './stores/graphStore'
+import { graphDocument, useGraphStore } from './stores/graphStore'
+import { currentFlatGraph } from './stores/flat-graph'
 import { useCompilerStore } from './stores/compilerStore'
 import { useSettingsStore } from './stores/settingsStore'
 import { nodeRegistry } from './nodes/registry'
@@ -225,7 +226,7 @@ function clearGraph(): void {
  * Returns the CompilationResult.
  */
 function compile(): ReturnType<typeof compileGraph> {
-  const { nodes, edges } = useGraphStore.getState()
+  const { nodes, edges } = currentFlatGraph()
   const result = compileGraph(nodes, edges)
   const cs = useCompilerStore.getState()
   if (result.success) {
@@ -247,8 +248,8 @@ function compile(): ReturnType<typeof compileGraph> {
  * Returns { sombra: 4, nodes: [...], edges: [...], appBuildId: string }
  */
 function exportGraph() {
-  const { nodes, edges } = useGraphStore.getState()
-  return exportToFile(nodes, edges)
+  const { nodes, edges, made } = graphDocument()
+  return exportToFile(nodes, edges, undefined, made)
 }
 
 /**
@@ -256,8 +257,8 @@ function exportGraph() {
  * Accepts both versioned { sombra: 4, nodes, edges } and bare { nodes, edges }.
  */
 function importGraph(graph: unknown): void {
-  const { nodes, edges } = importFromFile(graph)
-  useGraphStore.getState().loadGraph(nodes, edges)
+  const { nodes, edges, made } = importFromFile(graph)
+  useGraphStore.getState().loadGraph(nodes, edges, made)
 }
 
 /**
@@ -265,8 +266,8 @@ function importGraph(graph: unknown): void {
  * The URL opens a lightweight preview page (no editor UI).
  */
 function shareGraph(): string {
-  const { nodes, edges } = useGraphStore.getState()
-  const hash = encodeCompactHash(nodes, edges)
+  const { nodes, edges, made } = graphDocument()
+  const hash = encodeCompactHash(nodes, edges, made)
   return `${location.origin}${import.meta.env.BASE_URL}viewer.html#g=${hash}`
 }
 

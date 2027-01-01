@@ -12,6 +12,8 @@ import { setPreviewCanvasSize } from './utils/preview-canvas-size'
 import { isTextEntry } from './utils/text-entry'
 import { pointerHeld } from './stores/edit-history'
 import { useGraphStore } from './stores/graphStore'
+import { currentFlatGraph, useFlatGraph } from './stores/flat-graph'
+import { addsEnd } from './made/edit'
 import { useSettingsStore } from './stores/settingsStore'
 import { useCompilerStore } from './stores/compilerStore'
 import { usePreviewStore } from './stores/previewStore'
@@ -103,12 +105,12 @@ function applyCompileResult(
   const isAnimated = result.isTimeLiveAtOutput ?? false
   r.setAnimated(isAnimated)
   if (isAnimated) {
-    const timeNode = useGraphStore.getState().nodes.find(n => n.data.type === 'time')
+    const timeNode = currentFlatGraph().nodes.find(n => n.data.type === 'time')
     const speed = (timeNode?.data.params?.speed as number) ?? 1.0
     r.setAnimationSpeed(speed)
   }
   r.setQualityTier((result.qualityTier ?? 'adaptive') as QualityTier)
-  const outputNode = useGraphStore.getState().nodes.find(n => n.data.type === 'fragment_output')
+  const outputNode = currentFlatGraph().nodes.find(n => n.data.type === 'fragment_output')
   r.setAnchor(anchorToVec2((outputNode?.data.params?.anchor as string) ?? 'center'))
   r.notifyChange()
   if (!isAnimated) {
@@ -195,6 +197,7 @@ function App() {
   // React Flow integration
   const nodes = useGraphStore((state) => state.nodes)
   const edges = useGraphStore((state) => state.edges)
+  const flat = useFlatGraph()
   const onNodesChange = useGraphStore((state) => state.onNodesChange)
   const onEdgesChange = useGraphStore((state) => state.onEdgesChange)
   const addNode = useGraphStore((state) => state.addNode)
@@ -207,6 +210,7 @@ function App() {
     (connection: Connection) => {
       if (!connection.source || !connection.target) return
       if (!connection.sourceHandle || !connection.targetHandle) return
+      if (addsEnd(connection)) { useGraphStore.getState().connectNewEnd(connection); return }
 
       // Resolve source port type for edge coloring
       const sourceNode = nodes.find((n) => n.id === connection.source)
@@ -302,7 +306,7 @@ function App() {
       r.onDeviceLost(() => {
         const last = lastCompileResultRef.current
         if (last) applyCompileResult(r, last)
-        for (const texture of nodeTextures(useGraphStore.getState().nodes)) {
+        for (const texture of nodeTextures(currentFlatGraph().nodes)) {
           loadTexture(texture).then((img) => rendererRef.current?.uploadImageTexture(texture.sampler, img)).catch(textureFailed)
         }
         setPreviewEpoch((e) => e + 1)
@@ -353,7 +357,7 @@ function App() {
         previewRendererRef.current = pr
         scheduler.start()
         // Feed the current graph state so previews render on initial load
-        const { nodes: currentNodes, edges: currentEdges } = useGraphStore.getState()
+        const { nodes: currentNodes, edges: currentEdges } = currentFlatGraph()
         scheduler.onGraphChange(currentNodes, currentEdges)
         // WebGL preview: seed image textures already in the graph — the image
         // sync effect may have run before this renderer existed
@@ -381,8 +385,8 @@ function App() {
 
   // Feed graph changes to the preview scheduler
   useEffect(() => {
-    schedulerRef.current?.onGraphChange(nodes, edges)
-  }, [nodes, edges])
+    schedulerRef.current?.onGraphChange(flat.nodes, flat.edges)
+  }, [flat])
 
   // Sync main canvas resolution to the preview renderer AND previewStore —
   // the store is the single source of truth for live u_resolution consumers
@@ -412,7 +416,7 @@ function App() {
     target: window,
     rect: () => canvasRef.current?.getBoundingClientRect(),
     send: (p) => rendererRef.current?.setPointer?.(p) ?? false,
-    smoothing: () => (useGraphStore.getState().nodes.find((n) => n.data.type === 'mouse')?.data.params.smoothing as number | undefined) ?? 0.3,
+    smoothing: () => (currentFlatGraph().nodes.find((n) => n.data.type === 'mouse')?.data.params.smoothing as number | undefined) ?? 0.3,
   }), [])
 
   // Reparent canvas into the active target container. A layout effect, so it is
@@ -549,7 +553,7 @@ function App() {
       if (rendererRef.current) {
         rendererRef.current.updateUniforms(uniforms)
         rendererRef.current.notifyChange()
-        const timeNode = useGraphStore.getState().nodes.find(n => n.data.type === 'time')
+        const timeNode = currentFlatGraph().nodes.find(n => n.data.type === 'time')
         if (timeNode) {
           const speed = (timeNode.data.params?.speed as number) ?? 1.0
           rendererRef.current.setAnimationSpeed(speed)
@@ -585,7 +589,7 @@ function App() {
     }
 
     // Current pictures: sampler name → what identifies the picture
-    const textures = nodeTextures(nodes)
+    const textures = nodeTextures(flat.nodes)
     const currentMap = new Map(textures.map((t) => [t.sampler, t.key]))
 
     // Delete textures that are no longer active
@@ -616,7 +620,7 @@ function App() {
     }
 
     prevImageSamplersRef.current = currentMap
-  }, [nodes, rendererEpoch])
+  }, [flat, rendererEpoch])
 
   // Determine center split direction based on mode
   const isDocked = previewMode === 'docked'

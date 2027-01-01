@@ -27,7 +27,7 @@
  * safety net (the store caps names too).
  */
 
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { IconButton } from '@/components/IconButton'
 import { icons } from '@/components/icons'
 import { Tooltip } from '@/components/Tooltip'
@@ -52,10 +52,13 @@ export interface NodeTitleProps {
    * Not called when the edit is cancelled or leaves the name unchanged.
    */
   onRename: (name: string | undefined) => void
+  /** Open for renaming right away; `onEditStart` says it did. */
+  startEditing?: boolean
+  onEditStart?: () => void
   className?: string
 }
 
-export function NodeTitle({ title, customName, duplicate = false, onRename, className }: NodeTitleProps) {
+export function NodeTitle({ title, customName, duplicate = false, onRename, startEditing = false, onEditStart, className }: NodeTitleProps) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
@@ -73,11 +76,28 @@ export function NodeTitle({ title, customName, duplicate = false, onRename, clas
     setEditing(true)
   }
 
+  useEffect(() => {
+    if (!startEditing) return
+    startEdit()
+    onEditStart?.()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per request
+  }, [startEditing])
+
   // Focus + select the whole text before paint, so the first keystroke replaces it.
   useLayoutEffect(() => {
     if (!editing) return
-    inputRef.current?.focus()
-    inputRef.current?.select()
+    const focus = () => { inputRef.current?.focus(); inputRef.current?.select() }
+    focus()
+    // A node that was just placed is hidden until it is measured, and a hidden
+    // field takes no focus: try again for the first frames.
+    let raf = 0, tries = 0
+    const retry = () => {
+      if (!inputRef.current || document.activeElement === inputRef.current || tries++ > 30) return
+      focus()
+      raf = requestAnimationFrame(retry)
+    }
+    raf = requestAnimationFrame(retry)
+    return () => cancelAnimationFrame(raf)
   }, [editing])
 
   const finish = (save: boolean) => {

@@ -6,6 +6,8 @@
 
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useGraphStore } from '../stores/graphStore'
+import { flatOf } from '../stores/flat-graph'
+import { documentOf } from '../made/level'
 import { useCompilerStore } from '../stores/compilerStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import { useParamPreviewStore, withParamPreview } from '../stores/paramPreviewStore'
@@ -49,12 +51,11 @@ export function useLiveCompiler(
   /** When true, the worker also produces WGSL output via the IR path. */
   useIR?: boolean,
 ) {
-  const graphNodes = useGraphStore((state) => state.nodes)
+  const doc = useGraphStore(documentOf)
   // A dropdown option being hovered is compiled as if chosen — here only, so
   // the viewport shows it while the graph, undo and thumbnails do not.
   const paramPreview = useParamPreviewStore((state) => state.preview)
-  const nodes = useMemo(() => withParamPreview(graphNodes, paramPreview), [graphNodes, paramPreview])
-  const edges = useGraphStore((state) => state.edges)
+  const { nodes, edges } = useMemo(() => flatOf(withParamPreview(doc, paramPreview)), [doc, paramPreview])
   const autoCompile = useSettingsStore((state) => state.autoCompile)
   const initialDebounceMs = useSettingsStore((state) => state.compileDebounceMs)
 

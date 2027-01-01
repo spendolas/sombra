@@ -23,8 +23,16 @@ import { normalizeNodeLabel } from '../nodes/node-label'
 import { convertFbmNodes } from '../utils/convert-fbm'
 import { withSectionCollapsed } from '../nodes/node-ui'
 import {
-  editKey, joinsLastStep, pushHistory, restoreEntry, sameGraph, sameValue, type HistoryEntry,
+  editKey, joinsLastStep, pushHistory, restoreEntry, sameDocument, sameValue, type HistoryEntry,
 } from './edit-history'
+import { closeLevel, documentOf, dropUnused, mapLevels, openAt, openDefId, type OpenLevel } from '../made/level'
+import { docDefinitions } from '../made/definitions'
+import { isEndType, madeIdOf, type GraphDoc, type Level, type MadeDefs, type MadeInput } from '../made/types'
+import {
+  connectNewEnd, holdsOpen, keepValues, makeNode, makeSeparate, mergeMade, moveEndUp, newCopy, removeEnd, renameEnd,
+  renameMade, setOutsideValue, tidyEnds, togglePin, unpack, updateMade, type MadeBundle,
+} from '../made/edit'
+import type { ConnectionCandidate } from '../nodes/connection-validity'
 
 /** Schema version — bump when persisted shape changes.
  *  v4: one-time dedupe of duplicate node ids left by the old
@@ -62,9 +70,16 @@ const TYPE_RENAMES: Record<string, string> = {
  * Graph state interface
  */
 interface GraphState {
-  // React Flow nodes and edges
+  // React Flow nodes and edges: the level on screen, which is the main canvas
+  // unless a made node is open. `documentOf(state)` is the whole shader.
   nodes: Node<NodeData>[]
   edges: Edge<EdgeData>[]
+  /** What is inside each made node the shader uses (src/made). */
+  made: MadeDefs
+  /** The copies the open made node was reached through; empty on the main canvas. */
+  path: string[]
+  /** The main canvas while a made node is open. */
+  root: Level | null
 
   // Selection
   selectedNodeIds: string[]
@@ -92,7 +107,33 @@ interface GraphState {
   addNodes: (nodes: Node<NodeData>[]) => void
   /** Insert copied nodes with the wires into them (duplicate / paste) as ONE undoable
    *  operation, and make them the selection. */
-  insertPart: (part: { nodes: Node<NodeData>[]; edges: Edge<EdgeData>[] }) => void
+  insertPart: (part: { nodes: Node<NodeData>[]; edges: Edge<EdgeData>[]; made?: MadeDefs }) => void
+
+  // Made nodes (src/made/edit.ts). Each edit is one undo step; opening and closing are not edits.
+  /** Fold nodes into one made node and select it. Returns its id, or null when nothing could be folded. */
+  makeNode: (nodeIds: string[]) => string | null
+  unpackNode: (nodeId: string) => void
+  /** Open made node `nodeId` of the level on screen. */
+  openNode: (nodeId: string) => void
+  /** Go back up until `depth` made nodes are open (0 = the main canvas). */
+  closeTo: (depth: number) => void
+  /** Show a setting of an inner node outside, or take it back in. */
+  togglePin: (nodeId: string, paramId: string) => void
+  /** A wire from, or to, the circle that adds an input or output. */
+  connectNewEnd: (connection: ConnectionCandidate, oldEdgeId?: string) => void
+  /** Set one of the open copy's outside settings. */
+  setOutsideValue: (inputId: string, value: unknown) => void
+  renameEnd: (id: string, label: string) => void
+  moveEndUp: (id: string) => void
+  removeEnd: (id: string) => void
+  makeSeparate: (nodeId: string) => void
+  /** Add a copy of a made node, from this shader or from My nodes. Returns its id, or null when it would hold itself. */
+  addMade: (bundle: MadeBundle, position: { x: number; y: number }) => string | null
+  /** Replace a made node with its newer saved version, in every copy. */
+  updateMade: (bundle: MadeBundle) => void
+  renameMade: (defId: string, name: string) => void
+  /** Note which saved version a made node is, and what new copies start with. Not an edit. */
+  setMadeSaved: (defId: string, rev: number, inputs: MadeInput[]) => void
   removeNode: (nodeId: string) => void
   /** Atomic multi-element delete (node + connected edges = ONE history entry).
    *  Wires that ran through a deleted node are joined up again (see rewire.ts). */
@@ -136,7 +177,7 @@ interface GraphState {
   clearSelection: () => void
 
   // Graph loading
-  loadGraph: (nodes: Node<NodeData>[], edges: Edge<EdgeData>[]) => void
+  loadGraph: (nodes: Node<NodeData>[], edges: Edge<EdgeData>[], made?: MadeDefs) => void
 
   // Utility
   getNode: (nodeId: string) => Node<NodeData> | undefined
@@ -146,8 +187,24 @@ interface GraphState {
 
 /** Snapshot current graph state for undo stack */
 function snapshot(state: GraphState): HistoryEntry {
-  return { nodes: state.nodes, edges: state.edges }
+  return levelOf(state)
 }
+
+const levelOf = ({ nodes, edges, made, path, root }: OpenLevel): OpenLevel => ({ nodes, edges, made, path, root })
+
+/** `next` after an edit of the open level: outside sliders that lost their wire go, and made nodes nobody uses. */
+function settled(state: GraphState, next: Partial<Level>): Partial<GraphState> {
+  if (state.path.length === 0 && Object.keys(state.made).length === 0) return next
+  const level = tidyEnds({ ...levelOf(state), ...next })
+  return openAt(dropUnused(documentOf(level)), state.path)
+}
+
+/** A node that may not stand on the open level: a second Output, or a made node inside itself. */
+function misplaced(state: GraphState, type: string): boolean {
+  return state.path.length > 0 && (type === 'fragment_output' || holdsOpen(levelOf(state), type))
+}
+
+const NO_SELECTION = { selectedNodeIds: [] as string[], selectedEdgeIds: [] as string[] }
 
 /** The history half of an edit: a new undo step, or none when the edit
  *  continues the last one (`key`, see edit-history.ts). No key = its own step. */
@@ -176,9 +233,19 @@ function withoutPersistedMeasurement(node: Node<NodeData>): Node<NodeData> {
  */
 export const useGraphStore = create<GraphState>()(
   persist(
-    (set, get) => ({
+    (set, get) => {
+      /** One undo step for an edit from src/made/edit.ts, or nothing when it does not apply. */
+      const change = (edit: (s: OpenLevel) => OpenLevel | null, key: string | null = null) => {
+        const state = get()
+        const next = edit(levelOf(state))
+        if (next) set({ ...next, ...step(state, key) })
+      }
+      return {
       nodes: [],
       edges: [],
+      made: {},
+      path: [],
+      root: null,
       selectedNodeIds: [],
       selectedEdgeIds: [],
 
@@ -190,11 +257,11 @@ export const useGraphStore = create<GraphState>()(
       canRedo: false,
 
       undo: () => {
-        const { _past, _future, nodes, edges } = get()
-        const current = { nodes, edges }
+        const { _past, _future } = get()
+        const current = levelOf(get())
         // An edit that ended where it began (a drag there and back) is no step.
         let i = _past.length - 1
-        while (i >= 0 && sameGraph(_past[i], current)) i--
+        while (i >= 0 && sameDocument(_past[i], current)) i--
         const past = _past.slice(0, Math.max(i, 0))
         set({
           ...(i < 0 ? {} : { ...restoreEntry(_past[i], current), _future: [..._future, current], canRedo: true }),
@@ -205,9 +272,9 @@ export const useGraphStore = create<GraphState>()(
       },
 
       redo: () => {
-        const { _past, _future, nodes, edges } = get()
+        const { _past, _future } = get()
         if (_future.length === 0) return
-        const current = { nodes, edges }
+        const current = levelOf(get())
         set({
           ...restoreEntry(_future[_future.length - 1], current),
           _past: pushHistory(_past, current),
@@ -243,6 +310,7 @@ export const useGraphStore = create<GraphState>()(
 
       addNode: (node) => {
         const state = get()
+        if (misplaced(state, node.data.type)) return
         set({
           nodes: [...state.nodes, node],
           ...step(state),
@@ -259,9 +327,12 @@ export const useGraphStore = create<GraphState>()(
       },
 
       insertPart: (part) => {
-        if (part.nodes.length === 0) return
         const state = get()
+        // A made node that is already in the shader is shared, not copied again.
+        const made = part.made && Object.keys(part.made).length > 0 ? { ...part.made, ...documentOf(state).made } : state.made
+        if (part.nodes.length === 0 || part.nodes.some((n) => misplaced({ ...state, made }, n.data.type))) return
         set({
+          made,
           nodes: [...state.nodes.map((n) => (n.selected ? { ...n, selected: false } : n)), ...part.nodes],
           edges: [...state.edges.map((e) => (e.selected ? { ...e, selected: false } : e)), ...part.edges],
           ...step(state),
@@ -270,9 +341,12 @@ export const useGraphStore = create<GraphState>()(
 
       removeNode: (nodeId) => {
         const state = get()
+        if (isEndType(state.nodes.find((n) => n.id === nodeId)?.data.type ?? '')) return
         set({
-          nodes: state.nodes.filter((n) => n.id !== nodeId),
-          edges: state.edges.filter((e) => e.source !== nodeId && e.target !== nodeId),
+          ...settled(state, {
+            nodes: state.nodes.filter((n) => n.id !== nodeId),
+            edges: state.edges.filter((e) => e.source !== nodeId && e.target !== nodeId),
+          }),
           selectedNodeIds: state.selectedNodeIds.filter((id) => id !== nodeId),
           ...step(state),
         })
@@ -283,21 +357,25 @@ export const useGraphStore = create<GraphState>()(
         // connected-edge removes as SEPARATE change events → two history
         // entries → one undo restored the node without its edges. FlowCanvas
         // routes deletion here instead (one snapshot).
-        if (nodeIds.length === 0 && edgeIds.length === 0) return
         const state = get()
-        const removedNodes = new Set(nodeIds)
+        // Inputs and Output always stay, and so does a wire that only went because they were asked to go.
+        const ends = new Set(state.nodes.filter((n) => isEndType(n.data.type)).map((n) => n.id))
+        const removedNodes = new Set(nodeIds.filter((id) => !ends.has(id)))
         const removedEdges = new Set(edgeIds)
+        if (removedNodes.size === 0 && removedEdges.size === 0) return
         set({
-          nodes: state.nodes.filter((n) => !removedNodes.has(n.id)),
-          edges: [
-            ...state.edges.filter(
-              (e) =>
-                !removedEdges.has(e.id) &&
-                !removedNodes.has(e.source) &&
-                !removedNodes.has(e.target)
-            ),
-            ...rewiredEdges(state.nodes, state.edges, removedNodes),
-          ],
+          ...settled(state, {
+            nodes: state.nodes.filter((n) => !removedNodes.has(n.id)),
+            edges: [
+              ...state.edges.filter(
+                (e) =>
+                  !removedEdges.has(e.id) &&
+                  !removedNodes.has(e.source) &&
+                  !removedNodes.has(e.target)
+              ),
+              ...rewiredEdges(state.nodes, state.edges, removedNodes),
+            ],
+          }),
           selectedNodeIds: state.selectedNodeIds.filter((id) => !removedNodes.has(id)),
           selectedEdgeIds: state.selectedEdgeIds.filter((id) => !removedEdges.has(id)),
           ...step(state),
@@ -318,12 +396,10 @@ export const useGraphStore = create<GraphState>()(
         ]
         if (changed.length === 0 && dropEdgeIds.length === 0) return
         const dropped = new Set(dropEdgeIds)
-        set({
-          nodes: state.nodes.map((n) => (n.id === nodeId ? { ...n, data: { ...n.data, ...data } } : n)),
-          ...(dropped.size > 0
-            ? { edges: state.edges.filter((e) => !dropped.has(e.id)), ...step(state) }
-            : step(state, editKey(`param:${nodeId}`, changed.sort().join()))),
-        })
+        const nodes = state.nodes.map((n) => (n.id === nodeId ? { ...n, data: { ...n.data, ...data } } : n))
+        set(dropped.size > 0
+          ? { ...settled(state, { nodes, edges: state.edges.filter((e) => !dropped.has(e.id)) }), ...step(state) }
+          : { nodes, ...step(state, editKey(`param:${nodeId}`, changed.sort().join())) })
       },
 
       editStackLayers: (nodeId, edit) => {
@@ -336,23 +412,29 @@ export const useGraphStore = create<GraphState>()(
         // cleared so a following slider drag on this node cannot coalesce into
         // (and so be undone together with) this structural edit.
         set({
-          nodes: state.nodes.map((n) =>
-            n.id === nodeId ? { ...n, data: { ...n.data, params: result.params } } : n),
-          edges: result.edges,
+          ...settled(state, {
+            nodes: state.nodes.map((n) =>
+              n.id === nodeId ? { ...n, data: { ...n.data, params: result.params } } : n),
+            edges: result.edges,
+          }),
           ...step(state),
         })
       },
 
       convertFbmNodes: () => {
         const state = get()
-        const nodes = convertFbmNodes(state.nodes, state.edges)
-        if (nodes !== state.nodes) set({ nodes, ...step(state) })
+        const doc = documentOf(state)
+        const next = mapLevels(doc, (l) => ({ nodes: convertFbmNodes(l.nodes, l.edges), edges: l.edges }))
+        if (next.nodes !== doc.nodes || next.made !== doc.made) set({ ...openAt(next, state.path), ...step(state) })
       },
 
       renameNode: (nodeId, label) => {
         const state = get()
         const node = state.nodes.find((n) => n.id === nodeId)
-        if (!node) return
+        if (!node || isEndType(node.data.type)) return
+        // A made node's name belongs to what it is made from, so every copy follows.
+        const made = madeIdOf(node.data.type)
+        if (made !== null) return change((s) => renameMade(s, made, label))
         const next = normalizeNodeLabel(label)
         if (next === normalizeNodeLabel(node.data.label) && (next !== undefined || !('label' in node.data))) return
         // Clearing removes the key rather than storing '' / undefined, so a
@@ -367,7 +449,9 @@ export const useGraphStore = create<GraphState>()(
 
       setKnobOverride: (nodeId, paramId, patch) => {
         const state = get()
-        const node = state.nodes.find((n) => n.id === nodeId)
+        // Knobs belong to the main canvas, whatever is open.
+        const doc = documentOf(state)
+        const node = doc.nodes.find((n) => n.id === nodeId)
         if (!node) return
         const before = normalizeKnobOverrides(node.data.knobs)
         const next = applyKnobOverride(node.data.knobs, paramId, patch)
@@ -376,7 +460,7 @@ export const useGraphStore = create<GraphState>()(
         const { knobs: _old, ...rest } = node.data
         const data: NodeData = next === undefined ? rest : { ...rest, knobs: next }
         set({
-          nodes: state.nodes.map((n) => (n.id === nodeId ? { ...n, data } : n)),
+          ...openAt({ ...doc, nodes: doc.nodes.map((n) => (n.id === nodeId ? { ...n, data } : n)) }, state.path),
           ...step(state),
         })
       },
@@ -415,11 +499,7 @@ export const useGraphStore = create<GraphState>()(
             dpy: canvas.ty - (curA[1] - prevA[1]) * REFERENCE_SIZE,
           }
         }
-        set({
-          nodes: state.nodes.map((node) => {
-            if (node.id === nodeId) {
-              return { ...node, data: { ...node.data, params: { ...node.data.params, anchor } } }
-            }
+        const hold = (node: Node<NodeData>) => {
             if (compensate && node.data.type === 'gradient' && node.data.params?.drawMode === 'pinned') {
               const p = node.data.params as Record<string, number>
               const { dpx, dpy } = heldShift(p)
@@ -436,9 +516,61 @@ export const useGraphStore = create<GraphState>()(
               }
             }
             return node
-          }),
+        }
+        // A gradient inside a made node moves with the picture too.
+        const doc = mapLevels(documentOf(state), (l) => {
+          const nodes = l.nodes.map(hold)
+          return nodes.every((n, i) => n === l.nodes[i]) ? l : { nodes, edges: l.edges }
+        })
+        const open = openAt(doc, state.path)
+        set({
+          ...open,
+          nodes: open.nodes.map((n) => (n.id === nodeId ? { ...n, data: { ...n.data, params: { ...n.data.params, anchor } } } : n)),
           ...step(state),
         })
+      },
+
+      makeNode: (nodeIds) => {
+        const state = get()
+        const made = makeNode(levelOf(state), nodeIds)
+        if (!made) return null
+        set({ ...made.level, ...NO_SELECTION, ...step(state) })
+        return made.id
+      },
+      unpackNode: (nodeId) => change((s) => unpack(s, nodeId)),
+      openNode: (nodeId) => {
+        const state = get()
+        const defId = madeIdOf(state.nodes.find((n) => n.id === nodeId)?.data.type ?? '')
+        if (defId === null || !state.made[defId]) return
+        set({ ...openAt(closeLevel(documentOf(state)), [...state.path, nodeId]), ...NO_SELECTION })
+      },
+      closeTo: (depth) => {
+        const state = get()
+        if (depth >= state.path.length) return
+        set({ ...openAt(closeLevel(documentOf(state)), state.path.slice(0, depth)), ...NO_SELECTION })
+      },
+      togglePin: (nodeId, paramId) => change((s) => togglePin(s, nodeId, paramId)),
+      connectNewEnd: (connection, oldEdgeId) => change((s) => connectNewEnd({ ...s, edges: s.edges.filter((e) => e.id !== oldEdgeId) }, connection)),
+      setOutsideValue: (inputId, value) => change((s) => setOutsideValue(s, inputId, value), editKey(`outside:${inputId}`, inputId)),
+      renameEnd: (id, label) => change((s) => renameEnd(s, id, label)),
+      moveEndUp: (id) => change((s) => moveEndUp(s, id)),
+      removeEnd: (id) => change((s) => removeEnd(s, id)),
+      makeSeparate: (nodeId) => change((s) => makeSeparate(s, nodeId)),
+      addMade: (bundle, position) => {
+        const state = get()
+        const { made, top } = mergeMade(documentOf(state).made, bundle)
+        const node = { ...newCopy(made[top], position), selected: true }
+        if (holdsOpen(levelOf(state), node.data.type, made)) return null
+        set({ made, nodes: [...state.nodes.map((n) => (n.selected ? { ...n, selected: false } : n)), node], ...step(state) })
+        return node.id
+      },
+      updateMade: (bundle) => change((s) => updateMade(s, bundle)),
+      renameMade: (defId, name) => change((s) => renameMade(s, defId, name)),
+      setMadeSaved: (defId, rev, inputs) => {
+        const state = get()
+        if (!state.made[defId]) return
+        const doc = keepValues(documentOf(state), [defId])
+        set(openAt({ ...doc, made: { ...doc.made, [defId]: { ...doc.made[defId], rev, inputs } } }, state.path))
       },
 
       addEdge: (edge) => {
@@ -452,7 +584,7 @@ export const useGraphStore = create<GraphState>()(
       removeEdge: (edgeId) => {
         const state = get()
         set({
-          edges: state.edges.filter((e) => e.id !== edgeId),
+          ...settled(state, { edges: state.edges.filter((e) => e.id !== edgeId) }),
           selectedEdgeIds: state.selectedEdgeIds.filter((id) => id !== edgeId),
           ...step(state),
         })
@@ -468,14 +600,16 @@ export const useGraphStore = create<GraphState>()(
         if (state.edges.some((e) => e.source === source && e.sourceHandle === sourceHandle &&
           e.target === target && e.targetHandle === targetHandle && (oldEdgeId === null || e.id === oldEdgeId))) return
         set({
-          edges: [
-            ...state.edges.filter(
-              (e) =>
-                e.id !== oldEdgeId &&
-                !(e.target === newEdge.target && e.targetHandle === newEdge.targetHandle),
-            ),
-            newEdge,
-          ],
+          ...settled(state, {
+            edges: [
+              ...state.edges.filter(
+                (e) =>
+                  e.id !== oldEdgeId &&
+                  !(e.target === newEdge.target && e.targetHandle === newEdge.targetHandle),
+              ),
+              newEdge,
+            ],
+          }),
           selectedEdgeIds: [],
           ...step(state),
         })
@@ -485,7 +619,7 @@ export const useGraphStore = create<GraphState>()(
       setSelectedEdges: (edgeIds) => set({ selectedEdgeIds: edgeIds }),
       clearSelection: () => set({ selectedNodeIds: [], selectedEdgeIds: [] }),
 
-      loadGraph: (nodes, edges) => {
+      loadGraph: (nodes, edges, made = {}) => {
         const state = get()
         // A loaded graph (.sombra file, share URL, import) may predate the uuid
         // id scheme and carry duplicate node ids — repair them before they
@@ -503,6 +637,9 @@ export const useGraphStore = create<GraphState>()(
         set({
           nodes: spaceMigrated.nodes,
           edges: repaired.edges,
+          made: mapLevels({ nodes: [], edges: [], made }, (l) => ({ nodes: migrateOffsetSpace(l.nodes, 'convert').nodes, edges: l.edges })).made,
+          path: [],
+          root: null,
           selectedNodeIds: [],
           selectedEdgeIds: [],
           ...step(state),
@@ -517,12 +654,16 @@ export const useGraphStore = create<GraphState>()(
         set({
           nodes: [],
           edges: [],
+          made: {},
+          path: [],
+          root: null,
           selectedNodeIds: [],
           selectedEdgeIds: [],
           ...step(state),
         })
       },
-    }),
+      }
+    },
     {
       name: 'sombra-graph',
       version: GRAPH_SCHEMA_VERSION,
@@ -591,7 +732,7 @@ export const useGraphStore = create<GraphState>()(
         // image past the budget is stripped, dropped on reload as before.
         const IMAGE_PERSIST_BUDGET = 2_000_000 // data-URL chars (~4MB UTF-16)
         let used = 0
-        const nodes = state.nodes.map((persistedNode) => {
+        const kept = (nodes: Node<NodeData>[]) => nodes.map((persistedNode) => {
           const n = withoutPersistedMeasurement(persistedNode)
           // An Image's picture, or a Shape's own drawing (SVG text).
           const { imageData, svg, ...restParams } = (n.data.params ?? {}) as Record<string, unknown>
@@ -603,7 +744,11 @@ export const useGraphStore = create<GraphState>()(
           }
           return { ...n, data: { ...n.data, params: restParams } }
         })
-        return { nodes, edges: state.edges }
+        // Always reopen on the main canvas.
+        const doc = documentOf(state)
+        const nodes = kept(doc.nodes)
+        const made = Object.fromEntries(Object.entries(doc.made).map(([id, d]) => [id, { ...d, nodes: kept(d.nodes) }]))
+        return { nodes, edges: doc.edges, ...(Object.keys(made).length > 0 ? { made } : {}) }
       },
       // Existing localStorage entries already contain React Flow's `measured`
       // field. Strip it during hydration as well as from all future writes so
@@ -619,3 +764,19 @@ export const useGraphStore = create<GraphState>()(
     }
   )
 )
+
+/** The whole shader: the main canvas and the inside of every made node. */
+export const graphDocument = (): GraphDoc => documentOf(useGraphStore.getState())
+
+/**
+ * Keep the node registry's entries for made nodes in step with the document.
+ * Subscribed here, before any component, so a render always finds them.
+ */
+let synced: Pick<GraphState, 'made' | 'path'> | null = null
+function syncDefinitions(state: GraphState) {
+  if (synced?.made === state.made && synced.path === state.path) return
+  synced = { made: state.made, path: state.path }
+  nodeRegistry.setMade(docDefinitions(documentOf(state).made, openDefId(state)))
+}
+useGraphStore.subscribe(syncDefinitions)
+syncDefinitions(useGraphStore.getState())

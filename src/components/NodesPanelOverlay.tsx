@@ -12,6 +12,7 @@
 import { IconButton } from '@/components/IconButton'
 import { NodePalette } from '@/components/NodePalette'
 import { HistoryControls } from '@/components/HistoryControls'
+import { MadeBreadcrumb } from '@/components/MadeBar'
 import { GraphToolbar } from '@/components/GraphToolbar'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { NODES_CARD_WIDTH, NODES_PANEL_MARGIN, ZOOM_BAR_CLEARANCE } from '@/components/nodes-panel-layout'
@@ -45,7 +46,7 @@ export function NodesPanelOverlay() {
       style={{ padding: NODES_PANEL_MARGIN, paddingBottom: ZOOM_BAR_CLEARANCE }}
     >
       {/* Cluster row: toggle group (left) + actions group */}
-      <div className={cn(ds.previewToolbar.wrapper, 'pointer-events-auto')}>
+      <div className={cn(ds.previewToolbar.wrapper, 'flex-wrap pointer-events-auto')}>
         <div className={ds.previewToolbar.root}>
           <IconButton
             icon="squareMousePointer"
@@ -56,6 +57,7 @@ export function NodesPanelOverlay() {
         </div>
         <GraphToolbar />
         <HistoryControls />
+        <MadeBreadcrumb />
       </div>
 
       {/* Floaty Nodes card — pinned open, canvas shows around/under it */}

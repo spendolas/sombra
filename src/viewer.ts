@@ -9,6 +9,7 @@ import { initializeNodeLibrary } from './nodes'
 import { compileGraph } from './compiler/glsl-generator'
 import { compileGraphIR, toPlanWgsl } from './compiler/ir-compiler'
 import { decodeGraphFromHash, decodeCompactHash } from './utils/sombra-file'
+import { flattenDoc } from './made/flatten'
 import { createShaderRenderer } from './renderer/create-renderer'
 import { anchorToVec2 } from './nodes/output/fragment-output'
 import type { QualityTier } from './renderer/types'
@@ -52,19 +53,16 @@ async function main() {
     const result = useCompact
       ? decodeCompactHash(encoded)
       : decodeGraphFromHash(encoded)
-    nodes = result.nodes
-    edges = result.edges
+    ;({ nodes, edges } = flattenDoc(result))
   } catch (err) {
     showError(`Failed to decode graph:\n\n${err instanceof Error ? err.message : String(err)}`)
     return
   }
 
   // Re-seed random nodes so each viewer load is unique
-  for (const node of nodes) {
-    if (node.data.type === 'random') {
-      node.data.params = { ...node.data.params, seed: Math.random() }
-    }
-  }
+  nodes = nodes.map((node) => (node.data.type === 'random'
+    ? { ...node, data: { ...node.data, params: { ...node.data.params, seed: Math.random() } } }
+    : node))
 
   // Friendly message instead of a raw compile error when there is nothing
   // to render (no Output node, or one with nothing wired into it)

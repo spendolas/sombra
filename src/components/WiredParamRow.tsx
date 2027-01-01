@@ -59,6 +59,8 @@ export interface WiredParamRowProps {
   label: string
   kind: WiredKind
   source: WiredSource
+  /** Driven by an outside slider of the made node it is in: the name to show when it differs from `label`, else 'pinned'. */
+  pinnedAs?: string
   value: WiredValue
   /** The param's slider range, used to place the tick and the range bar. Default [0, 1]. */
   range?: [number, number]
@@ -174,6 +176,7 @@ export function WiredParamRow({
   label,
   kind,
   source,
+  pinnedAs,
   value,
   range = [0, 1],
   formatValue = defaultFormat,
@@ -191,7 +194,7 @@ export function WiredParamRow({
   const [rMin, rMax] = range
   const frac = (v: number) => (rMax === rMin ? 0 : clamp01((v - rMin) / (rMax - rMin)))
   const pct = (v: number) => `${frac(v) * 100}%`
-  const sourceText = `← ${source.node}.${source.output}`
+  const sourceText = pinnedAs === undefined ? `← ${source.node}.${source.output}` : pinnedAs === label ? 'pinned' : `← ${pinnedAs}`
   const isColor = kind === 'color'
 
   // ── value text + indicator, by kind × mode ──
@@ -311,7 +314,7 @@ export function WiredParamRow({
 
   const tooltip = showTip && (
     <div id={tipId} role="tooltip" className={ds.wiredParamRow.tooltip}>
-      <span className={ds.wiredParamRow.tooltipMessage}>Driven by {source.node}.{source.output}.</span>
+      <span className={ds.wiredParamRow.tooltipMessage}>{pinnedAs === undefined ? `Driven by ${source.node}.${source.output}.` : `Set by the outside slider ${pinnedAs}.`}</span>
       {hint && <span className={ds.wiredParamRow.tooltipHint}>{hint}</span>}
     </div>
   )
@@ -325,7 +328,7 @@ export function WiredParamRow({
         {handle}
         <div className={ds.wiredParamRow.maskContent}>
           <span className={ds.wiredParamRow.maskLabel}>{label}</span>
-          <span className={ds.wiredParamRow.source} title={sourceText}>{sourceText}</span>
+          <span className={cn(ds.wiredParamRow.source, pinnedAs !== undefined && 'text-indigo-hover!')} title={sourceText}>{sourceText}</span>
           <span className={ds.wiredParamRow.maskRange}>
             <span className={ds.wiredParamRow.maskRangeTrack} />
             {hasRange && (
@@ -344,7 +347,7 @@ export function WiredParamRow({
       <div className={ds.wiredParamRow.content}>
         <div className={ds.wiredParamRow.labelLine}>
           <span className={ds.wiredParamRow.label}>{label}</span>
-          <span className={ds.wiredParamRow.source} title={sourceText}>{sourceText}</span>
+          <span className={cn(ds.wiredParamRow.source, pinnedAs !== undefined && 'text-indigo-hover!')} title={sourceText}>{sourceText}</span>
           {valueNode}
         </div>
         <div className={ds.wiredParamRow.indicator} data-part="indicator">{indicator}</div>

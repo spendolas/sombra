@@ -5,14 +5,14 @@
  * it, and two presses are always two steps. Edits without a pointer (arrow
  * keys, typing) join up when they change the same thing in quick succession.
  */
-import type { Node, Edge } from '@xyflow/react'
-import type { NodeData, EdgeData } from '../nodes/types'
+import type { Node } from '@xyflow/react'
+import type { NodeData } from '../nodes/types'
 import { carryUiState } from '../nodes/node-ui'
+import { documentOf, offScreen, type OpenLevel } from '../made/level'
+import type { Level } from '../made/types'
 
-export interface HistoryEntry {
-  nodes: Node<NodeData>[]
-  edges: Edge<EdgeData>[]
-}
+/** The whole document, and which made node was open when the edit was made. */
+export type HistoryEntry = OpenLevel
 
 /** Snapshots share every untouched node, so a deep history costs little memory. */
 export const MAX_HISTORY = 200
@@ -74,7 +74,7 @@ const samePlace = (a: { x: number; y: number }, b: { x: number; y: number }) =>
   Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) < 0.01
 
 /** The same shader graph and layout; selection, measurements and open sections aside. */
-export function sameGraph(a: HistoryEntry, b: HistoryEntry): boolean {
+export function sameGraph(a: Level, b: Level): boolean {
   if (a.nodes.length !== b.nodes.length || a.edges.length !== b.edges.length) return false
   const content = (n: Node<NodeData>) => ({ ...n.data, ui: undefined })
   return a.nodes.every((n, i) => {
@@ -88,19 +88,35 @@ export function sameGraph(a: HistoryEntry, b: HistoryEntry): boolean {
   })
 }
 
+/** The same document, whichever made node is open. */
+export function sameDocument(a: HistoryEntry, b: HistoryEntry): boolean {
+  const x = documentOf(a), y = documentOf(b)
+  if (!sameGraph(x, y)) return false
+  if (x.made === y.made) return true
+  const ids = Object.keys(x.made)
+  const rest = ({ nodes: _n, edges: _e, ...d }: (typeof x.made)[string]) => d
+  return ids.length === Object.keys(y.made).length && ids.every((id) => {
+    const d = x.made[id], e = y.made[id]
+    return d === e || (!!e && sameGraph(d, e) && sameValue(rest(d), rest(e)))
+  })
+}
+
 // ── Restoring ────────────────────────────────────────────────────────────────
 
 /**
  * `entry` as it should look now. Selecting and opening sections are not edits,
  * so what is on screen keeps them. Only when deleted nodes come back does the
  * selection come back too, so they are what is selected. Measured sizes always
- * stay current: they describe the DOM, not the graph.
+ * stay current: they describe the DOM, not the graph. An edit made in another
+ * made node opens that one, so the change is in view.
  */
 export function restoreEntry(entry: HistoryEntry, current: HistoryEntry): HistoryEntry {
+  if (!sameValue(entry.path, current.path)) return { ...entry, nodes: entry.nodes.map(offScreen) }
   const liveNodes = new Map(current.nodes.map((n) => [n.id, n]))
   const liveEdges = new Map(current.edges.map((e) => [e.id, e]))
   const nodesReturn = entry.nodes.some((n) => !liveNodes.has(n.id))
   return {
+    ...entry,
     nodes: carryUiState(entry.nodes, current.nodes).map((n) => {
       const now = liveNodes.get(n.id)
       const selected = nodesReturn || !now ? n.selected : now.selected

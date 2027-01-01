@@ -1,6 +1,6 @@
 import { nodeTexture } from '../utils/node-textures'
 import type { Node, Edge } from '@xyflow/react'
-import type { NodeData, EdgeData } from '../nodes/types'
+import type { NodeData, EdgeData, UniformSpec } from '../nodes/types'
 import { compileGraph } from '../compiler/glsl-generator'
 import { compileGraphIR, toPlanWgsl } from '../compiler/ir-compiler'
 import { topologicalSort } from '../compiler/topological-sort'
@@ -88,6 +88,8 @@ export function publishScene(
   edges: Edge<EdgeData>[],
   viewerHash?: string,
   pictures?: Map<string, string>,
+  /** What the host sees instead of the compiled nodes (publish-document.ts). */
+  shown?: { nodes: Node<NodeData>[]; uniforms: (all: UniformSpec[]) => UniformSpec[] },
 ): PublishResult {
   const plan = compileGraph(nodes, edges)
   if (!plan.success) throw new Error('Shader compilation failed: ' + plan.errors.map((e) => e.message).join('; '))
@@ -112,7 +114,7 @@ export function publishScene(
     .filter((u) => u.paramId === 'seed' && randomIds.has(u.nodeId))
     .map((u) => u.name)
 
-  const { manifest, clashes, entries } = buildManifestWithClashes(plan.userUniforms, nodes)
+  const { manifest, clashes, entries } = buildManifestWithClashes(shown ? shown.uniforms(plan.userUniforms) : plan.userUniforms, shown?.nodes ?? nodes)
   const hostImages = collectHostImages(nodes, reachable, plan.userUniforms)
   const outputNode = nodes.find((n) => n.data.type === 'fragment_output')
   const timeNode = nodes.find((n) => n.data.type === 'time')

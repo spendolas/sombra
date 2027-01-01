@@ -17,7 +17,7 @@
 
 import { compileGraph } from '../compiler/glsl-generator'
 import { compileGraphIR, toPlanWgsl } from '../compiler/ir-compiler'
-import { useGraphStore } from '../stores/graphStore'
+import { currentFlatGraph } from '../stores/flat-graph'
 import { createExportRenderTarget, type ExportRenderTarget } from './export-renderer'
 import { decodeGraphImages } from './export-images'
 import type { FrameSink, QualityLevel } from './frame-sink'
@@ -66,7 +66,7 @@ export async function runExport(
   // Step 1: fresh RenderPlan from the CURRENT graph (both codegen paths,
   // kept in parity — mirrors compiler.worker.ts's `useIR` branch verbatim).
   // ---------------------------------------------------------------------
-  const { nodes, edges } = useGraphStore.getState()
+  const { nodes, edges } = currentFlatGraph()
   const plan = compileGraph(nodes, edges)
   if (!plan.success) {
     throw new Error('[export] compile failed: ' + plan.errors.map((e) => e.message).join('; '))

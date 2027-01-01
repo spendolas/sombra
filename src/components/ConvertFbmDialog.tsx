@@ -4,10 +4,9 @@
  */
 
 import { useEffect } from 'react'
-import { offerFbmConversion, useFbmOffer } from '@/stores/fbmOfferStore'
+import { allFbmNodes, offerFbmConversion, useFbmOffer } from '@/stores/fbmOfferStore'
 import { useGraphStore } from '@/stores/graphStore'
 import { useSettingsStore } from '@/stores/settingsStore'
-import { fbmNodes } from '@/utils/convert-fbm'
 import { FileDropDialog } from '@/components/FileDropOverlay'
 
 export function ConvertFbmDialog() {
@@ -16,14 +15,14 @@ export function ConvertFbmDialog() {
   useEffect(() => {
     // The saved graph comes back on every load: do not ask again about nodes kept before.
     const kept = new Set(useSettingsStore.getState().keptFbmNodes)
-    if (fbmNodes(useGraphStore.getState().nodes).some((n) => !kept.has(n.id))) offerFbmConversion()
+    if (allFbmNodes().some((n) => !kept.has(n.id))) offerFbmConversion()
   }, [])
 
   if (count === 0) return null
   const resolve = (convert: boolean) => {
     const graph = useGraphStore.getState()
     if (convert) graph.convertFbmNodes()
-    else useSettingsStore.setState({ keptFbmNodes: fbmNodes(graph.nodes).map((n) => n.id) })
+    else useSettingsStore.setState({ keptFbmNodes: allFbmNodes().map((n) => n.id) })
     useFbmOffer.setState({ count: 0 })
   }
   return (

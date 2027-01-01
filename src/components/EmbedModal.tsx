@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { textureUrls } from '../utils/node-textures'
-import { useGraphStore } from '@/stores/graphStore'
-import { encodeCompactHash } from '@/utils/sombra-file'
-import { publishScene, type PublishResult } from '@/embed/publish'
+import { graphDocument, useGraphStore } from '@/stores/graphStore'
+import { documentOf } from '@/made/level'
+import type { PublishResult } from '@/embed/publish'
+import { publishDocument } from '@/embed/publish-document'
 import { mount, type SceneHandle } from '@/embed/player'
 import type { KnobDescriptor } from '@/embed/artifact'
 import type { KnobEntry, KnobNameClash } from '@/embed/manifest'
@@ -82,18 +82,17 @@ export function EmbedModal({ open, onClose }: { open: boolean; onClose: () => vo
   const previewRef = useRef<HTMLDivElement>(null)
   const handleRef = useRef<SceneHandle | null>(null)
   // Knob names / hide flags change the manifest (keys, what is published), never the picture.
-  const knobSig = useGraphStore((s) => knobSignature(s.nodes))
+  const knobSig = useGraphStore((s) => knobSignature(documentOf(s).nodes))
   const setKnobOverride = useGraphStore((s) => s.setKnobOverride)
 
   useEffect(() => {
     if (!open) return
     setError(null)
     let stale = false
-    const { nodes, edges } = useGraphStore.getState()
     const publish = async () => {
       try {
-        const pictures = await textureUrls(nodes)
-        if (!stale) setResult(publishScene(nodes, edges, encodeCompactHash(nodes, edges), pictures))
+        const published = await publishDocument(graphDocument())
+        if (!stale) setResult(published)
       } catch (e) {
         if (stale) return
         setError(e instanceof Error ? e.message : String(e))

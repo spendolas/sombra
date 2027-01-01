@@ -27,7 +27,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { PerfSession, type PerfConfig, type PerfSample } from '@/perf/perf-session'
-import { useGraphStore } from '@/stores/graphStore'
+import { useFlatGraph } from '@/stores/flat-graph'
 import { usePreviewStore } from '@/stores/previewStore'
 import { nodeRegistry } from '@/nodes/registry'
 import type { ShaderRenderer } from '@/renderer/types'
@@ -234,7 +234,7 @@ function StandalonePerfView() {
   // Read reactively so live-graph edits refresh the list. Scenes have their own
   // synthetic ids; isolation targets whatever graph the session resolves, so we
   // list the live graph here (the practical case) — off is always available.
-  const liveNodes = useGraphStore((s) => s.nodes)
+  const liveNodes = useFlatGraph().nodes
   const nodeOptions: NodeOption[] = useMemo(
     () =>
       liveNodes.map((node) => {

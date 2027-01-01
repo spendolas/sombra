@@ -36,6 +36,7 @@ export const icons = {
   minus: createIcon('minus', nodes.minus),
   paintBucket: createIcon('paintBucket', nodes.paintBucket),
   pencil: createIcon('pencil', nodes.pencil),
+  pin: createIcon('pin', nodes.pin),
   pip: createIcon('pip', nodes.pip),
   pipette: createIcon('pipette', nodes.pipette),
   plus: createIcon('plus', nodes.plus),

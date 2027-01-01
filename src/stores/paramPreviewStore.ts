@@ -12,6 +12,8 @@ import { useCallback } from 'react'
 import { create } from 'zustand'
 import type { Node } from '@xyflow/react'
 import type { NodeData } from '../nodes/types'
+import { mapLevels } from '../made/level'
+import type { GraphDoc } from '../made/types'
 
 export interface ParamPreview {
   nodeId: string
@@ -31,12 +33,13 @@ export const useParamPreviewStore = create<ParamPreviewState>((set) => ({
   clearPreview: () => set((s) => (s.preview ? { preview: null } : s)),
 }))
 
-/** The graph as the viewport should show it: `nodes` with the preview laid over its node. */
-export function withParamPreview(nodes: Node<NodeData>[], preview: ParamPreview | null): Node<NodeData>[] {
-  if (!preview) return nodes
-  return nodes.map((n) => (n.id === preview.nodeId
+/** The shader as the viewport should show it: `doc` with the preview laid over its node, whichever level that is on. */
+export function withParamPreview(doc: GraphDoc, preview: ParamPreview | null): GraphDoc {
+  if (!preview) return doc
+  const over = (n: Node<NodeData>) => (n.id === preview.nodeId
     ? { ...n, data: { ...n.data, params: { ...n.data.params, ...preview.params } } }
-    : n))
+    : n)
+  return mapLevels(doc, (l) => (l.nodes.some((n) => n.id === preview.nodeId) ? { ...l, nodes: l.nodes.map(over) } : l))
 }
 
 /** `(paramId, value | null)` for a node's menus: try a value, or stop trying. */

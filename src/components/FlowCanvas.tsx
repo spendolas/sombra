@@ -8,10 +8,15 @@ import type { Node, Edge, NodeTypes, OnNodesChange, OnEdgesChange, OnReconnect, 
 import type { NodeData, EdgeData } from '../nodes/types'
 import { nodeRegistry } from '../nodes/registry'
 import { defaultParams } from '../nodes/default-params'
-import { isConnectionValid } from '../nodes/connection-validity'
 import { useGraphStore } from '../stores/graphStore'
+import { placeMade } from '../stores/myNodesStore'
+import { say } from '../stores/noticeStore'
+import { addsEnd, wireAllowed } from '../made/edit'
+import { madeIdOf } from '../made/types'
 import { makeNodeId } from '../utils/node-id'
-import { useZoomShortcuts } from '@/components/use-canvas-zoom'
+import { MadeFrame, SelectionPill } from '@/components/MadeBar'
+import { useLevelViewport, useMadeShortcuts } from '@/components/made-actions'
+import { useCanvasZoom, useZoomShortcuts } from '@/components/use-canvas-zoom'
 import { ZoomSlider } from '@/components/zoom-slider'
 import { NodesPanelOverlay } from '@/components/NodesPanelOverlay'
 import { CanvasBackgroundControls } from '@/components/CanvasBackgroundPreview'
@@ -38,7 +43,7 @@ import {
   type DropFileDescriptor,
   type FileDropFormatId,
 } from '@/utils/file-drop'
-import { normalizeGraphImages } from '@/utils/process-image'
+import { normalizeDocumentImages } from '@/utils/process-image'
 import { importFromFile, readSombraFile } from '@/utils/sombra-file'
 import {
   importDroppedImageNodes,
@@ -126,6 +131,8 @@ export function FlowCanvas({
   const wrapperRef = useRef<HTMLDivElement>(null)
   useGraphClipboard(wrapperRef)
   useZoomShortcuts()
+  useMadeShortcuts()
+  useLevelViewport(useCanvasZoom().frameAll)
   const onSnapPointerDown = useSnapDrag()
   const shiftSelect = useShiftSelect()
   const prevSize = useRef<{ w: number; h: number } | null>(null)
@@ -221,6 +228,10 @@ export function FlowCanvas({
       if (!newConnection.source || !newConnection.target) return
       if (!newConnection.sourceHandle || !newConnection.targetHandle) return
       reconnectSuccessful.current = true
+      if (addsEnd(newConnection)) {
+        useGraphStore.getState().connectNewEnd(newConnection, oldEdge.id)
+        return
+      }
 
       const sourceNode = nodes.find((n) => n.id === newConnection.source)
       const sourceDef = sourceNode && nodeRegistry.get(sourceNode.data.type)
@@ -252,18 +263,17 @@ export function FlowCanvas({
   const onReconnectEnd = useCallback(
     (_event: MouseEvent | TouchEvent, edge: Edge<EdgeData>) => {
       if (!reconnectSuccessful.current) {
-        onEdgesChange([{ id: edge.id, type: 'remove' }])
+        removeElements([], [edge.id])
       }
     },
-    [onEdgesChange]
+    [removeElements]
   )
 
   // Validate connection based on port types. The rule itself lives in
   // connection-validity.ts so it can be tested without rendering a canvas.
   const isValidConnection = useCallback(
-    (connection: Connection) =>
-      isConnectionValid(connection, nodes, edges, (type) => nodeRegistry.get(type)),
-    [nodes, edges]
+    (connection: Connection) => wireAllowed(useGraphStore.getState(), connection),
+    []
   )
 
   const onNodeDragOver = useCallback((event: React.DragEvent) => {
@@ -282,6 +292,13 @@ export function FlowCanvas({
         x: event.clientX,
         y: event.clientY,
       })
+
+      const made = madeIdOf(nodeType)
+      if (made !== null) { placeMade(made, position); return }
+      if (nodeType === 'fragment_output' && useGraphStore.getState().path.length > 0) {
+        say('The picture’s Output stays on the main canvas.')
+        return
+      }
 
       const newNode: Node<NodeData> = {
         id: makeNodeId(nodeType),
@@ -394,7 +411,7 @@ export function FlowCanvas({
             return readSombraFile(file)
           },
           validate: importFromFile,
-          normalizeImages: normalizeGraphImages,
+          normalizeImages: normalizeDocumentImages,
           loadGraph,
         })
         if (!opened) return
@@ -460,6 +477,7 @@ export function FlowCanvas({
     >
       {!overPicture && <CrossBackground gap={64} armLength={3} lineWidth={1} />}
       <NodesPanelOverlay />
+      <SelectionPill />
       {overPicture && <CanvasBackgroundControls />}
       <ZoomSlider position="bottom-left" />
       <MiniMap
@@ -474,6 +492,7 @@ export function FlowCanvas({
         zoomable
       />
     </ReactFlow>
+    <MadeFrame />
     {fileDropState && <FileDropOverlay state={fileDropState} />}
     {fileDropDialog && <FileDropDialog state={fileDropDialog} onResolve={resolveFileDropDialog} />}
     <ConvertFbmDialog />

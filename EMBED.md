@@ -298,6 +298,8 @@ The codec is lossless (verified by round-trip), and `Map`s in the plan (the WGSL
 > *reduces* the redundancy deflate exploits, making the final `.ombra` **~10%
 > larger**. Deflate already handles whitespace; don't re-add a minify step here.
 
+**Nodes you made** (Make node) publish only what shows on their outside: each pinned slider is one knob, named after the node, in the node's order, even when it drives several settings inside. Nothing else inside becomes a knob.
+
 ---
 
 ## 3. The player API (`window.Sombra`)

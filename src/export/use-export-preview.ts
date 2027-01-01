@@ -25,7 +25,7 @@
  */
 import { useEffect } from 'react'
 import type { RefObject } from 'react'
-import { useGraphStore } from '@/stores/graphStore'
+import { currentFlatGraph } from '@/stores/flat-graph'
 import { compileGraph } from '@/compiler/glsl-generator'
 import { compileGraphIR, toPlanWgsl } from '@/compiler/ir-compiler'
 import { createExportRenderTarget, type ExportRenderTarget } from './export-renderer'
@@ -120,7 +120,7 @@ export function useExportPreview(
     const PNG_SAMPLE_INTERVAL_MS = 750
 
     void (async () => {
-      const { nodes, edges } = useGraphStore.getState()
+      const { nodes, edges } = currentFlatGraph()
       const plan = compileGraph(nodes, edges)
       if (!plan.success) return
       const ir = compileGraphIR(nodes, edges)

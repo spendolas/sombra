@@ -529,7 +529,7 @@ These happen when specific conditions are met, not on a timeline:
 - "Copy GLSL" button — exports the compiled fragment shader to clipboard
 - ~~Embed HTML snippet generator~~ — ✅ shipped in Phase 7 (Shader Embed; see `EMBED.md`)
 - Viewer page branded landing — show Sombra branding when opened without graph data
-- Subgraphs — group nodes into reusable compound nodes
+- ~~Subgraphs — group nodes into reusable compound nodes~~ — ✅ Make node + My nodes (`src/made/`)
 - Custom GLSL Node — paste arbitrary GLSL with user-defined ports
 - Shadertoy/GLSL Sandbox import adapters
 

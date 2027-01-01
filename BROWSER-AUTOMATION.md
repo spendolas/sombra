@@ -30,7 +30,7 @@ If `window.__sombra` is `undefined`, the page hasn't finished loading or the bri
 | Clear graph | `sombra.clearGraph()` |
 | Describe current graph | `sombra.describeGraph()` |
 | Get compiled shader | `sombra.getFragmentShader()` |
-| Export graph payload | `sombra.exportGraph()` → `{ sombra: 2, nodes, edges }` |
+| Export graph payload | `sombra.exportGraph()` → `{ sombra: 2, nodes, edges, made? }` |
 | Import graph (.sombra) | `sombra.importGraph({sombra?, nodes, edges})` |
 | Manual compile | `sombra.compile()` |
 | Share URL for current graph | `sombra.shareGraph()` |
@@ -204,6 +204,10 @@ does **not** push its plan into this renderer (see above) — call
 | `removeElements(nodeIds, edgeIds)` | Atomic multi-delete — one history entry |
 | `addNodes(nodes)` | Atomic multi-add — one history entry (used by multi-image file drops) |
 | `replaceEdge(oldEdgeId, newEdge)` | Atomic reconnect (enforces single-wire-per-input) |
+| `makeNode(ids) → id \| null` | Fold nodes of the open level into one made node (type `made:<defId>`). `unpackNode(id)` is the reverse |
+| `openNode(id)` / `closeTo(depth)` | Go inside a made node / back out (`0` = the main canvas). **`nodes` and `edges` are always the open level**; `path` says how deep you are, `made` holds the definitions. `exportGraph()`, `compile()` and `shareGraph()` always cover the whole shader |
+| `togglePin(nodeId, paramId)` | Inside a made node: show a setting on the outside, or take it back. `setOutsideValue(inputId, v)` sets it for the open copy |
+| `makeSeparate(id)` / `updateMade(bundle)` | Give one copy its own insides / swap in the saved version everywhere. Each is one history entry |
 | `updateNodeData(id, {params})` | What `setParams` calls under the hood |
 | `setKnobOverride(id, paramId, { name?, hidden? })` | Rename or hide one embed knob (`data.knobs[paramId]`): `name: ''` back to the param label, `hidden: false` shows it. One history entry, never coalesced, no-op when unchanged, no recompile; saved to localStorage, `.sombra` files and share URLs. The Embed modal's knob table calls it. Use via `sombra.stores.graph.getState().setKnobOverride(...)` |
 | `renameNode(id, label)` | What `renameNode` calls: one history entry (never coalesced with a param drag); no-op when the normalised label is unchanged. The node title's pencil / double-click calls it too |
@@ -269,6 +273,7 @@ Inflating the payload produces the editable, versioned graph envelope:
 - **Package version** — version of the binary/compression container. Independent from the payload schema.
 - **`sombra`** — payload schema version (integer). Distinct from the package version and `GRAPH_SCHEMA_VERSION` used for localStorage.
 - **`nodes` / `edges`** — same shape as React Flow's node/edge arrays (position, data, handles, etc.)
+- **`made`** — only when the shader has nodes the user made: an array of `{ id, name, nodes, edges, inputs, outputs, rev? }`, including nested ones. A node of type `made:<id>` refers to one. Validated by `src/made/read-made.ts`.
 - **Settings are NOT included** — preview mode, split sizes, etc. are UI preferences, not graph content.
 - **Per-node view state IS included** — `data.ui.collapsed` (which node-body sections are open and which nodes are folded; see `setSectionCollapsed`). Absent = defaults; files without it load as before.
 - **File extension:** `.sombra`. Legacy plain-JSON `.sombra` files and `.json` files remain importable.

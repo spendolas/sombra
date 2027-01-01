@@ -30,6 +30,7 @@ import { compileGraphIR, toPlanWgsl } from '../compiler/ir-compiler'
 import { compileNodePreview } from '../compiler/subgraph-compiler'
 import { compileNodePreviewIR } from '../compiler/ir-subgraph-compiler'
 import { useGraphStore } from '../stores/graphStore'
+import { currentFlatGraph } from '../stores/flat-graph'
 import { PERF_SCENES } from './scenes'
 import type { Node, Edge } from '@xyflow/react'
 import type { NodeData, EdgeData } from '../nodes/types'
@@ -267,8 +268,8 @@ export class PerfSession {
   private resolveGraph(): Graph {
     const subject = this.cfg!.subject
     if (subject.kind === 'live') {
-      const s = useGraphStore.getState()
-      return { nodes: s.nodes, edges: s.edges }
+      const { nodes, edges } = currentFlatGraph()
+      return { nodes, edges }
     }
     const scene = PERF_SCENES.find((sc) => sc.id === subject.sceneId)
     if (!scene) throw new Error(`[perf] unknown scene: ${subject.sceneId}`)

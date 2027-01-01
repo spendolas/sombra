@@ -159,6 +159,8 @@ npm run verify:convert-fbm-ui                 # opening an old graph offers to t
 npm run verify:floating-preview-ui         # a floating preview saved off screen slides back in at load; docks to the side it covers most (Chrome)
 npm run verify:canvas-background-ui         # preview as the canvas background: fills it, still while panning, nodes and handles above it work, both backends (Chrome)
 npm run verify:rewire                         # deleting a node joins the wires that ran through it: which input passes, chains, one undo step
+npm run verify:made-nodes                     # your own nodes, offline: folding gives the loose graph's shaders on both paths; pins, copies, nesting, undo, files, links, knobs
+npm run verify:made-nodes-ui                  # your own nodes: make, open, pin, copies, My nodes, Update, unpack, same pixels throughout — live editor (Chrome; BACKEND=webgpu too)
 npm run verify:canvas-editing-ui              # rename by double-click, Shift-drag snapping, Shift+click select, delete + rewire — live editor (Chrome)
 npm run verify:slider-range-ui                # out-of-range mark on sliders and wired rows; every default inside its range — live editor (Chrome)
 npm run verify:ramp-knobs   # ramp/gradient stops as embed knobs (offline)
@@ -193,6 +195,16 @@ The shader preview supports three modes, switchable via a 4-icon toolbar pill:
 - **Fullwindow**: Full-screen overlay. Esc returns to the previous mode (not always docked).
 
 Canvas reparenting: A single `<canvas>` element is moved between target refs (`dockTargetRef`, `floatTargetRef`, `fullTargetRef`) via `useEffect` depending on `previewMode` and `splitDirection`.
+
+### Your own nodes (`src/made/`)
+
+The UI says "Make node" and "My nodes", never "subgraph". A made node is a canvas node of type `made:<id>`; `graphStore.made[id]` holds what it is made from (`MadeDef`: inner graph, inputs, outputs), shared by every copy. Each copy keeps only its own outside values in `params`.
+
+- **Compiler, worker and renderers never see one.** `flattenDoc` (`flatten.ts`) swaps them for plain nodes on the main thread before compile, thumbnails, export, embed and the viewer. Anything that reads the graph for the picture must use `currentFlatGraph()` / `useFlatGraph()` (`stores/flat-graph.ts`), not the store's `nodes`.
+- **The store's `nodes` / `edges` are the OPEN level.** `path` = the copies opened through, `root` = the main canvas while inside. For the whole shader use `graphDocument()` / `documentOf(state)`.
+- A pin is a wire from the inner Inputs node (`made_in`); menus and checkboxes, which have no handle, use `input.links`.
+- `stores/myNodesStore.ts` = My nodes in localStorage. A shader always carries its own copies; `rev` decides when Update shows, and it is never automatic.
+- Everything read from a file, link, clipboard or storage goes through `read-made.ts`.
 
 ### State Management
 

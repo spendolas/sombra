@@ -7,6 +7,8 @@
  * so `.sombra` files, share URLs, localStorage, and the GPU upload all shrink.
  */
 
+import type { GraphDoc } from '../made/types'
+
 /**
  * Longest-edge cap on import. Sized to cover Sombra's largest export preset
  * (4K = 3840 px) without softening it — NOT a blind constant. A build without
@@ -239,4 +241,10 @@ function blobToDataUrl(blob: Blob): Promise<string> {
     reader.onerror = () => reject(reader.error ?? new Error('[image] blob read failed'))
     reader.readAsDataURL(blob)
   })
+}
+
+/** normalizeGraphImages for a whole shader, made nodes included. */
+export async function normalizeDocumentImages(doc: GraphDoc): Promise<GraphDoc> {
+  const made = await Promise.all(Object.entries(doc.made).map(async ([id, d]) => [id, { ...d, nodes: await normalizeGraphImages(d.nodes) }] as const))
+  return { nodes: await normalizeGraphImages(doc.nodes), edges: doc.edges, made: Object.fromEntries(made) }
 }

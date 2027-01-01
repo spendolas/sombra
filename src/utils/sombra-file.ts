@@ -21,6 +21,8 @@ import type { ShaderThumbnail } from '../renderer/capture-thumbnail'
 import { SOMBRA_APP_BUILD_ID } from '../generated/build-info'
 import { assertSafeGraphIds } from './node-id'
 import { sanitizeGraph } from './sanitize-graph'
+import { readDocument, writeMade } from '../made/read-made'
+import { isEndType, usedDefs, type GraphDoc, type Level, type MadeDefs } from '../made/types'
 import { safeInflateToString, MAX_INFLATED_FILE_BYTES, MAX_INFLATED_HASH_BYTES, MAX_ENCODED_HASH_CHARS } from '../embed/safe-inflate'
 
 // v3: ONE-STORAGE Offset Space — srt_translateX/Y store the world-frame offset.
@@ -43,6 +45,8 @@ export interface SombraFile {
   edges: Edge<EdgeData>[]
   thumbnail?: SombraThumbnail
   appBuildId?: string
+  /** What is inside the made nodes this graph uses (src/made). Absent when it has none. */
+  made?: unknown[]
 }
 
 export type SombraThumbnail = ShaderThumbnail
@@ -54,21 +58,17 @@ export function exportToFile(
   nodes: Node<NodeData>[],
   edges: Edge<EdgeData>[],
   thumbnail?: SombraThumbnail,
+  made: MadeDefs = {},
 ): SombraFile {
-  return thumbnail
-    ? {
-        sombra: SOMBRA_FILE_VERSION,
-        nodes,
-        edges,
-        thumbnail,
-        appBuildId: SOMBRA_APP_BUILD_ID,
-      }
-    : {
-        sombra: SOMBRA_FILE_VERSION,
-        nodes,
-        edges,
-        appBuildId: SOMBRA_APP_BUILD_ID,
-      }
+  const used = writeMade(usedDefs(nodes, made))
+  return {
+    sombra: SOMBRA_FILE_VERSION,
+    nodes,
+    edges,
+    ...(used.length > 0 ? { made: used } : {}),
+    ...(thumbnail ? { thumbnail } : {}),
+    appBuildId: SOMBRA_APP_BUILD_ID,
+  }
 }
 
 /** Extract a thumbnail from a decoded .sombra payload, if present and valid. */
@@ -270,20 +270,20 @@ function migrateV1ToV2(nodes: Node<NodeData>[]): Node<NodeData>[] {
  * Throws on invalid input.
  */
 /** Public entry: decode, then reject ids/handles that are unsafe to compile. */
-export function importFromFile(json: unknown): {
-  nodes: Node<NodeData>[]
-  edges: Edge<EdgeData>[]
-  appBuildId: string | null
-} {
-  const r = importFromFileUnchecked(json)
-  assertSafeGraphIds(r.nodes, r.edges)
-  return { ...r, ...sanitizeGraph(r.nodes, r.edges) }
+export function importFromFile(json: unknown): GraphDoc & { appBuildId: string | null } {
+  const top = (json && typeof json === 'object' ? json : {}) as Record<string, unknown>
+  const doc = readDocument(top, top.made, (raw) => {
+    // Every level is read by the rules of the file's version.
+    const r = importFromFileUnchecked(raw === top ? json : { ...raw, sombra: top.sombra ?? 1 })
+    assertSafeGraphIds(r.nodes, r.edges)
+    return sanitizeGraph(r.nodes, r.edges)
+  })
+  return { ...doc, appBuildId: extractSombraBuildId(top) }
 }
 
 function importFromFileUnchecked(json: unknown): {
   nodes: Node<NodeData>[]
   edges: Edge<EdgeData>[]
-  appBuildId: string | null
 } {
   if (!json || typeof json !== 'object') {
     throw new Error('Invalid file: expected a JSON object')
@@ -413,7 +413,7 @@ function importFromFileUnchecked(json: unknown): {
     return srcOk && tgtOk
   })
 
-  return { nodes, edges: validEdges, appBuildId: extractSombraBuildId(obj) }
+  return { nodes, edges: validEdges }
 }
 
 /**
@@ -459,8 +459,9 @@ function toBase64Url(bytes: Uint8Array): string {
 export function encodeGraphToHash(
   nodes: Node<NodeData>[],
   edges: Edge<EdgeData>[],
+  made?: MadeDefs,
 ): string {
-  const file = exportToFile(nodes, edges)
+  const file = exportToFile(nodes, edges, undefined, made)
   const json = JSON.stringify(file)
   const compressed = pako.deflate(new TextEncoder().encode(json))
   return toBase64Url(compressed)
@@ -469,10 +470,7 @@ export function encodeGraphToHash(
 /**
  * Decode a base64url-compressed graph hash back into nodes and edges (legacy full format).
  */
-export function decodeGraphFromHash(hash: string): {
-  nodes: Node<NodeData>[]
-  edges: Edge<EdgeData>[]
-} {
+export function decodeGraphFromHash(hash: string): GraphDoc {
   // Restore standard base64 from base64url
   if (hash.length > MAX_ENCODED_HASH_CHARS) throw new Error('Link is too large')
   let base64 = hash.replace(/-/g, '+').replace(/_/g, '/')
@@ -505,12 +503,17 @@ interface CompactEdge {
   th: string  // target handle
 }
 
-interface CompactGraph {
+interface CompactLevel {
+  n: CompactNode[]
+  e: CompactEdge[]
+}
+
+interface CompactGraph extends CompactLevel {
   // v2: ONE-STORAGE Offset Space (world-frame offsets). v1 offsets were
   // node-frame and are converted on decode.
   v: 1 | 2 | 3
-  n: CompactNode[]
-  e: CompactEdge[]
+  /** What is inside the made nodes used (omitted when none): ends as in a file, nodes and wires compact. */
+  m?: unknown[]
 }
 
 /** Deep equality for param values (numbers, strings, arrays, plain objects) */
@@ -541,7 +544,17 @@ function deepEqual(a: unknown, b: unknown): boolean {
 export function encodeCompactHash(
   nodes: Node<NodeData>[],
   edges: Edge<EdgeData>[],
+  made: MadeDefs = {},
 ): string {
+  const used = Object.values(usedDefs(nodes, made)).map(({ id, name, inputs, outputs, nodes: n, edges: e }) =>
+    ({ id, name, inputs, outputs, ...compactLevel(n, e) }))
+  const compact: CompactGraph = { v: 3, ...compactLevel(nodes, edges), ...(used.length > 0 ? { m: used } : {}) }
+  const json = JSON.stringify(compact)
+  const compressed = pako.deflate(new TextEncoder().encode(json))
+  return toBase64Url(compressed)
+}
+
+function compactLevel(nodes: Node<NodeData>[], edges: Edge<EdgeData>[]): CompactLevel {
   // Strip disconnected nodes — they don't affect the output. Output node
   // is always kept: dropping it when unwired turned the share link into a
   // confusing viewer compile error, and it carries renderer settings
@@ -549,7 +562,7 @@ export function encodeCompactHash(
   const connectedIds = new Set<string>()
   for (const e of edges) { connectedIds.add(e.source); connectedIds.add(e.target) }
   const connectedNodes = nodes.filter(
-    n => connectedIds.has(n.id) || n.data.type === 'fragment_output'
+    n => connectedIds.has(n.id) || n.data.type === 'fragment_output' || isEndType(n.data.type)
   )
 
   const compactNodes: CompactNode[] = connectedNodes.map(node => {
@@ -583,19 +596,13 @@ export function encodeCompactHash(
     th: edge.targetHandle!,
   }))
 
-  const compact: CompactGraph = { v: 3, n: compactNodes, e: compactEdges }
-  const json = JSON.stringify(compact)
-  const compressed = pako.deflate(new TextEncoder().encode(json))
-  return toBase64Url(compressed)
+  return { n: compactNodes, e: compactEdges }
 }
 
 /**
  * Decode a compact base64url hash back into full React Flow nodes and edges.
  */
-export function decodeCompactHash(hash: string): {
-  nodes: Node<NodeData>[]
-  edges: Edge<EdgeData>[]
-} {
+export function decodeCompactHash(hash: string): GraphDoc {
   if (hash.length > MAX_ENCODED_HASH_CHARS) throw new Error('Link is too large')
   let base64 = hash.replace(/-/g, '+').replace(/_/g, '/')
   while (base64.length % 4 !== 0) base64 += '='
@@ -608,6 +615,11 @@ export function decodeCompactHash(hash: string): {
   if (compact.v !== 1 && compact.v !== 2 && compact.v !== 3) {
     throw new Error(`Unsupported compact format version: ${compact.v}`)
   }
+  return readDocument(compact as unknown as Record<string, unknown>, compact.m, (raw) =>
+    readCompactLevel(raw as unknown as CompactLevel, compact.v))
+}
+
+function readCompactLevel(compact: CompactLevel, version: CompactGraph['v']): Level {
 
   // Reconstruct full nodes
   let nodes: Node<NodeData>[] = compact.n.map(cn => {
@@ -621,7 +633,7 @@ export function decodeCompactHash(hash: string): {
     // v1 hash: encode strips default params, so a seeded srt_translateSpace
     // default is NOT stored data — remove it to restore the missing-key signal
     // the one-storage migration below keys on (an explicit stored value stays).
-    if (compact.v === 1 && !(cn.p && 'srt_translateSpace' in cn.p)) {
+    if (version === 1 && !(cn.p && 'srt_translateSpace' in cn.p)) {
       delete params.srt_translateSpace
     }
 
@@ -641,11 +653,11 @@ export function decodeCompactHash(hash: string): {
 
   // v1 → v2: ONE-STORAGE Offset Space — v1 offsets were node-frame; convert to
   // world so shared links render identically.
-  if (compact.v === 1) {
+  if (version === 1) {
     nodes = migrateOffsetSpace(nodes, 'convert').nodes
   }
 
-  if (compact.v < 3) nodes = resetInertStretchTransform(nodes)
+  if (version < 3) nodes = resetInertStretchTransform(nodes)
 
   // Reconstruct full edges
   const edges: Edge<EdgeData>[] = compact.e.map(ce => {

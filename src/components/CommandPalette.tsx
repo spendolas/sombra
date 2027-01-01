@@ -9,6 +9,10 @@ import type { NodeData } from '../nodes/types'
 import { nodeRegistry } from '../nodes/registry'
 import { defaultParams as defaultParamsOf } from '../nodes/default-params'
 import { useGraphStore } from '../stores/graphStore'
+import { placeMade } from '../stores/myNodesStore'
+import { useMyNodeList } from '../stores/my-node-list'
+import { documentOf } from '../made/level'
+import { madeIdOf } from '../made/types'
 import { makeNodeId } from '../utils/node-id'
 import { ModalScrim } from './ModalShell'
 import { modalPanelClass } from './modal-shell-class'
@@ -44,9 +48,11 @@ export function CommandPalette({ onClose, mousePosition }: CommandPaletteProps) 
   const dialogRef = useRef<HTMLDivElement>(null)
   const { screenToFlowPosition } = useReactFlow()
   const addNode = useGraphStore((s) => s.addNode)
-  const graphNodes = useGraphStore((s) => s.nodes)
+  const graphNodes = useGraphStore((s) => documentOf(s).nodes)
 
-  const allNodes = useMemo(() => nodeRegistry.getOffered(), [])
+  const mine = useMyNodeList()
+  const allNodes = useMemo(() => [...mine.map((n) => n.definition), ...nodeRegistry.getOffered()], [mine])
+  const inside = useGraphStore((s) => s.path.length > 0)
   const recentsSet = useMemo(() => new Set(recents), [recents])
 
   // Ranked purely by match quality (searchNodes already encodes field priority
@@ -88,8 +94,8 @@ export function CommandPalette({ onClose, mousePosition }: CommandPaletteProps) 
   )
 
   const isDisabled = useCallback(
-    (type: string) => SINGLETON_TYPES.has(type) && existingSingletons.has(type),
-    [existingSingletons],
+    (type: string) => SINGLETON_TYPES.has(type) && (inside || existingSingletons.has(type)),
+    [existingSingletons, inside],
   )
 
   // Flat list for keyboard navigation: recents first, then grouped results
@@ -123,10 +129,16 @@ export function CommandPalette({ onClose, mousePosition }: CommandPaletteProps) 
         return
       }
 
+      const position = screenToFlowPosition(mousePosition)
+      const made = madeIdOf(nodeType)
+      if (made !== null) {
+        placeMade(made, position)
+        onClose()
+        return
+      }
+
       const def = nodeRegistry.get(nodeType)
       if (!def) return
-
-      const position = screenToFlowPosition(mousePosition)
 
       const defaultParams = defaultParamsOf(def)
 
@@ -205,7 +217,7 @@ export function CommandPalette({ onClose, mousePosition }: CommandPaletteProps) 
         </span>
         {disabled ? (
           <span className="text-fg-muted text-xs italic ml-4">
-            already in graph
+            {inside && !existingSingletons.has(result.definition.type) ? 'only on the main canvas' : 'already in graph'}
           </span>
         ) : result.definition.description ? (
           <span className="text-fg-muted text-xs truncate ml-4 max-w-[55%] text-right">

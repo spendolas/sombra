@@ -1,5 +1,6 @@
 import type { Edge, Node } from '@xyflow/react'
 import type { EdgeData, NodeData } from '@/nodes/types'
+import type { GraphDoc, MadeDefs } from '@/made/types'
 import { nodeRegistry } from '@/nodes/registry'
 import { defaultParams } from '@/nodes/default-params'
 import { makeNodeId } from '@/utils/node-id'
@@ -20,17 +21,14 @@ export interface ImageImportFailure<FileType extends NamedDropFile = NamedDropFi
   error: unknown
 }
 
-interface DroppedProjectGraph {
-  nodes: Node<NodeData>[]
-  edges: Edge<EdgeData>[]
-}
+type DroppedProjectGraph = GraphDoc
 
 export interface DroppedProjectImportDependencies<FileType extends NamedDropFile> {
   confirmReplacement: (preview: { filename: string; thumbnail: SombraThumbnail | null }) => boolean | Promise<boolean>
   readFile: (file: FileType) => Promise<unknown>
   validate: (payload: unknown) => DroppedProjectGraph
-  normalizeImages: (nodes: Node<NodeData>[]) => Promise<Node<NodeData>[]>
-  loadGraph: (nodes: Node<NodeData>[], edges: Edge<EdgeData>[]) => void
+  normalizeImages: (doc: GraphDoc) => Promise<GraphDoc>
+  loadGraph: (nodes: Node<NodeData>[], edges: Edge<EdgeData>[], made: MadeDefs) => void
 }
 
 function imageDefaultParams(): Record<string, unknown> {
@@ -110,7 +108,7 @@ export async function importDroppedProject<FileType extends NamedDropFile>(
   const imported = dependencies.validate(payload)
   const thumbnail = extractSombraThumbnail(payload)
   if (!await dependencies.confirmReplacement({ filename: file.name, thumbnail })) return false
-  const normalized = await dependencies.normalizeImages(imported.nodes)
-  dependencies.loadGraph(normalized, imported.edges)
+  const { nodes, edges, made } = await dependencies.normalizeImages(imported)
+  dependencies.loadGraph(nodes, edges, made)
   return true
 }

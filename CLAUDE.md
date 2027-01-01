@@ -66,6 +66,8 @@ npm run verify:convert-fbm-ui                 # opening an old graph offers to t
 npm run verify:floating-preview-ui         # a floating preview saved off screen slides back in at load; docks to the side it covers most (Chrome)
 npm run verify:canvas-background-ui         # preview as the canvas background: fills it, still while panning, nodes and handles above it work, both backends (Chrome)
 npm run verify:rewire                         # deleting a node joins the wires that ran through it: which input passes, chains, one undo step
+npm run verify:made-nodes                     # your own nodes, offline: folding gives the loose graph's shaders on both paths; pins, copies, nesting, undo, files, links, knobs
+npm run verify:made-nodes-ui                  # your own nodes: make, open, pin, copies, My nodes, Update, unpack, same pixels throughout — live editor (Chrome; BACKEND=webgpu too)
 npm run verify:canvas-editing-ui              # rename by double-click, Shift-drag snapping, Shift+click select, delete + rewire — live editor (Chrome)
 npm run verify:slider-range-ui                # out-of-range mark on sliders and wired rows; every default inside its range — live editor (Chrome)
 npm run verify:ramp-knobs                     # ramp/gradient stops as embed knobs (SR-2, offline)
@@ -178,6 +180,16 @@ Each node is one file in `src/nodes/<category>/`, registered in `src/nodes/index
 - Built-in uniforms: `u_time`, `u_resolution`, `u_mouse`, `u_mouse_vel`, `u_mouse_active`, `u_mouse_pressure` (the pointer: centred, still and absent by default; the editor and `Sombra.createPointerFeed` feed it, or a host calls `handle.setPointer`), `u_ref_size`, `u_frame_scale`, `u_dpr`, `u_viewport`.
 - **Fixed reference sizing:** `u_ref_size` is a constant (`REFERENCE_SIZE = 512`, shared in `src/renderer/constants.ts`), NOT captured per-canvas. `auto_uv` = `(fragXY - u_resolution*u_anchor) / (u_frame_scale * u_ref_size) + u_anchor` is anchor-relative, so resizing reveals/hides edges (no zoom/distortion) and pins content to the Output node anchor. Nodes placing px-space content relative to this (e.g. gradient Pinned `grad_center = vec2(0.5)`) pin to the anchor on resize.
 - **`u_frame_scale` vs `u_dpr` (split):** `u_frame_scale` is the reference-px↔device-px ratio for **layout/composition** — every scene-locked feature (auto_uv, dither/pixelate cells, pattern periods, reeded geometry, blur reach) divides/multiplies by it, so feature size in reference units is invariant across resolution and export framing. `u_dpr` is a **pure device-density** knob. On the LIVE renderers both equal `min(devicePixelRatio,2)×dprScale`. On EXPORT, `computeFraming` sets `u_frame_scale` = the framing scale (Fit/Fill/Reveal) and `u_dpr` = 1 (a future supersample pass may raise `u_dpr` without moving the framing). Gate: `npm run verify:frame-scale-invariance`.
+
+### Your own nodes (`src/made/`)
+
+The UI says "Make node" and "My nodes", never "subgraph". A made node is a canvas node of type `made:<id>`; `graphStore.made[id]` holds what it is made from (`MadeDef`: inner graph, inputs, outputs), shared by every copy. Each copy keeps only its own outside values in `params`.
+
+- **Compiler, worker and renderers never see one.** `flattenDoc` (`flatten.ts`) swaps them for plain nodes on the main thread before compile, thumbnails, export, embed and the viewer. Anything that reads the graph for the picture must use `currentFlatGraph()` / `useFlatGraph()` (`stores/flat-graph.ts`), not the store's `nodes`.
+- **The store's `nodes` / `edges` are the OPEN level.** `path` = the copies opened through, `root` = the main canvas while inside. For the whole shader use `graphDocument()` / `documentOf(state)`.
+- A pin is a wire from the inner Inputs node (`made_in`); menus and checkboxes, which have no handle, use `input.links`.
+- `stores/myNodesStore.ts` = My nodes in localStorage. A shader always carries its own copies; `rev` decides when Update shows, and it is never automatic.
+- Everything read from a file, link, clipboard or storage goes through `read-made.ts`.
 
 ### State + UI
 
